@@ -11,7 +11,7 @@ const steps = [
   },
   {
     step: "02",
-    title: "Send USDT",
+    title: "Intitate Transaction",
     description:
       "Transfer USDT to our designated wallet address. We support TRC20, BEP20, and ERC20 networks.",
     icon: Send,

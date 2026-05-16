@@ -20,14 +20,14 @@ const reviews = [
     name: "Amit D.",
     location: "Delhi",
     rating: 5,
-    text: "Quick and professional. Had an issue with my first transaction and their support team resolved it within an hour. Now I&apos;m a regular customer.",
+    text: "Quick and professional. Support team resolved issues within an hour. Now I'm a regular customer.",
     amount: "\u20B94L+ converted",
   },
   {
     name: "Sneha R.",
     location: "Hyderabad",
     rating: 5,
-    text: "The calculator feature is great - I know exactly what I&apos;ll receive before sending USDT. No surprises. Highly recommend for anyone looking for a trustworthy service.",
+    text: "The calculator feature is great - I know exactly what I receive before sending USDT. No surprises. Highly recommend for anyone looking for a trustworthy service.",
     amount: "\u20B975K+ converted",
   },
 ];

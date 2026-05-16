@@ -1,0 +1,119 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import {
+  Users,
+  FileStack,
+  Clock,
+  IndianRupee,
+  TrendingUp,
+  ArrowRight,
+} from 'lucide-react'
+import { PageHeader } from '@/components/admin/page-header'
+import { StatCard } from '@/components/admin/stat-card'
+import { fetchAdminStats, type AdminStats } from '@/lib/db/admin'
+import { formatInrCompact } from '@/lib/db/format'
+import { Button } from '@/components/ui/button'
+
+export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<AdminStats | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchAdminStats()
+      .then(setStats)
+      .catch(() => setStats(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const volume = stats ? formatInrCompact(stats.completedVolume) : '—'
+  const today = stats ? formatInrCompact(stats.todayVolume) : '—'
+
+  return (
+    <>
+      <PageHeader
+        title="Dashboard"
+        description="Live operations overview for your OTC desk. Optimized for fast review on desktop."
+        action={
+          <Button
+            asChild
+            className="rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90"
+          >
+            <Link href="/admin/pending">
+              Review pending
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard
+          label="Total users"
+          value={loading ? '…' : String(stats?.totalUsers ?? 0)}
+          icon={Users}
+        />
+        <StatCard
+          label="Total orders"
+          value={loading ? '…' : String(stats?.totalOrders ?? 0)}
+          icon={FileStack}
+        />
+        <StatCard
+          label="Pending orders"
+          value={loading ? '…' : String(stats?.pendingOrders ?? 0)}
+          icon={Clock}
+          accent="amber"
+        />
+        <StatCard
+          label="Completed volume"
+          value={loading ? '…' : volume}
+          icon={IndianRupee}
+          accent="emerald"
+        />
+        <StatCard
+          label="Today volume"
+          value={loading ? '…' : today}
+          hint="Completed orders today"
+          icon={TrendingUp}
+          accent="primary"
+        />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {[
+          {
+            href: '/admin/pending',
+            title: 'Pending queue',
+            desc: 'Verify USDT, release INR, complete or reject.',
+          },
+          {
+            href: '/admin/completed',
+            title: 'Completed',
+            desc: 'Settled orders archive.',
+          },
+          {
+            href: '/admin/users',
+            title: 'Users',
+            desc: 'Registered profiles and roles.',
+          },
+        ].map((card) => (
+          <Link
+            key={card.href}
+            href={card.href}
+            className="group rounded-2xl border border-sidebar-border/80 bg-white p-5 shadow-sm transition-all hover:border-sidebar-primary/30 hover:shadow-md"
+          >
+            <p className="font-semibold text-sidebar-foreground group-hover:text-sidebar-primary">
+              {card.title}
+            </p>
+            <p className="mt-1 text-sm text-sidebar-foreground/55">{card.desc}</p>
+            <span className="mt-4 inline-flex items-center text-xs font-semibold text-sidebar-primary">
+              Open
+              <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </>
+  )
+}

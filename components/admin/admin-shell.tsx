@@ -1,0 +1,210 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import {
+  LayoutDashboard,
+  Clock,
+  CheckCircle,
+  XCircle,
+  Users,
+  LogOut,
+  Menu,
+  X,
+  ShieldCheck,
+  Loader2,
+  FileCheck,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { signOut } from '@/lib/auth'
+import { useAdminAccess } from '@/lib/hooks/use-admin-access'
+import { cn } from '@/lib/utils'
+
+const navItems = [
+  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+  { name: 'Pending Orders', href: '/admin/pending', icon: Clock },
+  { name: 'Completed Orders', href: '/admin/completed', icon: CheckCircle },
+  { name: 'Rejected Orders', href: '/admin/rejected', icon: XCircle },
+  { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'KYC Review', href: '/admin/kyc', icon: FileCheck },
+]
+
+function NavLink({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: (typeof navItems)[0]
+  pathname: string
+  onNavigate?: () => void
+}) {
+  const isActive = item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`)
+
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      className={cn(
+        'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+        isActive
+          ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_8px_24px_rgba(0,103,49,0.22)]'
+          : 'text-sidebar-foreground/70 hover:bg-white/70 hover:text-sidebar-foreground',
+      )}
+    >
+      <item.icon
+        className={cn(
+          'h-4 w-4 shrink-0',
+          isActive
+            ? 'text-sidebar-primary-foreground'
+            : 'text-sidebar-primary/80 group-hover:text-sidebar-primary',
+        )}
+      />
+      {item.name}
+    </Link>
+  )
+}
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { loading, denied, name, email, initials } = useAdminAccess()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  const handleLogout = async () => {
+    await signOut()
+    router.push('/login')
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4]">
+        <div className="flex items-center gap-3 rounded-2xl border border-sidebar-border bg-white px-6 py-4 shadow-sm">
+          <Loader2 className="h-5 w-5 animate-spin text-sidebar-primary" />
+          <span className="text-sm font-medium text-sidebar-foreground">
+            Verifying admin access…
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  if (denied) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4] p-6">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-lg">
+          <ShieldCheck className="mx-auto h-10 w-10 text-amber-600" />
+          <h1 className="mt-4 text-xl font-semibold text-sidebar-foreground">
+            Admin access required
+          </h1>
+          <p className="mt-2 text-sm text-sidebar-foreground/60">
+            Your account does not have admin privileges. Ask an operator to set{' '}
+            <code className="rounded bg-sidebar-accent px-1.5 py-0.5 text-xs">
+              role = admin
+            </code>{' '}
+            on your profile in Supabase.
+          </p>
+          <Button asChild className="mt-6 w-full bg-sidebar-primary hover:bg-sidebar-primary/90">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const sidebar = (
+    <>
+      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border/80 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-primary shadow-sm">
+          <ShieldCheck className="h-4 w-4 text-sidebar-primary-foreground" />
+        </div>
+        <div>
+          <p className="font-serif text-base font-semibold leading-tight text-sidebar-foreground">
+            OTC Admin
+          </p>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/45">
+            Operations desk
+          </p>
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.href}
+            item={item}
+            pathname={pathname}
+            onNavigate={() => setMobileOpen(false)}
+          />
+        ))}
+      </nav>
+
+      <div className="border-t border-sidebar-border/80 p-3">
+        <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/80 px-3 py-2.5 ring-1 ring-sidebar-border/60">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary/15 text-xs font-semibold text-sidebar-primary">
+            {initials}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-sidebar-foreground">{name}</p>
+            <p className="truncate text-xs text-sidebar-foreground/50">{email}</p>
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          onClick={handleLogout}
+          className="w-full justify-start gap-2 text-sidebar-foreground/70 hover:bg-white/70 hover:text-sidebar-foreground"
+        >
+          <LogOut className="h-4 w-4" />
+          Log out
+        </Button>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="min-h-screen bg-[#f0f4f1]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-sidebar-border/80 bg-[linear-gradient(180deg,#fafcf9,#f3f6f2)] shadow-[12px_0_40px_-32px_rgba(12,40,24,0.25)] lg:flex">
+        {sidebar}
+      </aside>
+
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sidebar-border/80 bg-white/90 px-4 backdrop-blur-md lg:hidden">
+        <Link href="/admin" className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary">
+            <ShieldCheck className="h-4 w-4 text-white" />
+          </div>
+          <span className="font-semibold text-sidebar-foreground">OTC Admin</span>
+        </Link>
+        <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
+          <Menu className="h-5 w-5" />
+        </Button>
+      </header>
+
+      {mobileOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#f7faf7] shadow-2xl lg:hidden">
+            <div className="flex h-14 items-center justify-end px-3">
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            {sidebar}
+          </aside>
+        </>
+      )}
+
+      <main className="lg:pl-[248px]">
+        <div className="mx-auto min-h-screen max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+          {children}
+        </div>
+      </main>
+    </div>
+  )
+}

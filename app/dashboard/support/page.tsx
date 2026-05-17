@@ -73,7 +73,7 @@ export default function SupportPage() {
             </h2>
 
             <Link
-              href="https://t.me/@hanuman_2010"
+              href="https://web.telegram.org/k/#@Hanuman_2010"
               target="_blank"
               rel="noopener noreferrer"
               className="block"

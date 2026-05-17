@@ -8,6 +8,8 @@ import {
   CheckCircle,
   ArrowRight,
   PlusCircle,
+  IndianRupee,
+  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
@@ -22,21 +24,117 @@ import {
 } from "@/lib/db/format";
 import type { KycStatus, OrderRow } from "@/lib/db/types";
 import { KycVerificationSection } from "@/components/kyc/kyc-verification-section";
+import { cn } from "@/lib/utils";
 
-const statusColors = {
-  completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
-  processing: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
-  awaiting: "bg-blue-50 text-blue-700 ring-1 ring-blue-100",
-  failed: "bg-red-50 text-red-700 ring-1 ring-red-100",
-};
+/* ─── Status config (matches admin StatusBadge style) ──────────────────────── */
+const statusConfig = {
+  completed: {
+    label: "Completed",
+    className: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  processing: {
+    label: "Processing",
+    className: "bg-sky-50 text-sky-800 ring-1 ring-sky-200",
+    dot: "bg-sky-500",
+  },
+  awaiting: {
+    label: "Awaiting Payment",
+    className: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+    dot: "bg-amber-500",
+  },
+  failed: {
+    label: "Failed",
+    className: "bg-rose-50 text-rose-800 ring-1 ring-rose-200",
+    dot: "bg-rose-500",
+  },
+} as const;
 
-const statusLabels = {
-  completed: "Completed",
-  processing: "Processing",
-  awaiting: "Awaiting Payment",
-  failed: "Failed",
-};
+type StatusKey = keyof typeof statusConfig;
 
+/* ─── Stat card (mirrors admin StatCard) ───────────────────────────────────── */
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  accent = "default",
+  loading = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  accent?: "default" | "primary" | "amber" | "emerald";
+  loading?: boolean;
+}) {
+  const cardAccents = {
+    default: "bg-white ring-sidebar-border/80",
+    primary: "bg-sidebar-primary/5 ring-sidebar-primary/20",
+    amber: "bg-amber-50/80 ring-amber-200/80",
+    emerald: "bg-emerald-50/80 ring-emerald-200/80",
+  };
+
+  const iconAccents = {
+    default: "bg-sidebar-accent text-sidebar-foreground/70",
+    primary: "bg-sidebar-primary/15 text-sidebar-primary",
+    amber: "bg-amber-100 text-amber-700",
+    emerald: "bg-emerald-100 text-emerald-700",
+  };
+
+  return (
+    <div
+      className={cn(
+        "rounded-2xl p-5 ring-1 transition-all duration-200 hover:shadow-md hover:-translate-y-px cursor-default",
+        cardAccents[accent]
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+            {label}
+          </p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-sidebar-foreground">
+            {loading ? (
+              <span className="inline-block w-16 h-7 rounded-lg bg-sidebar-accent animate-pulse" />
+            ) : (
+              value
+            )}
+          </p>
+          {hint && (
+            <p className="mt-1 text-xs text-sidebar-foreground/50">{hint}</p>
+          )}
+        </div>
+        <div
+          className={cn(
+            "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl",
+            iconAccents[accent]
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Status badge ─────────────────────────────────────────────────────────── */
+function StatusBadge({ status }: { status: StatusKey }) {
+  const cfg = statusConfig[status] ?? statusConfig.awaiting;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[11px] font-semibold",
+        cfg.className
+      )}
+    >
+      <span className={cn("h-1.5 w-1.5 rounded-full", cfg.dot)} />
+      {cfg.label}
+    </span>
+  );
+}
+
+/* ─── Page ─────────────────────────────────────────────────────────────────── */
 export default function DashboardPage() {
   const user = useDashboardUser();
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -46,7 +144,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user.id) return;
-
     let cancelled = false;
 
     async function load() {
@@ -65,9 +162,7 @@ export default function DashboardPage() {
     }
 
     load();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [user.id]);
 
   useEffect(() => {
@@ -82,26 +177,29 @@ export default function DashboardPage() {
       {
         name: "Total Volume",
         value: formatInr(computed.totalVolume),
-        change: "",
-        icon: TrendingUp,
+        icon: IndianRupee,
+        accent: "emerald" as const,
       },
       {
         name: "Pending Orders",
         value: String(computed.pendingCount),
-        change: "",
+        hint: "Awaiting confirmation",
         icon: Clock,
+        accent: "amber" as const,
       },
       {
         name: "Completed",
         value: String(computed.completedCount),
-        change: "",
+        hint: "Settled orders",
         icon: CheckCircle,
+        accent: "default" as const,
       },
       {
         name: "Current Rate",
         value: `₹${computed.currentRate.toFixed(2)}`,
-        change: "",
+        hint: "USDT / INR",
         icon: TrendingUp,
+        accent: "primary" as const,
       },
     ];
   }, [orders, rate]);
@@ -114,7 +212,7 @@ export default function DashboardPage() {
         id: ui.id,
         amount: ui.amount,
         inr: ui.inr,
-        status: dashStatus,
+        status: dashStatus as StatusKey,
         date: formatDate(order.created_at),
         chain: ui.chain,
       };
@@ -124,115 +222,244 @@ export default function DashboardPage() {
   const firstName = getFirstName(user.name, user.email);
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div className="mx-auto min-h-screen max-w-[1200px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+
+      {/* ── Page header ───────────────────────────────────────────────── */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-serif font-semibold text-sidebar-foreground">
-            Welcome back, {user.loading ? "..." : firstName}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40 mb-1">
+            Overview
+          </p>
+          <h1 className="font-serif text-2xl font-semibold tracking-tight text-sidebar-foreground lg:text-3xl">
+            {user.loading ? (
+              <span className="inline-block w-48 h-8 rounded-lg bg-sidebar-accent animate-pulse" />
+            ) : (
+              <>Welcome back, {firstName}</>
+            )}
           </h1>
-          <p className="text-sidebar-foreground/60 mt-1">
-            Here&apos;s an overview of your account
+          <p className="mt-1 text-sm text-sidebar-foreground/55">
+            Here&apos;s an overview of your OTC account activity.
           </p>
         </div>
-        <Link href="/dashboard/create-order">
-          <Button className="bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2">
-            <PlusCircle className="w-4 h-4" />
+
+        <Button
+          asChild
+          className="gap-2 rounded-xl bg-sidebar-primary px-5 py-2.5 text-sm font-semibold text-sidebar-primary-foreground shadow-sm hover:bg-sidebar-primary/90 hover:shadow-md hover:-translate-y-px active:translate-y-0 transition-all duration-150 self-start sm:self-auto"
+        >
+          <Link href="/dashboard/create-order">
+            <PlusCircle className="h-4 w-4" />
             Create Order
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      {/* ── Stat cards ────────────────────────────────────────────────── */}
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
         {stats.map((stat) => (
-          <div
+          <StatCard
             key={stat.name}
-            className="dashboard-card rounded-2xl p-6 transition-all hover:-translate-y-0.5"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-10 h-10 rounded-xl bg-sidebar-primary/10 flex items-center justify-center ring-1 ring-sidebar-primary/15">
-                <stat.icon className="w-5 h-5 text-sidebar-primary" />
-              </div>
-              {stat.change && (
-                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full ring-1 ring-emerald-100">
-                  {stat.change}
-                </span>
-              )}
-            </div>
-            <p className="text-2xl font-semibold text-sidebar-foreground">
-              {loading ? "—" : stat.value}
-            </p>
-            <p className="text-sm text-sidebar-foreground/60 mt-1">
-              {stat.name}
-            </p>
-          </div>
+            label={stat.name}
+            value={stat.value}
+            hint={stat.hint}
+            icon={stat.icon}
+            accent={stat.accent}
+            loading={loading}
+          />
         ))}
       </div>
 
+      {/* ── KYC section ───────────────────────────────────────────────── */}
       {user.id && kycStatus !== "approved" && (
-        <KycVerificationSection
-          userId={user.id}
-          compact
-          onStatusChange={setKycStatus}
-        />
+        <div className="mb-5">
+          <KycVerificationSection
+            userId={user.id}
+            compact
+            onStatusChange={setKycStatus}
+          />
+        </div>
       )}
 
-      {/* Recent Transactions */}
-      <div className="dashboard-card rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-sidebar-border">
-          <h2 className="text-lg font-semibold text-sidebar-foreground">
-            Recent Transactions
-          </h2>
-          <Link href="/dashboard/transactions">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1 text-sidebar-foreground/70 hover:text-sidebar-foreground"
-            >
-              View All
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
+      {/* ── Recent transactions ───────────────────────────────────────── */}
+      <div className="rounded-2xl border border-sidebar-border/80 bg-white shadow-sm overflow-hidden">
+
+        {/* Table header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-sidebar-border/70">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-accent">
+              <Activity className="h-4 w-4 text-sidebar-primary/80" />
+            </div>
+            <h2 className="text-sm font-semibold text-sidebar-foreground">
+              Recent Transactions
+            </h2>
+          </div>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="gap-1 text-[13px] font-medium text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent rounded-lg"
+          >
+            <Link href="/dashboard/transactions">
+              View all
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </Button>
         </div>
 
-        <div className="divide-y divide-sidebar-border">
-          {!loading && recentTransactions.length === 0 && (
-            <div className="p-6 text-center text-sm text-sidebar-foreground/60">
-              No transactions yet. Create your first order to get started.
+        {/* Desktop table */}
+        <div className="hidden sm:block">
+          {loading ? (
+            /* Skeleton rows */
+            <div className="divide-y divide-sidebar-border/50">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-center gap-4 px-5 py-4">
+                  <div className="h-4 w-24 rounded bg-sidebar-accent animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-sidebar-accent animate-pulse ml-2" />
+                  <div className="flex-1" />
+                  <div className="h-4 w-20 rounded bg-sidebar-accent animate-pulse" />
+                  <div className="h-6 w-24 rounded-full bg-sidebar-accent animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : recentTransactions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sidebar-accent mb-3">
+                <Activity className="h-5 w-5 text-sidebar-foreground/40" />
+              </div>
+              <p className="text-sm font-medium text-sidebar-foreground/70">
+                No transactions yet
+              </p>
+              <p className="text-xs text-sidebar-foreground/45 mt-1">
+                Create your first order to get started.
+              </p>
+              <Button
+                asChild
+                size="sm"
+                className="mt-4 gap-1.5 bg-sidebar-primary hover:bg-sidebar-primary/90 rounded-lg text-xs"
+              >
+                <Link href="/dashboard/create-order">
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  Create Order
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Column headers */}
+              <div className="grid grid-cols-[1fr_auto_auto_auto_160px] gap-4 px-5 py-2.5 bg-sidebar-accent/50 border-b border-sidebar-border/50">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/40">Amount</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/40">Chain</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/40 text-right">INR Value</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/40">Date</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/40 text-right">Status</p>
+              </div>
+
+              <div className="divide-y divide-sidebar-border/50">
+                {recentTransactions.map((txn) => (
+                  <div
+                    key={txn.id}
+                    className="group grid grid-cols-[1fr_auto_auto_auto_160px] gap-4 items-center px-5 py-3.5 hover:bg-sidebar-accent/30 transition-colors duration-100"
+                  >
+                    {/* Amount + ID */}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-sidebar-foreground tabular-nums">
+                        {txn.amount}
+                      </p>
+                      <p className="text-[11px] text-sidebar-foreground/40 mt-0.5 font-mono">
+                        {txn.id}
+                      </p>
+                    </div>
+
+                    {/* Chain */}
+                    <span className="inline-flex items-center rounded-md bg-sidebar-accent px-2 py-0.5 text-[11px] font-semibold text-sidebar-foreground/60 ring-1 ring-sidebar-border/60">
+                      {txn.chain}
+                    </span>
+
+                    {/* INR */}
+                    <p className="text-sm font-semibold text-sidebar-foreground tabular-nums text-right">
+                      {txn.inr}
+                    </p>
+
+                    {/* Date */}
+                    <p className="text-xs text-sidebar-foreground/50 whitespace-nowrap">
+                      {txn.date}
+                    </p>
+
+                    {/* Status */}
+                    <div className="flex justify-end">
+                      <StatusBadge status={txn.status} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Mobile list */}
+        <div className="sm:hidden">
+          {loading ? (
+            <div className="divide-y divide-sidebar-border/50">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="p-4 space-y-2">
+                  <div className="h-4 w-32 rounded bg-sidebar-accent animate-pulse" />
+                  <div className="h-3 w-20 rounded bg-sidebar-accent animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : recentTransactions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center px-4">
+              <p className="text-sm font-medium text-sidebar-foreground/70">No transactions yet</p>
+              <p className="text-xs text-sidebar-foreground/45 mt-1">
+                Create your first order to get started.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-sidebar-border/50">
+              {recentTransactions.map((txn) => (
+                <div
+                  key={txn.id}
+                  className="p-4 hover:bg-sidebar-accent/30 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div>
+                      <p className="text-sm font-semibold text-sidebar-foreground tabular-nums">
+                        {txn.amount}
+                      </p>
+                      <p className="text-[11px] font-mono text-sidebar-foreground/40 mt-0.5">
+                        {txn.id}
+                      </p>
+                    </div>
+                    <StatusBadge status={txn.status} />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[11px] font-semibold text-sidebar-foreground/60 ring-1 ring-sidebar-border/60">
+                        {txn.chain}
+                      </span>
+                      <p className="text-xs text-sidebar-foreground/45">{txn.date}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-sidebar-foreground tabular-nums">
+                      {txn.inr}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
-          {recentTransactions.map((txn) => (
-            <div
-              key={txn.id}
-              className="p-4 lg:p-6 flex flex-col sm:flex-row sm:items-center gap-4 hover:bg-white/55 transition-colors"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-sidebar-foreground">
-                    {txn.amount}
-                  </p>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-sidebar-accent text-sidebar-foreground/60 ring-1 ring-sidebar-border/70">
-                    {txn.chain}
-                  </span>
-                </div>
-                <p className="text-sm text-sidebar-foreground/60 mt-1">
-                  {txn.id} • {txn.date}
-                </p>
-              </div>
-              <div className="flex items-center justify-between sm:justify-end gap-4">
-                <p className="font-medium text-sidebar-foreground">{txn.inr}</p>
-                <span
-                  className={`text-xs px-3 py-1 rounded-full ${
-                    statusColors[txn.status as keyof typeof statusColors]
-                  }`}
-                >
-                  {statusLabels[txn.status as keyof typeof statusLabels]}
-                </span>
-              </div>
-            </div>
-          ))}
         </div>
+
+        {/* Footer link (only when there are rows) */}
+        {!loading && recentTransactions.length > 0 && (
+          <div className="border-t border-sidebar-border/70 px-5 py-3 bg-sidebar-accent/20">
+            <Link
+              href="/dashboard/transactions"
+              className="flex items-center gap-1.5 text-xs font-semibold text-sidebar-primary hover:text-sidebar-primary/80 transition-colors group"
+            >
+              View all transactions
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

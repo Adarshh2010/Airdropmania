@@ -436,7 +436,7 @@ export function CheckoutFlow() {
         >
           <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
             <Sparkles className="h-3.5 w-3.5" />
-            Premium OTC checkout
+            OTC checkout
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground sm:text-2xl">
             Sell USDT securely

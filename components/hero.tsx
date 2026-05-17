@@ -34,7 +34,7 @@ const Button = ({
 
 const trustStats = [
   { value: "3 yrs", label: "Dealing Experience" },
-  { value: "₹7Cr+", label: "Volume Settled" },
+  { value: "₹4Cr+", label: "Volume Settled" },
   { value: "0 fee", label: "Platform Charge" },
   { value: "100%", label: "Safety Guarantee" },
 ];
@@ -229,7 +229,7 @@ export function Hero() {
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
-              <Link href="https://wa.me/919999999999" target="_blank" className="w-full sm:w-auto">
+              <Link href="https://wa.me/9289835833" target="_blank" className="w-full sm:w-auto">
                 <Button className="w-full px-8 py-6 text-base rounded-2xl border border-border bg-white/90 hover:bg-white transition-all duration-200 group shadow-sm sm:w-auto">
                   <Headphones className="mr-2 w-5 h-5" />
                   Talk to Support

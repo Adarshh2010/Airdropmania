@@ -73,7 +73,7 @@ export default function SupportPage() {
             </h2>
 
             <Link
-              href="https://t.me/support"
+              href="https://t.me/@hanuman_2010"
               target="_blank"
               rel="noopener noreferrer"
               className="block"
@@ -97,7 +97,7 @@ export default function SupportPage() {
             </Link>
 
             <Link
-              href="https://wa.me/919999999999"
+              href="https://wa.me/9289835833"
               target="_blank"
               rel="noopener noreferrer"
               className="block mt-4"
@@ -167,7 +167,7 @@ export default function SupportPage() {
                   Ticket Submitted!
                 </h3>
                 <p className="text-sidebar-foreground/60 mb-6">
-                  We&apos;ll get back to you within 24 hours.
+                  We'll get back to you within 24 hours.
                 </p>
                 <Button
                   onClick={() => {

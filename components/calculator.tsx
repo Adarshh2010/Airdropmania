@@ -5,11 +5,12 @@
  * Removed: Framer Motion whileInView (IntersectionObserver + animation bookkeeping per element).
  * Removed: fake live rate interval — only recalculates when amount/chain changes (static demo rate).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDown, Sparkles, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
+import { useRate } from "@/components/rate-provider";
 
 const chains = [
   { id: "trc20", name: "TRC20 (Tron)", fee: "0 USDT" },
@@ -17,34 +18,47 @@ const chains = [
   { id: "erc20", name: "ERC20 (Ethereum)", fee: "0 USDT" },
 ];
 
-const RATE = 83.25;
-
 function formatAmount(value: number, decimals = 2) {
   if (!Number.isFinite(value)) return "";
   return String(Math.round(value * 10 ** decimals) / 10 ** decimals);
 }
 
 export function Calculator() {
+  const { rate } = useRate();
   const [amount, setAmount] = useState("1000");
-  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * RATE));
+  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * rate));
   const [selectedChain, setSelectedChain] = useState("trc20");
+  const [lastEdited, setLastEdited] = useState<"usdt" | "inr">("usdt");
+
+  useEffect(() => {
+    if (lastEdited === "inr") {
+      const inr = parseFloat(inrAmount);
+      setAmount(Number.isFinite(inr) ? formatAmount(inr / rate, 4) : "");
+      return;
+    }
+
+    const usdt = parseFloat(amount);
+    setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * rate) : "");
+  }, [amount, inrAmount, lastEdited, rate]);
 
   const handleUsdtChange = (value: string) => {
+    setLastEdited("usdt");
     setAmount(value);
     const usdt = parseFloat(value);
-    setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * RATE) : "");
+    setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * rate) : "");
   };
 
   const handleInrChange = (value: string) => {
+    setLastEdited("inr");
     setInrAmount(value);
     const inr = parseFloat(value);
-    setAmount(Number.isFinite(inr) ? formatAmount(inr / RATE, 4) : "");
+    setAmount(Number.isFinite(inr) ? formatAmount(inr / rate, 4) : "");
   };
 
   return (
-    <section className="py-24 px-4 sm:px-6 lg:px-8 bg-background">
+    <section className="py-16 px-4 sm:px-6 lg:px-8 lg:py-24 bg-background">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
+        <div className="text-center mb-8 sm:mb-12">
           <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm">
             <ShieldCheck className="h-4 w-4 text-accent" />
             Preview before you transfer
@@ -57,13 +71,13 @@ export function Calculator() {
           </p>
         </div>
 
-        <div className="premium-card rounded-3xl p-6 sm:p-8 lg:p-12">
+        <div className="premium-card rounded-3xl p-4 sm:p-8 lg:p-12">
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8 rounded-2xl bg-accent/10 px-4 py-3 ring-1 ring-accent/15">
             <Sparkles className="w-5 h-5 text-accent" />
             <span className="text-muted-foreground">Live Rate:</span>
             <span className="font-semibold text-foreground text-xl">
               1 USDT = {"\u20B9"}
-              {RATE.toFixed(2)}
+              {rate.toFixed(2)}
             </span>
           </div>
 
@@ -77,7 +91,7 @@ export function Calculator() {
                   type="number"
                   value={amount}
                   onChange={(e) => handleUsdtChange(e.target.value)}
-                  className="h-16 text-2xl font-semibold pr-20 rounded-xl bg-background border-border focus:border-accent"
+                  className="h-14 rounded-xl bg-background pr-20 text-xl font-semibold border-border focus:border-accent sm:h-16 sm:text-2xl"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
@@ -90,13 +104,13 @@ export function Calculator() {
               <label className="block text-sm font-medium text-muted-foreground mb-2">
                 Select Network
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-3 sm:grid-cols-3">
                 {chains.map((chain) => (
                   <button
                     key={chain.id}
                     type="button"
                     onClick={() => setSelectedChain(chain.id)}
-                    className={`p-4 rounded-xl border transition-all text-left hover:-translate-y-0.5 ${
+                    className={`p-4 rounded-xl border transition-all text-left active:scale-[0.985] sm:hover:-translate-y-0.5 ${
                       selectedChain === chain.id
                         ? "border-accent bg-accent/10 shadow-sm"
                         : "border-border bg-white/70 hover:border-accent/50"
@@ -129,7 +143,7 @@ export function Calculator() {
                   type="number"
                   value={inrAmount}
                   onChange={(e) => handleInrChange(e.target.value)}
-                  className="h-16 text-2xl font-semibold pl-10 pr-20 rounded-xl bg-accent/5 border-accent/20 focus:border-accent"
+                  className="h-14 rounded-xl bg-accent/5 pl-10 pr-20 text-xl font-semibold border-accent/20 focus:border-accent sm:h-16 sm:text-2xl"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">

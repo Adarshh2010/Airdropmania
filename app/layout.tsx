@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { RateProvider } from "@/components/rate-provider";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -51,8 +52,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${manrope.variable} bg-background`}>
-      <body className="font-sans antialiased bg-background">
-        {children}
+      <body
+  suppressHydrationWarning
+  className="font-sans antialiased bg-background"
+>
+        <RateProvider>{children}</RateProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>

@@ -38,9 +38,10 @@ import {
   fetchPaymentMethodsForCheckout,
   type PaymentMethod,
 } from "@/lib/db/payment-methods";
-import { fetchExchangeRate, fetchWalletAddresses } from "@/lib/db/settings";
+import { fetchWalletAddresses } from "@/lib/db/settings";
 import { formatOrderId } from "@/lib/db/format";
 import type { OrderRow } from "@/lib/db/types";
+import { useRate } from "@/components/rate-provider";
 
 const CHAIN_META = [
   { id: "trc20", name: "TRC20", network: "Tron", fee: "0 USDT", speed: "Fastest" },
@@ -220,9 +221,9 @@ function StickyCta({
 export function CheckoutFlow() {
   const router = useRouter();
   const user = useDashboardUser();
+  const { rate: exchangeRate } = useRate();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
-  const [exchangeRate, setExchangeRate] = useState(83.25);
   const [wallets, setWallets] = useState({
     trc20: "TRC20WalletAddressXXXXXXXXXXXXXXXXX",
     bep20: "0xBEP20WalletAddressXXXXXXXXXXXXXXX",
@@ -232,7 +233,8 @@ export function CheckoutFlow() {
   const [selectedChain, setSelectedChain] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState("cdm");
   const [usdtAmount, setUsdtAmount] = useState("1000");
-  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * 83.25));
+  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * exchangeRate));
+  const [lastEditedAmount, setLastEditedAmount] = useState<"usdt" | "inr">("usdt");
   const [txHash, setTxHash] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
@@ -252,22 +254,32 @@ export function CheckoutFlow() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const [rate, walletAddresses] = await Promise.all([
-        fetchExchangeRate(),
+      const [walletAddresses, methods] = await Promise.all([
         fetchWalletAddresses(),
+        user.id ? fetchPaymentMethodsForCheckout(user.id) : Promise.resolve([]),
       ]);
       if (cancelled) return;
-      setExchangeRate(rate);
       setWallets(walletAddresses);
-      setInrAmount(formatAmount(1000 * rate));
-      if (user.id) {
-        const methods = await fetchPaymentMethodsForCheckout(user.id);
-        if (!cancelled) setSavedPaymentMethods(methods);
-      }
+      setSavedPaymentMethods(methods);
     }
     load();
     return () => { cancelled = true; };
   }, [user.id]);
+
+  useEffect(() => {
+    if (lastEditedAmount === "inr") {
+      const inr = Number.parseFloat(inrAmount);
+      setUsdtAmount(
+        Number.isFinite(inr) ? formatAmount(inr / exchangeRate, 4) : "",
+      );
+      return;
+    }
+
+    const usdt = Number.parseFloat(usdtAmount);
+    setInrAmount(
+      Number.isFinite(usdt) ? formatAmount(usdt * exchangeRate) : "",
+    );
+  }, [exchangeRate, inrAmount, lastEditedAmount, usdtAmount]);
 
   useEffect(() => {
     if (step !== 3) return;
@@ -299,9 +311,9 @@ export function CheckoutFlow() {
       {
         id: "cdm",
         type: "cdm",
-        name: "CDM",
-        details: "Cash Deposit Machine",
-        description: "Recommended for faster same-day settlement",
+        name: "CDM Cash Deposit",
+        details: "Bank Name • Account Name • Account Number • IFSC",
+        description: "Same bank details format as bank transfer",
         recommended: true,
       },
     ];
@@ -347,12 +359,14 @@ export function CheckoutFlow() {
     txHash.trim().length > 7 && Boolean(user.id) && Boolean(selectedChain);
 
   const handleUsdtChange = (value: string) => {
+    setLastEditedAmount("usdt");
     setUsdtAmount(value);
     const usdt = Number.parseFloat(value);
     setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * exchangeRate) : "");
   };
 
   const handleInrChange = (value: string) => {
+    setLastEditedAmount("inr");
     setInrAmount(value);
     const inr = Number.parseFloat(value);
     setUsdtAmount(Number.isFinite(inr) ? formatAmount(inr / exchangeRate, 4) : "");
@@ -436,13 +450,13 @@ export function CheckoutFlow() {
         >
           <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
             <Sparkles className="h-3.5 w-3.5" />
-            OTC checkout
+             OTC checkout
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground sm:text-2xl">
             Sell USDT securely
           </h1>
           <p className="mt-1.5 text-sm leading-6 text-sidebar-foreground/60">
-            Mobile-first flow · Live rate ₹{exchangeRate.toFixed(2)} · Zero fee from us
+            Live rate ₹{exchangeRate.toFixed(2)} · Zero fee from us
           </p>
         </motion.header>
 

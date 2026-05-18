@@ -36,11 +36,17 @@ export function KycReviewPanel() {
 
   const openDocument = async (user: AdminKycUser) => {
     if (!user.kyc_document_url) return;
+    const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
     try {
       const path = kycStoragePathFromUrl(user.kyc_document_url);
       const url = await getKycDocumentSignedUrl(path);
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch {
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+    } catch (err) {
+      tab?.close();
       setError("Could not open document. Check storage bucket policies.");
     }
   };

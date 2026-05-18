@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft, Shield, Check } from "lucide-react";
@@ -8,10 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInWithEmail } from "@/lib/auth";
-import { resolvePostAuthRedirect } from "@/lib/auth/post-auth-redirect";
+import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
+import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 
 export default function LoginPage() {
   const router = useRouter();
+  const submitLockedRef = useRef(false);
+  const [, startTransition] = useTransition();
   const [nextPath, setNextPath] = useState("/dashboard");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -29,27 +32,53 @@ export default function LoginPage() {
     if (params.get("registered") === "1") setRegisteredBanner(true);
   }, []);
 
+  useEffect(() => {
+    router.prefetch(nextPath);
+    router.prefetch("/dashboard");
+  }, [nextPath, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockedRef.current) return;
+    submitLockedRef.current = true;
     setIsLoading(true);
     setAuthError(null);
 
-    const { error } = await signInWithEmail(formData.email, formData.password);
+    try {
+      const { error } = await signInWithEmail(formData.email, formData.password);
 
-    setIsLoading(false);
+      if (error) {
+        submitLockedRef.current = false;
+        setIsLoading(false);
+        setAuthError(error.message);
+        return;
+      }
 
-    if (error) {
-      setAuthError(error.message);
-      return;
+      const destination = await resolvePostAuthRedirectClient(nextPath);
+      router.prefetch(destination);
+      startTransition(() => {
+        router.replace(destination);
+        router.refresh();
+      });
+      window.setTimeout(() => {
+        if (window.location.pathname !== destination) {
+          window.location.assign(destination);
+        }
+      }, 900);
+    } catch (err) {
+      submitLockedRef.current = false;
+      setIsLoading(false);
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : "Sign in could not complete. Please try again.",
+      );
     }
-
-    router.refresh();
-    const destination = await resolvePostAuthRedirect(nextPath);
-    router.push(destination);
   };
 
   return (
     <main className="min-h-screen flex">
+      <AuthLoadingOverlay show={isLoading} />
       <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:px-8 py-12">
         <div className="max-w-md w-full mx-auto">
           <Link
@@ -101,6 +130,7 @@ export default function LoginPage() {
                 type="email"
                 placeholder="you@example.com"
                 value={formData.email}
+                disabled={isLoading}
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
@@ -125,6 +155,7 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={formData.password}
+                  disabled={isLoading}
                   onChange={(e) =>
                     setFormData({ ...formData, password: e.target.value })
                   }
@@ -134,6 +165,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  disabled={isLoading}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? (
@@ -158,7 +190,10 @@ export default function LoginPage() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Signing in...
+                </span>
               ) : (
                 "Sign In"
               )}

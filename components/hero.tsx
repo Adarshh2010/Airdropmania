@@ -17,6 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
+import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
 
 const Button = ({
   children,
@@ -34,7 +35,7 @@ const Button = ({
 
 const trustStats = [
   { value: "3 yrs", label: "Dealing Experience" },
-  { value: "₹4Cr+", label: "Volume Settled" },
+  { value: "₹4cr+", label: "Volume Settled" },
   { value: "0 fee", label: "Platform Charge" },
   { value: "100%", label: "Safety Guarantee" },
 ];
@@ -89,12 +90,11 @@ function RailBadge({
 }
 
 function DashboardMockup() {
-  const rate = 83.42;
   return (
-    <div className="relative mx-auto flex min-h-[250px] w-full max-w-xl items-center justify-center sm:min-h-[500px]">
-      <div className="absolute inset-x-10 top-8 h-44 rounded-full bg-[#5142f4]/12 blur-3xl sm:top-20 sm:h-80" />
-      <div className="absolute h-[205px] w-[205px] rounded-full border-2 border-[#5142f4]/45 sm:h-[360px] sm:w-[360px]" />
-      <div className="absolute h-[150px] w-[150px] rounded-full border border-dashed border-[#5142f4]/35 sm:h-[270px] sm:w-[270px]" />
+    <div className="relative mx-auto flex min-h-[220px] w-full max-w-xl items-center justify-center sm:min-h-[500px]">
+      <div className="absolute inset-x-10 top-8 h-40 rounded-full bg-[#5142f4]/12 blur-3xl sm:top-20 sm:h-80" />
+      <div className="absolute h-[190px] w-[190px] rounded-full border-2 border-[#5142f4]/45 sm:h-[360px] sm:w-[360px]" />
+      <div className="absolute h-[140px] w-[140px] rounded-full border border-dashed border-[#5142f4]/35 sm:h-[270px] sm:w-[270px]" />
 
       <RailBadge
         className="left-0 top-28 hidden sm:block -rotate-6"
@@ -115,7 +115,7 @@ function DashboardMockup() {
         sublabel="Payout"
       />
 
-      <div className="relative z-10 w-[150px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2.4rem] sm:border-[10px]">
+      <div className="relative z-10 w-[142px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2.4rem] sm:border-[10px]">
         <div className="rounded-[1.3rem] bg-white p-2.5 sm:rounded-[1.8rem] sm:p-4">
           <div className="mx-auto mb-2 h-3.5 w-14 rounded-full bg-neutral-950 sm:mb-4 sm:h-5 sm:w-20" />
           <div className="text-center">
@@ -138,14 +138,12 @@ function DashboardMockup() {
             </div>
             <div className="flex items-center justify-between text-[10px] sm:text-xs">
               <span className="font-semibold text-muted-foreground">Rate</span>
-              <span className="font-extrabold text-foreground">₹{rate.toFixed(2)}</span>
+              <LiveRateText className="font-extrabold text-foreground" />
             </div>
             <div className="h-px bg-border" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">You receive</span>
-              <span className="text-sm font-extrabold text-accent sm:text-lg">
-                ₹{(999 * rate).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
-              </span>
+              <LiveRatePreview className="text-sm font-extrabold text-accent sm:text-lg" />
             </div>
           </div>
 
@@ -160,7 +158,7 @@ function DashboardMockup() {
 
 export function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20 pb-10 sm:pt-24">
+    <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-16 pb-8 sm:pt-24 sm:pb-10">
       <div className="absolute inset-0 mesh-bg" />
 
       <div
@@ -185,7 +183,7 @@ export function Hero() {
             <div className="inline-flex max-w-full items-center justify-center gap-2.5 rounded-full bg-white/90 px-4 py-2.5 shadow-[0_16px_45px_-30px_rgba(20,35,45,0.45)] ring-1 ring-border/70 mb-5 sm:mb-6">
               <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
               <span className="text-sm text-muted-foreground font-semibold leading-snug">
-                Trusted OTC settlement for <strong className="text-foreground">500+</strong> Indian clients
+                Trusted OTC settlement for <strong className="text-foreground">800+</strong> Indian clients
               </span>
             </div>
 
@@ -229,7 +227,7 @@ export function Hero() {
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
-              <Link href="https://wa.me/9289835833" target="_blank" className="w-full sm:w-auto">
+              <Link href="https://wa.me/919999999999" target="_blank" className="w-full sm:w-auto">
                 <Button className="w-full px-8 py-6 text-base rounded-2xl border border-border bg-white/90 hover:bg-white transition-all duration-200 group shadow-sm sm:w-auto">
                   <Headphones className="mr-2 w-5 h-5" />
                   Talk to Support

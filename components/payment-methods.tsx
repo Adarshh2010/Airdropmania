@@ -3,8 +3,8 @@ import { Smartphone, Building, Zap, Clock, Banknote, BadgeIndianRupee } from "lu
 
 const paymentMethods = [
   {
-    name: "CDM",
-    description: "Recommended cash deposit mode for primary settlements",
+    name: "CDM Cash Deposit",
+    description: "Bank Name · Account Name · Account Number · IFSC",
     icon: Banknote,
     speed: "Recommended",
     recommended: true,

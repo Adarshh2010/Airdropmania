@@ -9,11 +9,13 @@ const PROFILE_COLUMNS_BASE =
 
 export async function fetchProfile(userId: string) {
   const supabase = createClient()
-  let { data, error } = await supabase
+  const initial = await supabase
     .from('profiles')
     .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .maybeSingle()
+  let data = initial.data as Profile | null
+  let error = initial.error
 
   if (error?.message?.includes('kyc_status')) {
     const fallback = await supabase

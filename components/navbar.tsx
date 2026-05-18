@@ -3,26 +3,25 @@
 /**
  * Navbar remains a client component for scroll + mobile menu state.
  * Removed: Framer Motion (header/menu), 5s setInterval fake rate ticker (constant wakeups + re-renders).
- * Rate pill is static sample data — replace with a server-fed value later if needed.
  */
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X, Activity, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const DISPLAY_RATE = 83.25;
+import { useRate } from "@/components/rate-provider";
 
 const navItems = [
   { label: "Home", href: "/#home" },
   { label: "Features", href: "/#features" },
   { label: "Transactions", href: "/dashboard/transactions" },
-  { label: "Sell USDT", href: "/#sell-usdt" },
+  { label: "Calculator", href: "/#sell-usdt" },
   { label: "Support", href: "/#support" },
   { label: "FAQ", href: "/#faq" },
   { label: "Contact", href: "/#contact" },
 ];
 
 export function Navbar() {
+  const { rate } = useRate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -75,7 +74,9 @@ export function Navbar() {
                 <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
               </span>
               <Activity className="w-4 h-4 text-accent" />
-              <span className="text-sm font-semibold text-muted-foreground">₹{DISPLAY_RATE.toFixed(2)}</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                ₹{rate.toFixed(2)}
+              </span>
             </div>
             <Link href="/login?next=%2Fdashboard%2Fcreate-order">
               <Button size="sm" className="h-11 rounded-2xl bg-[#5142f4] px-6 text-base font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20">
@@ -85,14 +86,23 @@ export function Navbar() {
             </Link>
           </div>
 
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-1.5">
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 text-xs shadow-sm ring-1 ring-border/70">
               <span className="w-1.5 h-1.5 rounded-full bg-accent opacity-90" />
               <span className="font-semibold">
                 {"\u20B9"}
-                {DISPLAY_RATE.toFixed(2)}
+                {rate.toFixed(2)}
               </span>
             </div>
+            <Link href="/login?next=%2Fdashboard%2Fcreate-order">
+              <Button
+                size="sm"
+                className="h-9 rounded-full bg-[#5142f4] px-3 text-sm font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20"
+              >
+                Open
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
             <Button
               variant="ghost"
               size="icon"

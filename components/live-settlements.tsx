@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
+import { useRate } from "@/components/rate-provider";
 
-const RATE = 83.25;
 const chains = ["TRC20", "BEP20", "ERC20"];
 const avatars = ["R", "P", "A", "S", "K", "M", "V", "N"];
 
@@ -15,11 +15,11 @@ type Settlement = {
   avatar: string;
 };
 
-function makeSettlement(): Settlement {
+function makeSettlement(rate: number): Settlement {
   const amount = Math.round((10000 + Math.random() * 90000) / 500) * 500;
   return {
     amount,
-    usdt: Math.round((amount / RATE) * 100) / 100,
+    usdt: Math.round((amount / rate) * 100) / 100,
     time: "just now",
     chain: chains[Math.floor(Math.random() * chains.length)],
     avatar: avatars[Math.floor(Math.random() * avatars.length)],
@@ -66,22 +66,28 @@ function SettlementRow({ settlement }: { settlement: Settlement }) {
 }
 
 export function LiveSettlements() {
+  const { rate } = useRate();
+  const rateRef = useRef(rate);
   const [settlements, setSettlements] = useState<Settlement[]>([
     {
       amount: 44000,
-      usdt: Math.round((44000 / RATE) * 100) / 100,
+      usdt: Math.round((44000 / rate) * 100) / 100,
       time: "just now",
       chain: "TRC20",
       avatar: "M",
     },
     {
       amount: 82500,
-      usdt: Math.round((82500 / RATE) * 100) / 100,
+      usdt: Math.round((82500 / rate) * 100) / 100,
       time: "20 sec ago",
       chain: "BEP20",
       avatar: "R",
     },
   ]);
+
+  useEffect(() => {
+    rateRef.current = rate;
+  }, [rate]);
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -90,7 +96,7 @@ export function LiveSettlements() {
       const delay = 20000 + Math.random() * 20000;
       timeoutId = setTimeout(() => {
         setSettlements((current) => [
-          makeSettlement(),
+          makeSettlement(rateRef.current),
           ...current.slice(0, 1).map((settlement) => ({
             ...settlement,
             time: "20 sec ago",

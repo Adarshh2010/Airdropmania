@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/client'
 import type { OrderRow, OrderStatus, Profile } from '@/lib/db/types'
 
+type AdminStatsOrder = Pick<OrderRow, 'status' | 'inr_amount' | 'created_at'>
+
 export type AdminOrder = OrderRow & {
   profiles: Pick<Profile, 'email' | 'full_name' | 'phone'> | null
 }
@@ -111,19 +113,19 @@ export async function fetchAdminStats(): Promise<AdminStats> {
   if (usersRes.error) throw usersRes.error
   if (ordersRes.error) throw ordersRes.error
 
-  const orders = ordersRes.data ?? []
+  const orders = (ordersRes.data ?? []) as AdminStatsOrder[]
   const pendingOrders = orders.filter((o) =>
     PENDING_STATUSES.includes(o.status as OrderStatus),
   ).length
 
   const completed = orders.filter((o) => o.status === 'completed')
   const completedVolume = completed.reduce(
-    (sum, o) => sum + Number(o.inr_amount),
+    (sum: number, o: AdminStatsOrder) => sum + Number(o.inr_amount),
     0,
   )
   const todayVolume = completed
     .filter((o) => o.created_at >= todayStart)
-    .reduce((sum, o) => sum + Number(o.inr_amount), 0)
+    .reduce((sum: number, o: AdminStatsOrder) => sum + Number(o.inr_amount), 0)
 
   return {
     totalUsers: usersRes.count ?? 0,

@@ -106,7 +106,14 @@ export async function insertPaymentMethod(
 ) {
   const supabase = createClient()
 
-  const payload =
+  const payload: {
+    user_id: string
+    bank_name: string | null
+    account_number: string | null
+    ifsc: string | null
+    account_holder: string
+    upi_id: string | null
+  } =
     input.type === 'bank'
       ? {
           user_id: userId,

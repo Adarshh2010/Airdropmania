@@ -60,7 +60,7 @@ export function KycVerificationSection({
       const url = await uploadKycDocument(userId, file);
       const updated = await submitKycDocument(userId, url);
       setKyc(updated);
-      onStatusChange?.(updated.kyc_status);
+      onStatusChange?.(updated.kyc_status ?? "pending");
       setSuccess(
         "ID proof submitted. We will review it shortly — you will be notified once approved.",
       );

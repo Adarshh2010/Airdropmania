@@ -31,8 +31,10 @@ const navItems = [
 /* ─── Sidebar content (shared between desktop + mobile) ───────────────────── */
 function SidebarContent({
   onNavClick,
+  navigatingHref,
 }: {
-  onNavClick?: () => void;
+  onNavClick?: (href: string) => void;
+  navigatingHref?: string | null;
 }) {
   const pathname = usePathname();
   const router   = useRouter();
@@ -44,6 +46,10 @@ function SidebarContent({
     router.push("/login");
   };
 
+  useEffect(() => {
+    navItems.forEach((item) => router.prefetch(item.href));
+  }, [router]);
+
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
@@ -51,7 +57,7 @@ function SidebarContent({
         <Link
           href="/"
           className="flex items-center gap-2.5 group"
-          onClick={onNavClick}
+          onClick={() => onNavClick?.("/")}
         >
           <div className="w-8 h-8 rounded-[10px] bg-[var(--sidebar-primary)] flex items-center justify-center shadow-md shadow-[var(--sidebar-primary)]/25 transition-transform duration-200 group-hover:scale-105">
             <span className="text-[var(--sidebar-primary-foreground)] font-bold text-sm leading-none">
@@ -75,15 +81,18 @@ function SidebarContent({
             (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavClick}
+          <Link
+            key={item.href}
+            href={item.href}
+              onClick={() => onNavClick?.(item.href)}
               className={[
-                "relative flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] font-medium transition-all duration-150 outline-none group",
+                "relative flex transform-gpu items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] font-medium transition-all duration-150 outline-none active:scale-[0.985] group",
                 isActive
                   ? "bg-[var(--sidebar-primary)]/[0.09] text-[var(--sidebar-primary)]"
                   : "text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]",
+                navigatingHref === item.href && !isActive
+                  ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-foreground)]"
+                  : "",
               ].join(" ")}
             >
               {/* Active left bar */}
@@ -194,7 +203,7 @@ function MobileDrawer({
           boxShadow: "4px 0 32px -4px rgba(15,25,30,0.18), 1px 0 0 0 oklch(0.88 0.016 96 / 0.5)",
         }}
       >
-        <SidebarContent onNavClick={onClose} />
+        <SidebarContent onNavClick={() => onClose()} />
       </aside>
     </>
   );
@@ -207,6 +216,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
 
   /* Close drawer on route change */
   const pathname = usePathname();
@@ -215,8 +225,14 @@ export default function DashboardLayout({
     if (prevPath.current !== pathname) {
       prevPath.current = pathname;
       setIsSidebarOpen(false);
+      setNavigatingHref(null);
     }
   }, [pathname]);
+
+  const handleNavClick = (href: string) => {
+    if (href !== pathname) setNavigatingHref(href);
+    setIsSidebarOpen(false);
+  };
 
   return (
     <div
@@ -226,6 +242,11 @@ export default function DashboardLayout({
           "oklch(0.975 0.007 96)",
       }}
     >
+      <div
+        className={`fixed left-0 right-0 top-0 z-[70] h-0.5 origin-left bg-sidebar-primary transition-transform duration-300 ${
+          navigatingHref ? "scale-x-100" : "scale-x-0"
+        }`}
+      />
       {/* Very subtle background glow accent — desktop only */}
       <div
         aria-hidden
@@ -249,7 +270,10 @@ export default function DashboardLayout({
             "4px 0 24px -6px rgba(15,25,30,0.10), 1px 0 0 0 oklch(0.88 0.016 96 / 0.5)",
         }}
       >
-        <SidebarContent />
+        <SidebarContent
+          navigatingHref={navigatingHref}
+          onNavClick={handleNavClick}
+        />
       </aside>
 
       {/* ── Mobile top bar ──────────────────────────────────────────────── */}

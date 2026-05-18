@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -33,11 +33,13 @@ const navItems = [
 function NavLink({
   item,
   pathname,
+  navigatingHref,
   onNavigate,
 }: {
   item: (typeof navItems)[0]
   pathname: string
-  onNavigate?: () => void
+  navigatingHref?: string | null
+  onNavigate?: (href: string) => void
 }) {
   const isActive = item.exact
     ? pathname === item.href
@@ -46,12 +48,13 @@ function NavLink({
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={() => onNavigate?.(item.href)}
       className={cn(
-        'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+        'group flex transform-gpu items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.985]',
         isActive
           ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_8px_24px_rgba(0,103,49,0.22)]'
           : 'text-sidebar-foreground/70 hover:bg-white/70 hover:text-sidebar-foreground',
+        navigatingHref === item.href && !isActive ? 'bg-white/80 text-sidebar-foreground' : '',
       )}
     >
       <item.icon
@@ -72,10 +75,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const { loading, denied, name, email, initials } = useAdminAccess()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null)
+
+  useEffect(() => {
+    navItems.forEach((item) => router.prefetch(item.href))
+  }, [router])
+
+  useEffect(() => {
+    setNavigatingHref(null)
+    setMobileOpen(false)
+  }, [pathname])
 
   const handleLogout = async () => {
     await signOut()
+    router.refresh()
     router.push('/login')
+  }
+
+  const handleNavigate = (href: string) => {
+    if (href !== pathname) setNavigatingHref(href)
+    setMobileOpen(false)
   }
 
   if (loading) {
@@ -136,7 +155,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             key={item.href}
             item={item}
             pathname={pathname}
-            onNavigate={() => setMobileOpen(false)}
+            navigatingHref={navigatingHref}
+            onNavigate={handleNavigate}
           />
         ))}
       </nav>
@@ -165,6 +185,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#f0f4f1]">
+      <div
+        className={cn(
+          'fixed left-0 right-0 top-0 z-[70] h-0.5 origin-left bg-sidebar-primary transition-transform duration-300',
+          navigatingHref ? 'scale-x-100' : 'scale-x-0',
+        )}
+      />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-sidebar-border/80 bg-[linear-gradient(180deg,#fafcf9,#f3f6f2)] shadow-[12px_0_40px_-32px_rgba(12,40,24,0.25)] lg:flex">
         {sidebar}
       </aside>

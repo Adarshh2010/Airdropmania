@@ -10,6 +10,11 @@ import { ChevronDown } from "lucide-react";
 
 const faqs = [
   {
+    question: "How are rates calculated?",
+    answer:
+      "The app uses the current global USD/INR market rate and adds a fixed ₹1 spread. For example, if live USD/INR is ₹83.40, your USDT to INR rate is ₹84.40. The same centralized rate is used across the homepage calculator, dashboard, create-order flow, transaction previews, and admin tools.",
+  },
+  {
     question: "How long do payouts take?",
     answer:
       "Most payouts are completed within 30 minutes after blockchain confirmation. For larger amounts (above 5L INR), processing may take up to 2 hours due to additional verification.",

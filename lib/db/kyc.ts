@@ -4,6 +4,10 @@ import type { KycStatus, Profile } from '@/lib/db/types'
 export const KYC_UNVERIFIED_DAILY_INR_LIMIT = 100_000
 export const KYC_VERIFIED_DAILY_INR_LIMIT = 10_000_000
 
+type DailyVolumeRow = {
+  inr_amount: number | string | null
+}
+
 export type KycProfile = Pick<
   Profile,
   | 'kyc_status'
@@ -68,8 +72,8 @@ export async function fetchUserDailyInrVolume(userId: string) {
     .neq('status', 'rejected')
 
   if (error) throw error
-  return (data ?? []).reduce(
-    (sum, row) => sum + Number(row.inr_amount ?? 0),
+  return ((data ?? []) as DailyVolumeRow[]).reduce(
+    (sum: number, row: DailyVolumeRow) => sum + Number(row.inr_amount ?? 0),
     0,
   )
 }
@@ -164,6 +168,6 @@ export async function getKycDocumentSignedUrl(storagePath: string) {
 export function kycStoragePathFromUrl(url: string) {
   const marker = '/kyc-documents/'
   const idx = url.indexOf(marker)
-  if (idx >= 0) return decodeURIComponent(url.slice(idx + marker.length))
-  return url
+  const path = idx >= 0 ? url.slice(idx + marker.length) : url
+  return decodeURIComponent(path.split('?')[0])
 }

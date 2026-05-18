@@ -206,7 +206,7 @@ export function Hero() {
               {[
                 "100% safe payment process",
                 "No bank-freeze worries",
-                "Full refund support",
+                "Highest rates always",
                 "Gas fee covered by us",
               ].map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm">
@@ -239,7 +239,7 @@ export function Hero() {
               {[
                 "100% safe payments",
                 "No bank-freeze worries",
-                "Full refund support",
+                "Highest rates always",
                 "Gas fee covered",
               ].map((item) => (
                 <div key={item} className="rounded-2xl bg-white/92 p-3 text-left shadow-[0_14px_36px_-28px_rgba(20,35,45,0.55)] ring-1 ring-border/70">

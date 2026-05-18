@@ -20,15 +20,15 @@ import {
 import { Button } from "@/components/ui/button";
 
 const navItems = [
-  { name: "Dashboard",          href: "/dashboard",                  icon: LayoutDashboard },
-  { name: "Create Order",       href: "/dashboard/create-order",     icon: PlusCircle      },
-  { name: "Transactions",       href: "/dashboard/transactions",     icon: History         },
-  { name: "Payment Methods",    href: "/dashboard/payment-methods",  icon: CreditCard      },
-  { name: "Profile",            href: "/dashboard/profile",          icon: User            },
-  { name: "Support",            href: "/dashboard/support",         icon: Headphones      },
+  { name: "Dashboard",       href: "/dashboard",                 icon: LayoutDashboard },
+  { name: "Create Order",    href: "/dashboard/create-order",    icon: PlusCircle      },
+  { name: "Transactions",    href: "/dashboard/transactions",    icon: History         },
+  { name: "Payment Methods", href: "/dashboard/payment-methods", icon: CreditCard      },
+  { name: "Profile",         href: "/dashboard/profile",         icon: User            },
+  { name: "Support",         href: "/dashboard/support",         icon: Headphones      },
 ];
 
-/* ─── Sidebar content (shared between desktop + mobile) ───────────────────── */
+/* ─── Sidebar content ─────────────────────────────────────────────────────── */
 function SidebarContent({
   onNavClick,
   navigatingHref,
@@ -53,102 +53,153 @@ function SidebarContent({
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 py-5 border-b border-[var(--sidebar-border)]">
+      <div className="px-5 pt-6 pb-5">
         <Link
           href="/"
-          className="flex items-center gap-2.5 group"
+          className="flex items-center gap-3 group w-fit"
           onClick={() => onNavClick?.("/")}
         >
-          <div className="w-8 h-8 rounded-[10px] bg-[var(--sidebar-primary)] flex items-center justify-center shadow-md shadow-[var(--sidebar-primary)]/25 transition-transform duration-200 group-hover:scale-105">
-            <span className="text-[var(--sidebar-primary-foreground)] font-bold text-sm leading-none">
-              A
-            </span>
+          <div
+            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:shadow-lg"
+            style={{
+              background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
+              boxShadow: "0 2px 10px oklch(0.52 0.15 145 / 0.30)",
+            }}
+          >
+            <span className="text-white font-bold text-[13px] leading-none tracking-tight">A</span>
           </div>
           <span
-            style={{ fontFamily: "var(--font-serif, serif)" }}
-            className="text-[15px] font-semibold tracking-tight text-[var(--sidebar-foreground)]"
+            className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]"
+            style={{ fontFamily: "var(--font-serif, 'Georgia', serif)", letterSpacing: "-0.025em" }}
           >
             Airdrop Mania
           </span>
         </Link>
       </div>
 
+      {/* Divider */}
+      <div className="mx-5 mb-4 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent opacity-70" />
+
+      {/* Nav label */}
+      <p className="px-5 mb-2 text-[10px] font-semibold tracking-[0.08em] uppercase text-[var(--sidebar-foreground)]/30">
+        Navigation
+      </p>
+
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+      <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
         {navItems.map((item) => {
           const isActive =
             pathname === item.href ||
             (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          const isNavigating = navigatingHref === item.href && !isActive;
 
           return (
-          <Link
-            key={item.href}
-            href={item.href}
+            <Link
+              key={item.href}
+              href={item.href}
               onClick={() => onNavClick?.(item.href)}
               className={[
-                "relative flex transform-gpu items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] font-medium transition-all duration-150 outline-none active:scale-[0.985] group",
+                "relative flex items-center gap-3 px-3 py-[9px] rounded-xl text-[13px] font-medium",
+                "transition-all duration-150 outline-none transform-gpu group",
+                "active:scale-[0.982]",
                 isActive
-                  ? "bg-[var(--sidebar-primary)]/[0.09] text-[var(--sidebar-primary)]"
-                  : "text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]",
-                navigatingHref === item.href && !isActive
-                  ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-foreground)]"
-                  : "",
+                  ? "text-emerald-700"
+                  : "text-[var(--sidebar-foreground)]/55 hover:text-[var(--sidebar-foreground)] hover:translate-x-[2px]",
+                isNavigating ? "translate-x-[2px] text-[var(--sidebar-foreground)]" : "",
               ].join(" ")}
+              style={
+                isActive
+                  ? {
+                      background:
+                        "linear-gradient(to right, oklch(0.52 0.15 145 / 0.10), oklch(0.52 0.15 145 / 0.05))",
+                      boxShadow:
+                        "inset 0 0 0 1px oklch(0.52 0.15 145 / 0.15), 0 1px 4px oklch(0.52 0.15 145 / 0.08)",
+                    }
+                  : isNavigating
+                  ? { background: "oklch(0.96 0.004 96 / 0.8)" }
+                  : {}
+              }
             >
-              {/* Active left bar */}
+              {/* Active left accent */}
               {isActive && (
                 <span
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-[var(--sidebar-primary)]"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full"
+                  style={{
+                    background: "linear-gradient(to bottom, oklch(0.56 0.16 145), oklch(0.44 0.13 155))",
+                    boxShadow: "0 0 6px oklch(0.52 0.15 145 / 0.5)",
+                  }}
                   aria-hidden
                 />
               )}
 
               <item.icon
                 className={[
-                  "w-[17px] h-[17px] flex-shrink-0 transition-colors duration-150",
+                  "w-[15px] h-[15px] flex-shrink-0 transition-all duration-150",
                   isActive
-                    ? "text-[var(--sidebar-primary)]"
-                    : "text-[var(--sidebar-foreground)]/45 group-hover:text-[var(--sidebar-foreground)]/75",
+                    ? "text-emerald-600"
+                    : "text-[var(--sidebar-foreground)]/35 group-hover:text-[var(--sidebar-foreground)]/65",
                 ].join(" ")}
               />
-              <span className="leading-none">{item.name}</span>
+              <span className="leading-none tracking-[-0.01em]">{item.name}</span>
             </Link>
           );
         })}
       </nav>
 
       {/* Footer */}
-      <div className="px-3 pb-4 pt-3 border-t border-[var(--sidebar-border)] space-y-2">
+      <div className="px-3 pb-4 pt-4 space-y-2">
+        {/* Divider */}
+        <div className="mb-3 mx-2 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent opacity-60" />
+
         {/* User card */}
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-[10px] bg-[var(--sidebar-accent)] ring-1 ring-[var(--sidebar-border)]/60">
-          <div className="w-8 h-8 rounded-full bg-[var(--sidebar-primary)]/15 flex items-center justify-center flex-shrink-0">
-            <span className="text-[var(--sidebar-primary)] text-sm font-semibold leading-none">
+        <div
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 hover:bg-[var(--sidebar-accent)]/80 group cursor-default"
+          style={{
+            background: "oklch(0.97 0.005 96 / 0.7)",
+            border: "1px solid oklch(0.88 0.016 96 / 0.6)",
+            boxShadow: "0 1px 4px rgba(15,25,30,0.04), inset 0 1px 0 rgba(255,255,255,0.6)",
+          }}
+        >
+          <div
+            className="w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0"
+            style={{
+              background: "linear-gradient(135deg, oklch(0.52 0.15 145 / 0.18) 0%, oklch(0.52 0.15 145 / 0.10) 100%)",
+              border: "1px solid oklch(0.52 0.15 145 / 0.20)",
+            }}
+          >
+            <span className="text-emerald-700 text-[11px] font-bold leading-none">
               {user.initials || "—"}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-medium text-[var(--sidebar-foreground)] truncate leading-tight">
+            <p className="text-[12.5px] font-semibold text-[var(--sidebar-foreground)] truncate leading-tight tracking-[-0.01em]">
               {user.name || "—"}
             </p>
-            <p className="text-[11px] text-[var(--sidebar-foreground)]/50 truncate leading-tight mt-0.5">
+            <p className="text-[10.5px] text-[var(--sidebar-foreground)]/45 truncate leading-tight mt-0.5">
               {user.email || "—"}
             </p>
           </div>
         </div>
 
         {/* Secure badge */}
-        <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-emerald-50/80 text-[11.5px] font-medium text-emerald-700 ring-1 ring-emerald-100">
-          <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0" />
-          Secure session active
+        <div
+          className="flex items-center gap-2 px-3 py-[7px] rounded-xl text-[11px] font-medium text-emerald-700"
+          style={{
+            background: "linear-gradient(to right, oklch(0.97 0.04 145 / 0.6), oklch(0.98 0.02 155 / 0.5))",
+            border: "1px solid oklch(0.88 0.06 145 / 0.4)",
+          }}
+        >
+          <ShieldCheck className="h-3 w-3 flex-shrink-0 text-emerald-600" />
+          <span className="tracking-[-0.01em]">Secure session active</span>
         </div>
 
         {/* Logout */}
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] text-[13px] font-medium text-[var(--sidebar-foreground)]/55 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)] transition-all duration-150 group"
+          className="w-full flex items-center gap-2.5 px-3 py-[9px] rounded-xl text-[12.5px] font-medium text-[var(--sidebar-foreground)]/45 hover:text-[var(--sidebar-foreground)]/80 hover:bg-[var(--sidebar-accent)] transition-all duration-150 group tracking-[-0.01em]"
         >
-          <LogOut className="w-[15px] h-[15px] flex-shrink-0 group-hover:text-[var(--sidebar-foreground)]/80 transition-colors" />
+          <LogOut className="w-[13px] h-[13px] flex-shrink-0 group-hover:text-[var(--sidebar-foreground)]/65 transition-colors" />
           Sign out
         </button>
       </div>
@@ -164,13 +215,8 @@ function MobileDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  /* Lock body scroll while open */
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = open ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
@@ -183,24 +229,24 @@ function MobileDrawer({
         style={{
           pointerEvents: open ? "auto" : "none",
           opacity: open ? 1 : 0,
-          backgroundColor: "rgba(0,0,0,0.35)",
-          backdropFilter: open ? "blur(2px)" : "blur(0px)",
+          backgroundColor: "rgba(8,16,12,0.40)",
+          backdropFilter: open ? "blur(4px)" : "blur(0px)",
         }}
         aria-hidden
       />
 
       {/* Drawer panel */}
       <aside
-        className="lg:hidden fixed inset-y-0 left-0 z-50 w-72 flex flex-col overflow-hidden"
+        className="lg:hidden fixed inset-y-0 left-0 z-50 w-[270px] flex flex-col overflow-hidden"
         style={{
           transform: open ? "translateX(0)" : "translateX(-100%)",
-          transition: "transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)",
-          /* Glassmorphism */
-          background: "oklch(0.99 0.004 96 / 0.92)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
-          borderRight: "1px solid oklch(0.88 0.016 96 / 0.7)",
-          boxShadow: "4px 0 32px -4px rgba(15,25,30,0.18), 1px 0 0 0 oklch(0.88 0.016 96 / 0.5)",
+          transition: "transform 0.26s cubic-bezier(0.32, 0, 0.15, 1)",
+          background: "oklch(0.99 0.004 96 / 0.95)",
+          backdropFilter: "blur(28px) saturate(200%)",
+          WebkitBackdropFilter: "blur(28px) saturate(200%)",
+          borderRight: "1px solid oklch(0.88 0.016 96 / 0.65)",
+          boxShadow:
+            "8px 0 40px -8px rgba(8,16,12,0.18), 1px 0 0 0 oklch(0.92 0.01 96 / 0.6)",
         }}
       >
         <SidebarContent onNavClick={() => onClose()} />
@@ -217,15 +263,20 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+  const [contentVisible, setContentVisible] = useState(true);
 
-  /* Close drawer on route change */
   const pathname = usePathname();
   const prevPath = useRef(pathname);
+
   useEffect(() => {
     if (prevPath.current !== pathname) {
       prevPath.current = pathname;
       setIsSidebarOpen(false);
       setNavigatingHref(null);
+      /* Fade transition */
+      setContentVisible(false);
+      const t = setTimeout(() => setContentVisible(true), 60);
+      return () => clearTimeout(t);
     }
   }, [pathname]);
 
@@ -237,37 +288,40 @@ export default function DashboardLayout({
   return (
     <div
       className="min-h-screen flex"
-      style={{
-        background:
-          "oklch(0.975 0.007 96)",
-      }}
+      style={{ background: "oklch(0.975 0.007 96)" }}
     >
+      {/* Progress bar */}
       <div
-        className={`fixed left-0 right-0 top-0 z-[70] h-0.5 origin-left bg-sidebar-primary transition-transform duration-300 ${
+        className={`fixed left-0 right-0 top-0 z-[70] h-[2px] origin-left transition-transform duration-500 ease-out ${
           navigatingHref ? "scale-x-100" : "scale-x-0"
         }`}
+        style={{
+          background: "linear-gradient(to right, oklch(0.52 0.15 145), oklch(0.62 0.17 145))",
+          boxShadow: "0 0 8px oklch(0.52 0.15 145 / 0.6)",
+        }}
       />
-      {/* Very subtle background glow accent — desktop only */}
+
+      {/* Background atmosphere — desktop only */}
       <div
         aria-hidden
         className="pointer-events-none fixed inset-0 z-0 hidden lg:block"
         style={{
           background:
-            "radial-gradient(ellipse 680px 480px at 72% 14%, oklch(0.55 0.15 145 / 0.045) 0%, transparent 70%)," +
-            "radial-gradient(ellipse 500px 350px at 18% 82%, oklch(0.55 0.15 145 / 0.03) 0%, transparent 70%)",
+            "radial-gradient(ellipse 800px 600px at 75% 10%, oklch(0.55 0.15 145 / 0.035) 0%, transparent 65%)," +
+            "radial-gradient(ellipse 600px 400px at 15% 85%, oklch(0.50 0.12 160 / 0.025) 0%, transparent 65%)",
         }}
       />
 
       {/* ── Desktop sidebar ─────────────────────────────────────────────── */}
       <aside
-        className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 w-56"
+        className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 w-52"
         style={{
-          background: "oklch(0.99 0.004 96 / 0.88)",
-          backdropFilter: "blur(24px) saturate(160%)",
-          WebkitBackdropFilter: "blur(24px) saturate(160%)",
-          borderRight: "1px solid oklch(0.88 0.016 96 / 0.8)",
+          background: "oklch(0.99 0.004 96 / 0.85)",
+          backdropFilter: "blur(28px) saturate(180%)",
+          WebkitBackdropFilter: "blur(28px) saturate(180%)",
+          borderRight: "1px solid oklch(0.88 0.016 96 / 0.75)",
           boxShadow:
-            "4px 0 24px -6px rgba(15,25,30,0.10), 1px 0 0 0 oklch(0.88 0.016 96 / 0.5)",
+            "4px 0 28px -8px rgba(8,16,12,0.08), 1px 0 0 0 oklch(0.92 0.01 96 / 0.5)",
         }}
       >
         <SidebarContent
@@ -278,37 +332,52 @@ export default function DashboardLayout({
 
       {/* ── Mobile top bar ──────────────────────────────────────────────── */}
       <header
-        className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center justify-between px-4"
+        className="lg:hidden fixed top-0 left-0 right-0 z-40 h-[54px] flex items-center justify-between px-4"
         style={{
-          background: "oklch(0.99 0.004 96 / 0.90)",
-          backdropFilter: "blur(20px) saturate(160%)",
-          WebkitBackdropFilter: "blur(20px) saturate(160%)",
-          borderBottom: "1px solid oklch(0.88 0.016 96 / 0.7)",
-          boxShadow: "0 1px 12px -2px rgba(15,25,30,0.08)",
+          background: "oklch(0.99 0.004 96 / 0.92)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
+          borderBottom: "1px solid oklch(0.88 0.016 96 / 0.65)",
+          boxShadow: "0 1px 16px -4px rgba(8,16,12,0.07)",
         }}
       >
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[10px] bg-[var(--sidebar-primary)] flex items-center justify-center shadow-md shadow-[var(--sidebar-primary)]/25">
-            <span className="text-[var(--sidebar-primary-foreground)] font-bold text-sm leading-none">
-              A
-            </span>
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div
+            className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center transition-all duration-200 group-hover:scale-105"
+            style={{
+              background: "linear-gradient(135deg, oklch(0.52 0.15 145), oklch(0.44 0.13 155))",
+              boxShadow: "0 2px 8px oklch(0.52 0.15 145 / 0.28)",
+            }}
+          >
+            <span className="text-white font-bold text-[12px] leading-none">A</span>
           </div>
           <span
-            style={{ fontFamily: "var(--font-serif, serif)" }}
-            className="text-[15px] font-semibold tracking-tight text-[var(--sidebar-foreground)]"
+            className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]"
+            style={{ fontFamily: "var(--font-serif, 'Georgia', serif)" }}
           >
             Airdrop Mania
           </span>
         </Link>
 
-        {/* Hamburger — big tap target */}
         <button
           type="button"
           aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
           onClick={() => setIsSidebarOpen((v) => !v)}
-          className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] active:scale-95 transition-all duration-150"
+          className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] active:scale-90 transition-all duration-150"
+          style={{ border: "1px solid oklch(0.88 0.016 96 / 0.5)" }}
         >
-          {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <span
+            className="transition-all duration-200"
+            style={{ opacity: isSidebarOpen ? 0 : 1, position: "absolute" }}
+          >
+            <Menu className="w-[17px] h-[17px]" />
+          </span>
+          <span
+            className="transition-all duration-200"
+            style={{ opacity: isSidebarOpen ? 1 : 0, position: "absolute" }}
+          >
+            <X className="w-[17px] h-[17px]" />
+          </span>
         </button>
       </header>
 
@@ -319,13 +388,12 @@ export default function DashboardLayout({
       />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
-      <main
-        className="relative z-10 flex-1 lg:ml-56 flex flex-col min-h-screen"
-      >
-        {/* Push content below mobile header */}
-        <div className="pt-14 lg:pt-0 flex-1 flex flex-col">
-          {/* Max-width content wrapper */}
-          <div className="flex-1 w-full max-w-[1200px] mx-auto px-0">
+      <main className="relative z-10 flex-1 lg:ml-52 flex flex-col min-h-screen">
+        <div className="pt-[54px] lg:pt-0 flex-1 flex flex-col">
+          <div
+            className="flex-1 w-full max-w-[1160px] mx-auto px-0 transition-opacity duration-150"
+            style={{ opacity: contentVisible ? 1 : 0 }}
+          >
             {children}
           </div>
         </div>

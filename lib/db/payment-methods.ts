@@ -108,6 +108,7 @@ export async function insertPaymentMethod(
 
   const payload: {
     user_id: string
+    type: 'bank' | 'upi'
     bank_name: string | null
     account_number: string | null
     ifsc: string | null
@@ -117,6 +118,7 @@ export async function insertPaymentMethod(
     input.type === 'bank'
       ? {
           user_id: userId,
+          type: 'bank',
           bank_name: input.bankName,
           account_number: input.accountNumber,
           ifsc: input.ifscCode,
@@ -125,6 +127,7 @@ export async function insertPaymentMethod(
         }
       : {
           user_id: userId,
+          type: 'upi',
           upi_id: input.upiId,
           account_holder: input.accountHolder,
           bank_name: null,

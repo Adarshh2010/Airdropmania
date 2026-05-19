@@ -51,7 +51,7 @@ export function KycReviewPanel() {
       type,
     });
     try {
-      const url = await getKycDocumentSignedUrl(path);
+      const url = await getKycDocumentSignedUrl(path, user.kyc_document_url);
       setPreview({
         name: user.full_name?.trim() || user.email,
         url,

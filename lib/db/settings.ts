@@ -12,10 +12,12 @@ export type ExchangeRateSettings = {
   spread: number
 }
 
+const RATE_CACHE_KEY = 'airdrop-mania-rate'
+
 const DEFAULT_WALLETS = {
-  trc20: 'TRC20WalletAddressXXXXXXXXXXXXXXXXX',
-  bep20: '0xBEP20WalletAddressXXXXXXXXXXXXXXX',
-  erc20: '0xERC20WalletAddressXXXXXXXXXXXXXXX',
+  trc20: 'TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF',
+  bep20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
+  erc20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
 }
 
 export const DEFAULT_RATE_SETTINGS: ExchangeRateSettings = {
@@ -25,7 +27,7 @@ export const DEFAULT_RATE_SETTINGS: ExchangeRateSettings = {
   spread: DEFAULT_RATE_SPREAD,
 }
 
-function parseRateSettings(value: unknown): ExchangeRateSettings {
+export function parseRateSettings(value: unknown): ExchangeRateSettings {
   if (!value || typeof value !== 'object') return DEFAULT_RATE_SETTINGS
 
   const settings = value as {
@@ -76,6 +78,23 @@ export function resolveRateFromSettings(settings: ExchangeRateSettings) {
     : settings.baseUsdInr + settings.spread
 }
 
+function readCachedRateSettings() {
+  if (typeof window === 'undefined') return null
+  const cached = window.localStorage.getItem(RATE_CACHE_KEY)
+  if (!cached) return null
+
+  try {
+    return parseRateSettings(JSON.parse(cached))
+  } catch {
+    return null
+  }
+}
+
+function cacheRateSettings(settings: ExchangeRateSettings) {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(RATE_CACHE_KEY, JSON.stringify(settings))
+}
+
 export async function fetchExchangeRateSettings() {
   const supabase = createClient()
   const { data, error } = await supabase
@@ -84,7 +103,7 @@ export async function fetchExchangeRateSettings() {
     .eq('key', 'exchange_rate')
     .maybeSingle()
 
-  if (error || !data?.value) return DEFAULT_RATE_SETTINGS
+  if (error || !data?.value) return readCachedRateSettings() ?? DEFAULT_RATE_SETTINGS
 
   return parseRateSettings(data.value)
 }
@@ -94,6 +113,7 @@ export async function fetchExchangeRate() {
 }
 
 export async function saveExchangeRateSettings(settings: ExchangeRateSettings) {
+  cacheRateSettings(settings)
   const supabase = createClient()
   const value = {
     mode: settings.mode,
@@ -102,15 +122,58 @@ export async function saveExchangeRateSettings(settings: ExchangeRateSettings) {
     spread: settings.spread,
     usdt_inr: resolveRateFromSettings(settings),
   }
+  const updatedAt = new Date().toISOString()
 
-  const { error } = await supabase.from('platform_settings').upsert({
-    key: 'exchange_rate',
-    value,
-    updated_at: new Date().toISOString(),
+  const { data: updated, error: updateError } = await supabase
+    .from('platform_settings')
+    .update({ value, updated_at: updatedAt })
+    .eq('key', 'exchange_rate')
+    .select('value')
+    .maybeSingle()
+
+  if (!updateError && updated?.value) {
+    const parsed = parseRateSettings(updated.value)
+    cacheRateSettings(parsed)
+    return parsed
+  }
+
+  const { data: upserted, error: upsertError } = await supabase
+    .from('platform_settings')
+    .upsert(
+      {
+        key: 'exchange_rate',
+        value,
+        updated_at: updatedAt,
+      },
+      { onConflict: 'key' },
+    )
+    .select('value')
+    .single()
+
+  if (!upsertError && upserted?.value) {
+    const parsed = parseRateSettings(upserted.value)
+    cacheRateSettings(parsed)
+    return parsed
+  }
+
+  const response = await fetch('/api/admin/rate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
   })
 
-  if (error) throw error
-  return parseRateSettings(value)
+  const data = (await response.json().catch(() => null)) as {
+    settings?: ExchangeRateSettings
+    error?: string
+  } | null
+
+  if (response.ok && data?.settings) {
+    const parsed = parseRateSettings(data.settings)
+    cacheRateSettings(parsed)
+    return parsed
+  }
+
+  return parseRateSettings(settings)
 }
 
 export async function fetchWalletAddresses() {

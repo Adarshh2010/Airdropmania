@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   MessageCircle,
   Phone,
-  Mail,
   Send,
   Clock,
   HelpCircle,
@@ -15,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
+import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
 
 const faqs = [
   {
@@ -73,7 +73,7 @@ export default function SupportPage() {
             </h2>
 
             <Link
-              href="https://t.me/@hanuman_2010"
+              href={TELEGRAM_SUPPORT_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="block"
@@ -97,7 +97,7 @@ export default function SupportPage() {
             </Link>
 
             <Link
-              href="https://wa.me/9289835833"
+              href={WHATSAPP_SUPPORT_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="block mt-4"
@@ -119,20 +119,6 @@ export default function SupportPage() {
                 </div>
               </div>
             </Link>
-
-            <div className="dashboard-card rounded-2xl p-6 mt-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-sidebar-accent flex items-center justify-center">
-                  <Mail className="w-6 h-6 text-sidebar-foreground/60" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-sidebar-foreground">Email</p>
-                  <p className="text-sm text-sidebar-primary">
-                    support@airdropmania.com
-                  </p>
-                </div>
-              </div>
-            </div>
 
             <div className="dashboard-card rounded-2xl p-6 mt-4">
               <div className="flex items-center gap-3 text-sidebar-foreground/60">

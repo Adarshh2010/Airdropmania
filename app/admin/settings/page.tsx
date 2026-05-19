@@ -343,10 +343,10 @@ export default function AdminSettingsPage() {
                     className="mt-2 bg-sidebar border-sidebar-border text-sidebar-foreground font-mono"
                     defaultValue={
                       chain.id === "trc20"
-                        ? "TRC20WalletAddressXXXXXXXXXXXXXXXXX"
+                        ? "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF"
                         : chain.id === "bep20"
-                        ? "0xBEP20WalletAddressXXXXXXXXXXXXXXX"
-                        : "0xERC20WalletAddressXXXXXXXXXXXXXXX"
+                        ? "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42"
+                        : "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42"
                     }
                   />
                 </div>

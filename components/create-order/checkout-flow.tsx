@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -52,6 +53,10 @@ const CHAIN_META = [
 
 const STEPS = ["Network", "Amount", "Payment", "Success"] as const;
 const PAYMENT_TIMER_SEC = 15 * 60;
+const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
+const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
+const EVM_USDT_ADDRESS = "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42";
+const EVM_USDT_QR_SRC = "/payment-qr-erc20-bep20.jpg";
 
 const qrCells = [
   1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1,
@@ -263,9 +268,9 @@ export function CheckoutFlow() {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [wallets, setWallets] = useState({
-    trc20: "TRC20WalletAddressXXXXXXXXXXXXXXXXX",
-    bep20: "0xBEP20WalletAddressXXXXXXXXXXXXXXX",
-    erc20: "0xERC20WalletAddressXXXXXXXXXXXXXXX",
+    trc20: TRC20_USDT_ADDRESS,
+    bep20: EVM_USDT_ADDRESS,
+    erc20: EVM_USDT_ADDRESS,
   });
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedChain, setSelectedChain] = useState<string | null>(null);
@@ -333,7 +338,10 @@ export function CheckoutFlow() {
     () =>
       CHAIN_META.map((item) => ({
         ...item,
-        walletAddress: wallets[item.id as keyof typeof wallets],
+        walletAddress:
+          item.id === "trc20"
+            ? TRC20_USDT_ADDRESS
+            : EVM_USDT_ADDRESS,
       })),
     [wallets],
   );
@@ -766,17 +774,30 @@ export function CheckoutFlow() {
                     animate={{ scale: 1, opacity: 1 }}
                     className="mx-auto max-w-[220px] rounded-2xl bg-white p-4 ring-1 ring-slate-200"
                   >
-                    <div
-                      className="grid aspect-square w-full gap-0.5 rounded-xl bg-white p-2 ring-1 ring-slate-100"
-                      style={{ gridTemplateColumns: "repeat(16, minmax(0, 1fr))" }}
-                    >
-                      {qrCells.map((cell, i) => (
-                        <span
-                          key={i}
-                          className={cell ? "rounded-[1px] bg-slate-950" : "bg-transparent"}
+                    {chain.id === "trc20" || chain.id === "bep20" || chain.id === "erc20" ? (
+                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white p-2 ring-1 ring-slate-100">
+                        <Image
+                          src={chain.id === "trc20" ? TRC20_USDT_QR_SRC : EVM_USDT_QR_SRC}
+                          alt={`${chain.name} deposit QR`}
+                          fill
+                          sizes="220px"
+                          className="object-contain p-2"
+                          priority
                         />
-                      ))}
-                    </div>
+                      </div>
+                    ) : (
+                      <div
+                        className="grid aspect-square w-full gap-0.5 rounded-xl bg-white p-2 ring-1 ring-slate-100"
+                        style={{ gridTemplateColumns: "repeat(16, minmax(0, 1fr))" }}
+                      >
+                        {qrCells.map((cell, i) => (
+                          <span
+                            key={i}
+                            className={cell ? "rounded-[1px] bg-slate-950" : "bg-transparent"}
+                          />
+                        ))}
+                      </div>
+                    )}
                     <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs font-medium text-sidebar-foreground/55">
                       <QrCode className="h-3.5 w-3.5" />
                       {chain.name} deposit QR
@@ -798,15 +819,29 @@ export function CheckoutFlow() {
                       <Input
                         readOnly
                         value={chain.walletAddress}
-                        className="h-12 rounded-2xl pr-14 font-mono text-xs"
+                        className="h-12 min-w-0 truncate rounded-2xl pr-14 font-mono text-xs"
                       />
                       <button
                         type="button"
                         onClick={copyAddress}
-                        className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100"
+                        aria-label="Copy wallet address"
+                        className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-emerald-50/95 text-sidebar-primary shadow-sm ring-1 ring-emerald-100 transition-all hover:bg-emerald-100 active:scale-95"
                       >
                         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                       </button>
+                      <AnimatePresence>
+                        {copied ? (
+                          <motion.span
+                            initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                            transition={{ duration: 0.18 }}
+                            className="absolute right-0 top-full mt-2 rounded-full border border-emerald-100 bg-white/95 px-3 py-1 text-xs font-semibold text-sidebar-primary shadow-lg shadow-emerald-950/5 backdrop-blur"
+                          >
+                            Address copied
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
                     </div>
                   </div>
 

@@ -1,7 +1,21 @@
 /** Server component — removed unnecessary "use client" (no hooks). */
 import Link from "next/link";
-import { MessageCircle, Phone, Mail, Shield } from "lucide-react";
+import { Mail, MessageCircle, Phone, Shield } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+
+function XIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+      fill="currentColor"
+    >
+      <path d="M13.9 10.5 21.3 2h-1.8l-6.4 7.4L8 2H2l7.8 11.4L2 22h1.8l6.8-7.8 5.4 7.8h6l-8.1-11.5Zm-2.4 2.8-.8-1.1L4.4 3.4h2.8l5 7.1.8 1.1 6.6 9.2h-2.8l-5.3-7.5Z" />
+    </svg>
+  );
+}
 
 export function Footer() {
   return (
@@ -21,7 +35,7 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-4">
               <Link
-                href="https://t.me/support"
+                href={TELEGRAM_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
@@ -29,12 +43,20 @@ export function Footer() {
                 <MessageCircle className="w-5 h-5 text-foreground" />
               </Link>
               <Link
-                href="https://wa.me/919999999999"
+                href={WHATSAPP_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
               >
                 <Phone className="w-5 h-5 text-foreground" />
+              </Link>
+              <Link
+                href="https://x.com/AirdropmaniaOTC"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+              >
+                <XIcon className="w-4 h-4 text-foreground" />
               </Link>
               <Link
                 href="mailto:support@airdropmania.com"
@@ -104,11 +126,18 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/support"
+                  href={WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Support
                 </Link>
+              </li>
+              <li>
+                <span className="inline-flex rounded-full border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
+                  Made in Gurugram, with love ❤️
+                </span>
               </li>
             </ul>
           </div>

@@ -11,6 +11,7 @@ import {
   ArrowRight,
   DollarSign,
   RefreshCw,
+  Check,
 } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
 import { StatCard } from '@/components/admin/stat-card'
@@ -35,6 +36,7 @@ export default function AdminDashboardPage() {
   } = useRate()
   const [rateMode, setRateMode] = useState(mode)
   const [rateInput, setRateInput] = useState(customRate.toFixed(2))
+  const [rateSaveStatus, setRateSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
 
   useEffect(() => {
     fetchAdminStats()
@@ -50,10 +52,18 @@ export default function AdminDashboardPage() {
   }, [customRate, mode, saving])
 
   const handleRateSave = async () => {
-    await saveRateMode({
-      mode: rateMode,
-      customRate: Number.parseFloat(rateInput),
-    })
+    setRateSaveStatus('idle')
+    try {
+      await saveRateMode({
+        mode: rateMode,
+        customRate: Number.parseFloat(rateInput),
+      })
+      setRateSaveStatus('saved')
+      window.setTimeout(() => setRateSaveStatus('idle'), 2500)
+    } catch {
+      setRateSaveStatus('error')
+      window.setTimeout(() => setRateSaveStatus('idle'), 3000)
+    }
   }
 
   const volume = stats ? formatInrCompact(stats.completedVolume) : '—'
@@ -152,8 +162,22 @@ export default function AdminDashboardPage() {
               disabled={saving || rateLoading}
               className="h-10 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90"
             >
-              {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Save'}
+              {saving ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : rateSaveStatus === 'saved' ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4" />
+                  Saved
+                </span>
+              ) : (
+                'Save'
+              )}
             </Button>
+            {rateSaveStatus === 'error' && (
+              <span className="text-xs font-medium text-red-600">
+                Save failed
+              </span>
+            )}
           </div>
         </div>
       </div>

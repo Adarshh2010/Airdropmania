@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
 import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
+import { WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
 
 const Button = ({
   children,
@@ -227,7 +228,7 @@ export function Hero() {
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
-              <Link href="https://wa.me/919999999999" target="_blank" className="w-full sm:w-auto">
+              <Link href={WHATSAPP_SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
                 <Button className="w-full px-8 py-6 text-base rounded-2xl border border-border bg-white/90 hover:bg-white transition-all duration-200 group shadow-sm sm:w-auto">
                   <Headphones className="mr-2 w-5 h-5" />
                   Talk to Support

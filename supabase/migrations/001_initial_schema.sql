@@ -19,7 +19,7 @@ create table if not exists public.platform_settings (
 insert into public.platform_settings (key, value)
 values
   ('exchange_rate', '{"usdt_inr": 83.25}'::jsonb),
-  ('wallets', '{"trc20": "TRC20WalletAddressXXXXXXXXXXXXXXXXX", "bep20": "0xBEP20WalletAddressXXXXXXXXXXXXXXX", "erc20": "0xERC20WalletAddressXXXXXXXXXXXXXXX"}'::jsonb)
+  ('wallets', '{"trc20": "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF", "bep20": "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42", "erc20": "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42"}'::jsonb)
 on conflict (key) do nothing;
 
 -- Payment methods (per user)

@@ -154,20 +154,33 @@ export async function reviewKyc(
   return data
 }
 
-export async function getKycDocumentSignedUrl(storagePath: string) {
-  const supabase = createClient()
-  const { data, error } = await supabase.storage
-    .from('kyc-documents')
-    .createSignedUrl(storagePath, 3600)
+export async function getKycDocumentSignedUrl(storagePath: string, originalUrl?: string) {
+  if (storagePath.startsWith('http')) return storagePath
 
-  if (error) throw error
+  const response = await fetch(
+    `/api/admin/kyc-document?path=${encodeURIComponent(storagePath)}`,
+  )
+  const data = (await response.json().catch(() => null)) as {
+    signedUrl?: string
+    error?: string
+  } | null
+
+  if (!response.ok || !data?.signedUrl) {
+    if (originalUrl?.startsWith('http')) return originalUrl
+    throw new Error(data?.error ?? 'Could not open KYC document.')
+  }
+
   return data.signedUrl
 }
 
 /** Extract storage path from stored URL or path string. */
 export function kycStoragePathFromUrl(url: string) {
+  const decoded = decodeURIComponent(url)
   const marker = '/kyc-documents/'
-  const idx = url.indexOf(marker)
-  const path = idx >= 0 ? url.slice(idx + marker.length) : url
-  return decodeURIComponent(path.split('?')[0])
+  const idx = decoded.indexOf(marker)
+  const path = idx >= 0 ? decoded.slice(idx + marker.length) : decoded
+  return path
+    .replace(/^kyc-documents\//, '')
+    .split('?')[0]
+    .replace(/^\/+/, '')
 }

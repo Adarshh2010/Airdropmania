@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, Sparkles, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRate } from "@/components/rate-provider";
 
@@ -24,13 +25,14 @@ function formatAmount(value: number, decimals = 2) {
 }
 
 export function Calculator() {
-  const { rate } = useRate();
+  const { rate, loading: rateLoading } = useRate();
   const [amount, setAmount] = useState("1000");
-  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * rate));
+  const [inrAmount, setInrAmount] = useState("");
   const [selectedChain, setSelectedChain] = useState("trc20");
   const [lastEdited, setLastEdited] = useState<"usdt" | "inr">("usdt");
 
   useEffect(() => {
+    if (rateLoading) return;
     if (lastEdited === "inr") {
       const inr = parseFloat(inrAmount);
       setAmount(Number.isFinite(inr) ? formatAmount(inr / rate, 4) : "");
@@ -39,7 +41,7 @@ export function Calculator() {
 
     const usdt = parseFloat(amount);
     setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * rate) : "");
-  }, [amount, inrAmount, lastEdited, rate]);
+  }, [amount, inrAmount, lastEdited, rate, rateLoading]);
 
   const handleUsdtChange = (value: string) => {
     setLastEdited("usdt");
@@ -76,8 +78,14 @@ export function Calculator() {
             <Sparkles className="w-5 h-5 text-accent" />
             <span className="text-muted-foreground">Live Rate:</span>
             <span className="font-semibold text-foreground text-xl">
-              1 USDT = {"\u20B9"}
-              {rate.toFixed(2)}
+              {rateLoading ? (
+                <Skeleton className="inline-block h-7 w-24 align-middle" />
+              ) : (
+                <>
+                  1 USDT = {"\u20B9"}
+                  {rate.toFixed(2)}
+                </>
+              )}
             </span>
           </div>
 
@@ -89,7 +97,8 @@ export function Calculator() {
               <div className="relative">
                 <Input
                   type="number"
-                  value={amount}
+                        value={amount}
+                        disabled={rateLoading}
                   onChange={(e) => handleUsdtChange(e.target.value)}
                   className="h-14 rounded-xl bg-background pr-20 text-xl font-semibold border-border focus:border-accent sm:h-16 sm:text-2xl"
                   placeholder="0"
@@ -139,10 +148,11 @@ export function Calculator() {
                 <span className="absolute left-4 top-1/2 z-10 -translate-y-1/2 text-2xl font-semibold text-accent">
                   {"\u20B9"}
                 </span>
-                <Input
-                  type="number"
-                  value={inrAmount}
+                  <Input
+                    type="number"
+                  value={rateLoading ? "" : inrAmount}
                   onChange={(e) => handleInrChange(e.target.value)}
+                  disabled={rateLoading}
                   className="h-14 rounded-xl bg-accent/5 pl-10 pr-20 text-xl font-semibold border-accent/20 focus:border-accent sm:h-16 sm:text-2xl"
                   placeholder="0"
                 />

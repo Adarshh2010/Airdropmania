@@ -9,16 +9,32 @@ import {
   IndianRupee,
   TrendingUp,
   ArrowRight,
+  DollarSign,
+  RefreshCw,
 } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
 import { StatCard } from '@/components/admin/stat-card'
 import { fetchAdminStats, type AdminStats } from '@/lib/db/admin'
 import { formatInrCompact } from '@/lib/db/format'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useRate } from '@/components/rate-provider'
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [loading, setLoading] = useState(true)
+  const {
+    rate,
+    mode,
+    customRate,
+    baseUsdInr,
+    spread,
+    loading: rateLoading,
+    saving,
+    saveRateMode,
+  } = useRate()
+  const [rateMode, setRateMode] = useState(mode)
+  const [rateInput, setRateInput] = useState(customRate.toFixed(2))
 
   useEffect(() => {
     fetchAdminStats()
@@ -26,6 +42,19 @@ export default function AdminDashboardPage() {
       .catch(() => setStats(null))
       .finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    if (saving) return
+    setRateMode(mode)
+    setRateInput(customRate.toFixed(2))
+  }, [customRate, mode, saving])
+
+  const handleRateSave = async () => {
+    await saveRateMode({
+      mode: rateMode,
+      customRate: Number.parseFloat(rateInput),
+    })
+  }
 
   const volume = stats ? formatInrCompact(stats.completedVolume) : '—'
   const today = stats ? formatInrCompact(stats.todayVolume) : '—'
@@ -78,6 +107,55 @@ export default function AdminDashboardPage() {
           icon={TrendingUp}
           accent="primary"
         />
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-sidebar-border/80 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="flex items-center gap-2 font-semibold text-sidebar-foreground">
+              <DollarSign className="h-4 w-4 text-sidebar-primary" />
+              Rate Settings
+            </p>
+            <p className="mt-1 text-sm text-sidebar-foreground/55">
+              {rateLoading
+                ? 'Fetching live market rate…'
+                : `Current rate ₹${rate.toFixed(2)} · Live USD/INR ${baseUsdInr.toFixed(2)} + ₹${spread.toFixed(2)}`}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="grid grid-cols-2 gap-2">
+              {(['default', 'custom'] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setRateMode(item)}
+                  className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all active:scale-[0.985] ${
+                    rateMode === item
+                      ? 'border-sidebar-primary bg-sidebar-primary/10 text-sidebar-primary'
+                      : 'border-sidebar-border text-sidebar-foreground/65 hover:bg-sidebar-accent'
+                  }`}
+                >
+                  {item === 'default' ? 'AUTO' : 'CUSTOM'}
+                </button>
+              ))}
+            </div>
+            <Input
+              type="number"
+              value={rateMode === 'custom' ? rateInput : rate.toFixed(2)}
+              onChange={(event) => setRateInput(event.target.value)}
+              disabled={rateMode === 'default' || rateLoading}
+              step="0.01"
+              className="h-10 w-full rounded-xl border-sidebar-border bg-sidebar-accent text-sidebar-foreground sm:w-28"
+            />
+            <Button
+              onClick={() => void handleRateSave()}
+              disabled={saving || rateLoading}
+              className="h-10 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90"
+            >
+              {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Save'}
+            </Button>
+          </div>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">

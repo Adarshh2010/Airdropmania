@@ -113,8 +113,8 @@ export default function TransactionsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#f7faf7] p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#f7faf7] p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="mb-6 rounded-[1.5rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl">
           <p className="mb-2 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
             CDM-first settlement history
@@ -127,7 +127,7 @@ export default function TransactionsPage() {
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Total Transactions" value={String(transactions.length)} />
           <Stat
             label="In Verification"
@@ -146,8 +146,8 @@ export default function TransactionsPage() {
           <Stat label="Total Volume" value={totalVolume} />
         </div>
 
-        <div className="mb-5 flex flex-col gap-3 lg:flex-row">
-          <div className="relative flex-1">
+        <div className="mb-5 flex min-w-0 flex-col gap-3 lg:flex-row">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sidebar-foreground/35" />
             <Input
               placeholder="Search transactions or CDM payout mode"
@@ -156,7 +156,7 @@ export default function TransactionsPage() {
               className="h-12 rounded-2xl border-sidebar-border bg-white pl-12 text-sidebar-foreground shadow-sm"
             />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
             {filters.map((filter) => (
               <Button
                 key={filter.id}
@@ -184,36 +184,36 @@ export default function TransactionsPage() {
             return (
               <div
                 key={txn.id}
-                className="overflow-hidden rounded-[1.35rem] border border-emerald-950/10 bg-white shadow-[0_14px_45px_rgba(16,24,40,0.06)]"
+                className="max-w-full overflow-hidden rounded-[1.35rem] border border-emerald-950/10 bg-white shadow-[0_14px_45px_rgba(16,24,40,0.06)]"
               >
                 <button
                   onClick={() => setExpandedTxn(isExpanded ? null : txn.id)}
-                  className="w-full p-4 text-left transition hover:bg-emerald-50/35 sm:p-5"
+                  className="w-full max-w-full p-4 text-left transition hover:bg-emerald-50/35 sm:p-5"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap">
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${status.bg}`}
                     >
                       <StatusIcon className={`h-5 w-5 ${status.color}`} />
                     </div>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_12rem]">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-sidebar-foreground">
+                        <p className="min-w-0 truncate font-semibold text-sidebar-foreground">
                           {txn.amount}
                         </p>
                         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
                           {txn.chain}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-sidebar-foreground/55">
+                      <p className="mt-1 truncate text-sm text-sidebar-foreground/55">
                         {txn.id} • {txn.date}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-sidebar-primary">
+                      <p className="mt-1 truncate text-xs font-medium text-sidebar-primary">
                         {txn.paymentMethod}
                       </p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-semibold text-sidebar-foreground">
+                    <div className="ml-14 flex min-w-0 max-w-[calc(100%-3.5rem)] flex-1 flex-wrap items-center justify-between gap-2 text-left sm:ml-0 sm:block sm:max-w-none sm:flex-none sm:shrink-0 sm:text-right">
+                      <p className="min-w-0 truncate font-semibold text-sidebar-foreground">
                         {txn.inr}
                       </p>
                       <span
@@ -232,7 +232,7 @@ export default function TransactionsPage() {
 
                 {isExpanded && (
                   <div className="border-t border-emerald-950/10 p-4 sm:p-5">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <Detail label="Transaction Hash" value={txn.txHash} hash />
                       <Detail label="Network" value={txn.chain} />
                       <Detail label="Payment Type" value={txn.paymentMethod} />
@@ -256,7 +256,7 @@ export default function TransactionsPage() {
                           </div>
                         </div>
                       ) : (
-                        <div className="grid gap-3 sm:grid-cols-4">
+                        <div className="grid min-w-0 gap-3 sm:grid-cols-4">
                           {timelineSteps.map((step, index) => {
                             const isDone = index <= txn.activeStep;
                             const isActive = index === txn.activeStep;
@@ -311,9 +311,9 @@ export default function TransactionsPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-[0_10px_35px_rgba(16,24,40,0.05)]">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-[0_10px_35px_rgba(16,24,40,0.05)]">
       <p className="text-xs text-sidebar-foreground/55">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-sidebar-foreground">{value}</p>
+      <p className="mt-1 truncate text-[clamp(1rem,4.5vw,1.25rem)] font-semibold text-sidebar-foreground">{value}</p>
     </div>
   );
 }
@@ -328,9 +328,9 @@ function Detail({
   hash?: boolean;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+    <div className="min-w-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
       <p className="mb-1 text-xs text-sidebar-foreground/55">{label}</p>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <p
           className={`min-w-0 truncate text-sm text-sidebar-foreground ${
             hash ? "font-mono" : ""

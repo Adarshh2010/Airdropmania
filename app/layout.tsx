@@ -23,6 +23,15 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Airdrop Mania" }],
   creator: "Airdrop Mania",
+  icons: {
+    icon: [
+      { url: "/apple-icon.png", sizes: "472x472", type: "image/png" },
+      { url: "/icon-dark-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "472x472", type: "image/png" }],
+    shortcut: ["/icon-dark-32x32.png"],
+  },
+  manifest: "/manifest.webmanifest",
   openGraph: {
     title: "Airdrop Mania | Premium USDT to INR OTC Settlement",
     description:
@@ -39,7 +48,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f8f6f3",
+  themeColor: "#0E4F3B",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,

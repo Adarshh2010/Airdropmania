@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/brand-mark";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",                 icon: LayoutDashboard },
@@ -59,15 +60,7 @@ function SidebarContent({
           className="flex items-center gap-3 group w-fit"
           onClick={() => onNavClick?.("/")}
         >
-          <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:shadow-lg"
-            style={{
-              background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
-              boxShadow: "0 2px 10px oklch(0.52 0.15 145 / 0.30)",
-            }}
-          >
-            <span className="text-white font-bold text-[13px] leading-none tracking-tight">A</span>
-          </div>
+          <BrandMark size="sm" />
           <span
             className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]"
             style={{ fontFamily: "var(--font-serif, 'Georgia', serif)", letterSpacing: "-0.025em" }}
@@ -287,7 +280,7 @@ export default function DashboardLayout({
 
   return (
     <div
-      className="min-h-screen flex"
+      className="min-h-screen flex overflow-x-hidden"
       style={{ background: "oklch(0.975 0.007 96)" }}
     >
       {/* Progress bar */}
@@ -342,15 +335,7 @@ export default function DashboardLayout({
         }}
       >
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div
-            className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center transition-all duration-200 group-hover:scale-105"
-            style={{
-              background: "linear-gradient(135deg, oklch(0.52 0.15 145), oklch(0.44 0.13 155))",
-              boxShadow: "0 2px 8px oklch(0.52 0.15 145 / 0.28)",
-            }}
-          >
-            <span className="text-white font-bold text-[12px] leading-none">A</span>
-          </div>
+          <BrandMark size="sm" />
           <span
             className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]"
             style={{ fontFamily: "var(--font-serif, 'Georgia', serif)" }}
@@ -388,10 +373,10 @@ export default function DashboardLayout({
       />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
-      <main className="relative z-10 flex-1 lg:ml-52 flex flex-col min-h-screen">
-        <div className="pt-[54px] lg:pt-0 flex-1 flex flex-col">
+      <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
+        <div className="pt-[54px] lg:pt-0 flex-1 flex min-w-0 flex-col">
           <div
-            className="flex-1 w-full max-w-[1160px] mx-auto px-0 transition-opacity duration-150"
+            className="flex-1 w-full min-w-0 max-w-[1160px] mx-auto px-0 transition-opacity duration-150"
             style={{ opacity: contentVisible ? 1 : 0 }}
           >
             {children}

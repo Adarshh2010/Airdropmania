@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { signInWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
+import { BrandMark } from "@/components/brand-mark";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -87,15 +88,11 @@ export default function LoginPage() {
           >
             <ArrowLeft className="w-4 h-4" />
             Back to home
-          </Link>
+            </Link>
 
-          <div className="mb-8">
-            <Link href="/" className="flex items-center gap-2 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">
-                  A
-                </span>
-              </div>
+            <div className="mb-8">
+              <Link href="/" className="flex items-center gap-2 mb-6">
+              <BrandMark size="lg" />
               <span className="font-serif text-xl font-semibold text-foreground">
                 Airdrop Mania
               </span>

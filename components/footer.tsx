@@ -1,6 +1,7 @@
 /** Server component — removed unnecessary "use client" (no hooks). */
 import Link from "next/link";
 import { MessageCircle, Phone, Mail, Shield } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 
 export function Footer() {
   return (
@@ -9,9 +10,7 @@ export function Footer() {
         <div className="grid md:grid-cols-4 gap-12">
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">A</span>
-              </div>
+              <BrandMark size="lg" />
               <span className="font-serif text-xl font-semibold text-foreground">
                 Airdrop Mania
               </span>

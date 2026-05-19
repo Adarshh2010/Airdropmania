@@ -40,6 +40,7 @@ export default function AdminSettingsPage() {
     customRate,
     mode,
     spread,
+    loading: rateLoading,
     saving: rateSaving,
     saveRateMode,
   } = useRate();
@@ -120,7 +121,7 @@ export default function AdminSettingsPage() {
           )}
           <Button
             onClick={handleSave}
-            disabled={isSaving || rateSaving}
+            disabled={isSaving || rateSaving || rateLoading}
             className="bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
           >
             {isSaving || rateSaving ? (
@@ -178,18 +179,30 @@ export default function AdminSettingsPage() {
                 </span>
                 <Input
                   type="number"
-                  value={rateMode === "custom" ? rateInput : rate.toFixed(2)}
+                  value={
+                    rateLoading
+                      ? ""
+                      : rateMode === "custom"
+                        ? rateInput
+                        : rate.toFixed(2)
+                  }
                   onChange={(e) => setRateInput(e.target.value)}
                   className="pl-8 h-12 text-xl font-semibold bg-sidebar border-sidebar-border text-sidebar-foreground"
                   step="0.01"
-                  disabled={rateMode === "default"}
+                  disabled={rateMode === "default" || rateLoading}
                 />
               </div>
               <p className="text-xs text-sidebar-foreground/60 mt-2">
-                Current rate: 1 USDT = {"\u20B9"}{rate.toFixed(2)}
-                {rateMode === "default"
-                  ? ` · Live USD/INR ${baseUsdInr.toFixed(2)} + ₹${spread.toFixed(2)} spread`
-                  : " · Custom override active"}
+                {rateLoading
+                  ? "Fetching live market rate..."
+                  : (
+                    <>
+                      Current rate: 1 USDT = {"\u20B9"}{rate.toFixed(2)}
+                      {rateMode === "default"
+                        ? ` · Live USD/INR ${baseUsdInr.toFixed(2)} + ₹${spread.toFixed(2)} spread`
+                        : " · Custom override active"}
+                    </>
+                  )}
               </p>
             </div>
 

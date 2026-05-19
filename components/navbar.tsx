@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Menu, X, Activity, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRate } from "@/components/rate-provider";
+import { BrandMark } from "@/components/brand-mark";
 
 const navItems = [
   { label: "Home", href: "/#home" },
@@ -21,7 +22,7 @@ const navItems = [
 ];
 
 export function Navbar() {
-  const { rate } = useRate();
+  const { rate, loading: rateLoading } = useRate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -47,9 +48,7 @@ export function Navbar() {
       <nav className="max-w-[108rem] mx-auto px-4 sm:px-6 lg:px-10">
         <div className="flex items-center justify-between h-16 lg:h-20">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/15 group-hover:-translate-y-0.5 transition-transform">
-              <span className="text-primary-foreground font-bold text-lg">A</span>
-            </div>
+            <BrandMark size="lg" />
             <span className="text-xl font-extrabold text-foreground hidden sm:block tracking-[-0.02em]">
               Airdrop Mania
             </span>
@@ -74,9 +73,13 @@ export function Navbar() {
                 <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
               </span>
               <Activity className="w-4 h-4 text-accent" />
-              <span className="text-sm font-semibold text-muted-foreground">
-                ₹{rate.toFixed(2)}
-              </span>
+              {rateLoading ? (
+                <span className="h-4 w-12 animate-pulse rounded bg-muted" />
+              ) : (
+                <span className="text-sm font-semibold text-muted-foreground">
+                  ₹{rate.toFixed(2)}
+                </span>
+              )}
             </div>
             <Link href="/login?next=%2Fdashboard%2Fcreate-order">
               <Button size="sm" className="h-11 rounded-2xl bg-[#5142f4] px-6 text-base font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20">
@@ -89,10 +92,14 @@ export function Navbar() {
           <div className="flex lg:hidden items-center gap-1.5">
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 text-xs shadow-sm ring-1 ring-border/70">
               <span className="w-1.5 h-1.5 rounded-full bg-accent opacity-90" />
-              <span className="font-semibold">
-                {"\u20B9"}
-                {rate.toFixed(2)}
-              </span>
+              {rateLoading ? (
+                <span className="h-3.5 w-10 animate-pulse rounded bg-muted" />
+              ) : (
+                <span className="font-semibold">
+                  {"\u20B9"}
+                  {rate.toFixed(2)}
+                </span>
+              )}
             </div>
             <Link href="/login?next=%2Fdashboard%2Fcreate-order">
               <Button

@@ -16,6 +16,12 @@ export function KycReviewPanel() {
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{
+    name: string;
+    url: string | null;
+    loading: boolean;
+    type: "image" | "pdf";
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,17 +42,24 @@ export function KycReviewPanel() {
 
   const openDocument = async (user: AdminKycUser) => {
     if (!user.kyc_document_url) return;
-    const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
+    const path = kycStoragePathFromUrl(user.kyc_document_url);
+    const type = path.toLowerCase().endsWith(".pdf") ? "pdf" : "image";
+    setPreview({
+      name: user.full_name?.trim() || user.email,
+      url: null,
+      loading: true,
+      type,
+    });
     try {
-      const path = kycStoragePathFromUrl(user.kyc_document_url);
       const url = await getKycDocumentSignedUrl(path);
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        window.location.href = url;
-      }
-    } catch (err) {
-      tab?.close();
+      setPreview({
+        name: user.full_name?.trim() || user.email,
+        url,
+        loading: false,
+        type,
+      });
+    } catch {
+      setPreview(null);
       setError("Could not open document. Check storage bucket policies.");
     }
   };
@@ -151,6 +164,55 @@ export function KycReviewPanel() {
           </div>
         </div>
       ))}
+
+      {preview && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm">
+          <div className="flex max-h-[92svh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                  {preview.name}
+                </p>
+                <p className="text-xs text-sidebar-foreground/50">
+                  KYC document preview
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setPreview(null)}
+                className="shrink-0"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <div className="min-h-[60svh] overflow-auto bg-[#f7faf7] p-3">
+              {preview.loading && (
+                <div className="flex min-h-[58svh] items-center justify-center text-sidebar-foreground/60">
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Loading document…
+                </div>
+              )}
+              {!preview.loading && preview.url && preview.type === "pdf" && (
+                <iframe
+                  title="KYC PDF document"
+                  src={preview.url}
+                  className="h-[72svh] w-full rounded-xl border border-sidebar-border bg-white"
+                />
+              )}
+              {!preview.loading && preview.url && preview.type === "image" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={preview.url}
+                  alt="KYC document"
+                  className="mx-auto max-h-[72svh] w-auto max-w-full rounded-xl bg-white object-contain shadow-sm"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

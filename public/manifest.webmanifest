@@ -1,0 +1,15 @@
+{
+  "name": "Airdrop Mania",
+  "short_name": "Airdrop Mania",
+  "icons": [
+    {
+      "src": "/apple-icon.png",
+      "sizes": "472x472",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#0E4F3B",
+  "background_color": "#F8F6F3",
+  "display": "standalone"
+}

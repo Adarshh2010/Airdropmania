@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { createOrder, describeOrderSubmitError } from "@/lib/db/orders";
 import { upsertProfileFromAuth } from "@/lib/db/profiles";
@@ -118,6 +119,43 @@ function AnimatedInr({ value }: { value: string }) {
         {formatted}
       </motion.p>
     </AnimatePresence>
+  );
+}
+
+function bonusForThreshold(threshold: number) {
+  if (threshold <= 500) return 5;
+  if (threshold <= 1000) return 7;
+  return 10 + Math.max(0, Math.floor((threshold - 1500) / 500) * 2);
+}
+
+function CheckoutIncentiveBar({ amount }: { amount: string }) {
+  const usdt = Number.parseFloat(amount);
+  const safeAmount = Number.isFinite(usdt) && usdt > 0 ? usdt : 0;
+  const nextThreshold = Math.max(500, (Math.floor(safeAmount / 500) + 1) * 500);
+  const previousThreshold = Math.max(0, nextThreshold - 500);
+  const progress =
+    ((safeAmount - previousThreshold) / (nextThreshold - previousThreshold)) * 100;
+  const bonus = bonusForThreshold(nextThreshold);
+
+  return (
+    <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/70 p-3 shadow-[0_10px_28px_rgba(16,24,40,0.05)]">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold text-sidebar-foreground">
+          Add ${nextThreshold.toLocaleString("en-IN")}+ and get {bonus}% extra points
+        </p>
+        <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100">
+          {Math.max(0, Math.min(100, progress)).toFixed(0)}%
+        </span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-100">
+        <motion.div
+          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400"
+          initial={false}
+          animate={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+          transition={{ type: "spring", stiffness: 260, damping: 28 }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -221,7 +259,7 @@ function StickyCta({
 export function CheckoutFlow() {
   const router = useRouter();
   const user = useDashboardUser();
-  const { rate: exchangeRate } = useRate();
+  const { rate: exchangeRate, loading: rateLoading } = useRate();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [wallets, setWallets] = useState({
@@ -233,7 +271,7 @@ export function CheckoutFlow() {
   const [selectedChain, setSelectedChain] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState("cdm");
   const [usdtAmount, setUsdtAmount] = useState("1000");
-  const [inrAmount, setInrAmount] = useState(formatAmount(1000 * exchangeRate));
+  const [inrAmount, setInrAmount] = useState("");
   const [lastEditedAmount, setLastEditedAmount] = useState<"usdt" | "inr">("usdt");
   const [txHash, setTxHash] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
@@ -267,6 +305,7 @@ export function CheckoutFlow() {
   }, [user.id]);
 
   useEffect(() => {
+    if (rateLoading) return;
     if (lastEditedAmount === "inr") {
       const inr = Number.parseFloat(inrAmount);
       setUsdtAmount(
@@ -279,7 +318,7 @@ export function CheckoutFlow() {
     setInrAmount(
       Number.isFinite(usdt) ? formatAmount(usdt * exchangeRate) : "",
     );
-  }, [exchangeRate, inrAmount, lastEditedAmount, usdtAmount]);
+  }, [exchangeRate, inrAmount, lastEditedAmount, rateLoading, usdtAmount]);
 
   useEffect(() => {
     if (step !== 3) return;
@@ -354,7 +393,7 @@ export function CheckoutFlow() {
 
   const validAmount = Number.parseFloat(usdtAmount) >= 100;
   const canContinueStep1 = Boolean(selectedChain);
-  const canContinueStep2 = validAmount && Boolean(selectedPayout);
+  const canContinueStep2 = !rateLoading && validAmount && Boolean(selectedPayout);
   const canSubmit =
     txHash.trim().length > 7 && Boolean(user.id) && Boolean(selectedChain);
 
@@ -456,7 +495,13 @@ export function CheckoutFlow() {
             Sell USDT securely
           </h1>
           <p className="mt-1.5 text-sm leading-6 text-sidebar-foreground/60">
-            Live rate ₹{exchangeRate.toFixed(2)} · Zero fee from us
+            Live rate{" "}
+            {rateLoading ? (
+              <span className="inline-block h-4 w-14 animate-pulse rounded bg-emerald-100 align-middle" />
+            ) : (
+              <>₹{exchangeRate.toFixed(2)}</>
+            )}{" "}
+            · Zero fee from us
           </p>
         </motion.header>
 
@@ -576,9 +621,17 @@ export function CheckoutFlow() {
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/70">
                     You receive
                   </p>
-                  <AnimatedInr value={inrAmount} />
+                  {rateLoading ? (
+                    <Skeleton className="mt-2 h-9 w-44 rounded-xl" />
+                  ) : (
+                    <AnimatedInr value={inrAmount} />
+                  )}
                   <p className="mt-2 text-sm text-sidebar-foreground/55">
-                    1 USDT = ₹{exchangeRate.toFixed(2)} · Fee from us: 0 USDT
+                    {rateLoading ? (
+                      <span className="inline-block h-4 w-40 animate-pulse rounded bg-emerald-100 align-middle" />
+                    ) : (
+                      <>1 USDT = ₹{exchangeRate.toFixed(2)} · Fee from us: 0 USDT</>
+                    )}
                   </p>
                 </div>
 
@@ -591,12 +644,14 @@ export function CheckoutFlow() {
                         inputMode="decimal"
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
+                        disabled={rateLoading}
                         className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
                       </span>
                     </div>
+                    <CheckoutIncentiveBar amount={usdtAmount} />
                   </div>
                   <div>
                     <Label className="text-sm text-sidebar-foreground/70">Or enter INR</Label>
@@ -607,8 +662,9 @@ export function CheckoutFlow() {
                       <Input
                         type="number"
                         inputMode="decimal"
-                        value={inrAmount}
+                        value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
+                        disabled={rateLoading}
                         className="h-14 rounded-2xl border-emerald-200 bg-emerald-50/60 pl-9 pr-16 text-lg font-semibold"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">

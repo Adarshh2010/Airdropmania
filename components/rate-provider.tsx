@@ -106,6 +106,7 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
   const [saving, setSaving] = useState(false);
   const settingsRef = useRef(settings);
   const broadcastRef = useRef<BroadcastChannel | null>(null);
+  const bootstrappedRef = useRef(false);
 
   const applySettings = useCallback((next: ExchangeRateSettings) => {
     const normalized = {
@@ -137,16 +138,28 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadSettings() {
+    async function bootstrapRate() {
       try {
-        const next = await fetchExchangeRateSettings();
-        if (!cancelled) applySettings(next);
+        const savedSettings = await fetchExchangeRateSettings();
+        if (savedSettings.mode === "default") {
+          const liveUsdInr = await fetchLiveUsdInr(new AbortController().signal);
+          if (!cancelled) {
+            applySettings({ ...savedSettings, baseUsdInr: liveUsdInr });
+          }
+        } else if (!cancelled) {
+          applySettings(savedSettings);
+        }
+      } catch {
+        if (!cancelled) applySettings(DEFAULT_RATE_SETTINGS);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          bootstrappedRef.current = true;
+          setLoading(false);
+        }
       }
     }
 
-    loadSettings();
+    bootstrapRate();
     return () => {
       cancelled = true;
     };
@@ -198,6 +211,7 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
     const controller = new AbortController();
 
     async function refreshLiveRate() {
+      if (!bootstrappedRef.current) return;
       if (settingsRef.current.mode !== "default") return;
       try {
         const liveUsdInr = await fetchLiveUsdInr(controller.signal);
@@ -221,7 +235,10 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const id = window.setInterval(() => {
       const current = settingsRef.current;
-      setDisplayRate(resolveRateFromSettings(current));
+      const baseRate = resolveRateFromSettings(current);
+      const fluctuation =
+        current.mode === "default" ? Math.random() * 0.4 - 0.2 : 0;
+      setDisplayRate(Math.max(0, baseRate + fluctuation));
     }, 1000);
     return () => window.clearInterval(id);
   }, []);

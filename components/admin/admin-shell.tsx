@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
 import { useAdminAccess } from '@/lib/hooks/use-admin-access'
 import { cn } from '@/lib/utils'
+import { BrandMark } from '@/components/brand-mark'
 
 const navItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
@@ -136,9 +137,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <>
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border/80 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-primary shadow-sm">
-          <ShieldCheck className="h-4 w-4 text-sidebar-primary-foreground" />
-        </div>
+        <BrandMark size="md" />
         <div>
           <p className="font-serif text-base font-semibold leading-tight text-sidebar-foreground">
             OTC Admin
@@ -197,9 +196,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sidebar-border/80 bg-white/90 px-4 backdrop-blur-md lg:hidden">
         <Link href="/admin" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary">
-            <ShieldCheck className="h-4 w-4 text-white" />
-          </div>
+          <BrandMark size="sm" />
           <span className="font-semibold text-sidebar-foreground">OTC Admin</span>
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>

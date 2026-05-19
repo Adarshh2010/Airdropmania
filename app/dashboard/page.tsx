@@ -8,6 +8,8 @@ import {
   CheckCircle,
   ArrowRight,
   PlusCircle,
+  Gift,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,10 +86,11 @@ const txnRowAccent: Record<string, string> = {
 
 export default function DashboardPage() {
   const user = useDashboardUser();
-  const { rate } = useRate();
+  const { rate, loading: rateLoading } = useRate();
   const [orders, setOrders]     = useState<OrderRow[]>([]);
   const [loading, setLoading]   = useState(true);
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
+  const [rewardsOpen, setRewardsOpen] = useState(false);
 
   useEffect(() => {
     if (!user.id) return;
@@ -118,6 +121,27 @@ export default function DashboardPage() {
     ];
   }, [orders, rate]);
 
+  const rewards = useMemo(() => {
+    const totalPoints = orders
+      .filter((order) => order.status === "completed")
+      .reduce((sum, order) => sum + Math.floor(Number(order.usdt_amount)), 0);
+    const walletBalance = orders
+      .filter((order) => order.status === "usdt_received" || order.status === "inr_sent")
+      .reduce((sum, order) => sum + Number(order.usdt_amount), 0);
+    const tierSize = 5000;
+    const tierProgress = totalPoints % tierSize;
+    const tier = Math.floor(totalPoints / tierSize) + 1;
+
+    return {
+      totalPoints,
+      walletBalance,
+      tier,
+      tierSize,
+      tierProgress,
+      tierPercent: Math.min(100, (tierProgress / tierSize) * 100),
+    };
+  }, [orders]);
+
   const recentTransactions = useMemo(() =>
     orders.slice(0, 5).map((order) => {
       const ui = orderToUiTransaction(order);
@@ -135,11 +159,11 @@ export default function DashboardPage() {
   const firstName = getFirstName(user.name, user.email);
 
   return (
-    <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+    <div className="w-full max-w-full overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between gap-3 mb-6 lg:mb-8">
-        <div>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 mb-6 lg:mb-8">
+        <div className="min-w-0 flex-1">
           <h1
             className="text-[22px] lg:text-3xl font-semibold text-sidebar-foreground leading-tight tracking-[-0.025em]"
             style={{ fontFamily: "var(--font-semibold tracking-[-0.03em], 'Georgia', serif)" }}
@@ -151,27 +175,77 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <Link href="/dashboard/create-order" className="flex-shrink-0">
-          <button
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white active:scale-95 transition-all duration-150"
-            style={{
-              background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
-              boxShadow:  "0 2px 12px oklch(0.52 0.15 145 / 0.38), 0 1px 3px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.15)",
-            }}
-          >
-            <PlusCircle className="w-[15px] h-[15px]" />
-            <span className="hidden xs:inline">Create Order</span>
-            <span className="xs:hidden">New</span>
-          </button>
-        </Link>
+        <div className="relative flex min-w-0 flex-shrink flex-col items-end gap-2 max-[430px]:w-full max-[430px]:items-stretch">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-[430px]:justify-start">
+            <button
+              type="button"
+              onClick={() => setRewardsOpen((open) => !open)}
+              className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
+            >
+              <Gift className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="min-w-0 truncate">
+                {loading ? "..." : <AnimatedNumber value={rewards.totalPoints} />}
+              </span>
+            </button>
+            <div className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm">
+              <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="min-w-0 truncate">
+                ${loading ? "..." : <AnimatedNumber value={rewards.walletBalance} decimals={2} />}
+              </span>
+            </div>
+          </div>
+          {rewardsOpen && (
+            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
+                USDT Rewards
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <RewardMetric label="Total USDT Points" value={rewards.totalPoints.toLocaleString("en-IN")} />
+                <RewardMetric label="Referral Points" value="0" />
+              </div>
+              <div className="mt-4 rounded-xl bg-emerald-50/80 p-3 ring-1 ring-emerald-100">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-sidebar-foreground">
+                    Tier {rewards.tier}
+                  </span>
+                  <span className="text-sidebar-foreground/55">
+                    {rewards.tierProgress.toLocaleString("en-IN")} / {rewards.tierSize.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-500"
+                    style={{ width: `${rewards.tierPercent}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-sidebar-foreground/60">
+                  1 completed USDT = 1 point. Higher checkout amounts unlock bonus multipliers.
+                </p>
+              </div>
+            </div>
+          )}
+          <Link href="/dashboard/create-order" className="max-w-full flex-shrink-0 max-[430px]:self-start">
+            <button
+              className="flex max-w-full items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white active:scale-95 transition-all duration-150"
+              style={{
+                background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
+                boxShadow:  "0 2px 12px oklch(0.52 0.15 145 / 0.38), 0 1px 3px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.15)",
+              }}
+            >
+              <PlusCircle className="w-[15px] h-[15px]" />
+              <span className="hidden xs:inline">Create Order</span>
+              <span className="xs:hidden">New</span>
+            </button>
+          </Link>
+        </div>
       </div>
 
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 lg:gap-4 lg:mb-8">
+      <div className="grid min-w-0 grid-cols-2 lg:grid-cols-4 gap-3 mb-5 lg:gap-4 lg:mb-8">
         {stats.map((stat) => (
           <div
             key={stat.name}
-            className="rounded-2xl p-4 lg:p-5 transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.99]"
+            className="min-w-0 overflow-hidden rounded-2xl p-4 lg:p-5 transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.99]"
             style={{
               background: `linear-gradient(145deg, oklch(0.99 0.003 96 / 0.9), oklch(0.97 0.006 96 / 0.8))`,
               border:     `1px solid ${stat.cfg.cardBorder}`,
@@ -190,10 +264,10 @@ export default function DashboardPage() {
             </div>
 
             {/* Value */}
-            {loading ? (
+            {loading || (stat.name === "Current Rate" && rateLoading) ? (
               <Skeleton className="h-6 w-16 mb-1 rounded-lg" />
             ) : (
-              <p className="text-[17px] lg:text-2xl font-bold text-sidebar-foreground leading-tight tracking-[-0.025em] truncate">
+              <p className="truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
                 {stat.value}
               </p>
             )}
@@ -227,12 +301,12 @@ export default function DashboardPage() {
         }}
       >
         {/* Header row */}
-        <div className="flex items-center justify-between px-4 py-3.5 lg:px-6 lg:py-4 border-b border-sidebar-border/70">
-          <h2 className="text-[14px] lg:text-base font-semibold text-sidebar-foreground tracking-[-0.015em]">
+        <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-3.5 lg:px-6 lg:py-4 border-b border-sidebar-border/70">
+          <h2 className="min-w-0 truncate text-[14px] lg:text-base font-semibold text-sidebar-foreground tracking-[-0.015em]">
             Recent Transactions
           </h2>
           <Link href="/dashboard/transactions">
-            <button className="flex items-center gap-1 text-[12px] lg:text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors">
+            <button className="flex shrink-0 items-center gap-1 text-[12px] lg:text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors">
               View all
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -253,9 +327,9 @@ export default function DashboardPage() {
 
           {/* Loading skeletons */}
           {loading && Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="px-4 py-3.5 lg:px-6 lg:py-4 flex items-center gap-3">
+            <div key={i} className="px-4 py-3.5 lg:px-6 lg:py-4 flex min-w-0 items-center gap-3">
               <Skeleton className="w-8 h-8 rounded-xl flex-shrink-0" />
-              <div className="flex-1 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <Skeleton className="h-4 w-28 rounded" />
                 <Skeleton className="h-3 w-40 rounded" />
               </div>
@@ -272,7 +346,7 @@ export default function DashboardPage() {
             return (
               <div
                 key={txn.id}
-                className={`px-4 py-3 lg:px-6 lg:py-4 flex items-center gap-3 transition-colors duration-100 ${rowHover}`}
+                className={`px-4 py-3 lg:px-6 lg:py-4 flex min-w-0 items-start gap-3 transition-colors duration-100 ${rowHover}`}
               >
                 {/* Status dot */}
                 <div
@@ -294,7 +368,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Info */}
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
                       {txn.amount}
@@ -315,8 +389,8 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Right: INR + badge */}
-                <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <p className="text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
+                <div className="flex max-w-[42%] flex-shrink-0 flex-col items-end gap-1">
+                  <p className="max-w-full truncate text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
                     {txn.inr}
                   </p>
                   <span
@@ -336,5 +410,55 @@ export default function DashboardPage() {
       {/* Bottom breathing room for mobile nav */}
       <div className="h-6 lg:h-0" />
     </div>
+  );
+}
+
+function RewardMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-[#f7faf7] p-3 ring-1 ring-emerald-950/8">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+        {label}
+      </p>
+      <p className="mt-1 text-base font-bold text-sidebar-foreground">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function AnimatedNumber({
+  value,
+  decimals = 0,
+}: {
+  value: number;
+  decimals?: number;
+}) {
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    const start = display;
+    const delta = value - start;
+    if (Math.abs(delta) < 0.01) return;
+
+    let frame = 0;
+    let raf = 0;
+    const totalFrames = 18;
+    const tick = () => {
+      frame += 1;
+      const progress = 1 - Math.pow(1 - frame / totalFrames, 3);
+      setDisplay(start + delta * progress);
+      if (frame < totalFrames) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  return (
+    <span className="tabular-nums">
+      {display.toLocaleString("en-IN", {
+        maximumFractionDigits: decimals,
+        minimumFractionDigits: decimals,
+      })}
+    </span>
   );
 }

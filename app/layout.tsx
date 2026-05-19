@@ -11,7 +11,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Airdrop Mania | Premium USDT to INR OTC Settlement",
+  title: "Airdrop Mania | USDT to INR OTC Settlement",
   description:
     "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support. Convert your crypto with confidence.",
   keywords: [
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "Airdrop Mania | Premium USDT to INR OTC Settlement",
+    title: "Airdrop Mania | USDT to INR OTC Settlement",
     description:
       "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support.",
     type: "website",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Airdrop Mania | Premium USDT to INR OTC Settlement",
+    title: "Airdrop Mania |  to INR OTC Settlement",
     description:
       "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support.",
   },

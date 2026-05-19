@@ -12,8 +12,7 @@ const faqs = [
   {
     question: "How are rates calculated?",
     answer:
-      "The app uses the current global USD/INR market rate and adds a fixed ₹1 spread. For example, if live USD/INR is ₹83.40, your USDT to INR rate is ₹84.40. The same centralized rate is used across the homepage calculator, dashboard, create-order flow, transaction previews, and admin tools.",
-  },
+      "The app uses the current global USD/INR market rate and adds a fixed ₹1 spread. For example, if live USD/INR is ₹90.40, your USDT to INR rate is ₹91.40."
   {
     question: "How long do payouts take?",
     answer:

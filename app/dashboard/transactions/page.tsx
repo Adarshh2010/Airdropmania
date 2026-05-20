@@ -117,7 +117,7 @@ export default function TransactionsPage() {
       <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="mb-6 rounded-[1.5rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl">
           <p className="mb-2 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
-            CDM-first settlement history
+            Settlement history
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-sidebar-foreground lg:text-3xl">
             Transaction History

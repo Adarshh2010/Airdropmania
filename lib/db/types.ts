@@ -6,6 +6,7 @@ export type OrderStatus =
   | 'completed'
   | 'refund_support'
   | 'rejected'
+  | 'expired'
 
 export type KycStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
@@ -35,6 +36,8 @@ export type OrderRow = {
   screenshot_url: string | null
   status: OrderStatus
   created_at: string
+  expires_at?: string | null
+  admin_notes?: string | null
 }
 
 export type PaymentMethodRow = {

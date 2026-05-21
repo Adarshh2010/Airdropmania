@@ -95,6 +95,8 @@ export function getActiveStep(status: OrderStatus): number {
       return 2
     case 'completed':
       return 3
+    case 'expired':
+      return -1
     default:
       return -1
   }
@@ -104,7 +106,7 @@ export function toDashboardStatus(
   status: OrderStatus,
 ): 'completed' | 'processing' | 'awaiting' | 'failed' {
   if (status === 'completed') return 'completed'
-  if (status === 'refund_support' || status === 'rejected') return 'failed'
+  if (status === 'refund_support' || status === 'rejected' || status === 'expired') return 'failed'
   if (status === 'awaiting_verification' || status === 'draft') return 'awaiting'
   return 'processing'
 }

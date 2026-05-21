@@ -33,6 +33,11 @@ export function describeOrderSubmitError(err: unknown): string {
 
 export async function fetchUserOrders(userId: string) {
   const supabase = createClient()
+  try {
+    await supabase.rpc('expire_stale_orders')
+  } catch {
+    // Older databases may not have the launch hardening RPC yet.
+  }
   const { data, error } = await supabase
     .from('orders')
     .select('*')
@@ -53,6 +58,7 @@ export async function createOrder(input: {
   transactionHash: string
   screenshotUrl?: string
   kycStatus?: KycStatus
+  expiresAt?: string
 }) {
   const profile =
     input.kycStatus !== undefined
@@ -78,6 +84,7 @@ export async function createOrder(input: {
       network: input.network,
       transaction_hash: input.transactionHash,
       screenshot_url: input.screenshotUrl ?? null,
+      expires_at: input.expiresAt ?? new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       status: 'awaiting_verification',
     })
     .select('*')

@@ -58,6 +58,18 @@ const statusConfig = {
     color: "text-rose-700",
     bg: "bg-rose-50 ring-1 ring-rose-100",
   },
+  rejected: {
+    icon: XCircle,
+    label: "Rejected",
+    color: "text-rose-700",
+    bg: "bg-rose-50 ring-1 ring-rose-100",
+  },
+  expired: {
+    icon: XCircle,
+    label: "Expired",
+    color: "text-slate-700",
+    bg: "bg-slate-100 ring-1 ring-slate-200",
+  },
 };
 
 const filters = [
@@ -67,6 +79,7 @@ const filters = [
   { id: "inr_sent", label: "INR Sent" },
   { id: "completed", label: "Completed" },
   { id: "refund_support", label: "Refund" },
+  { id: "expired", label: "Expired" },
 ];
 
 export default function TransactionsPage() {

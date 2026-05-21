@@ -107,6 +107,7 @@ create table if not exists public.orders (
   status text not null default 'awaiting_verification',
   admin_notes text,
   processed_by text,
+  expires_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -125,6 +126,7 @@ alter table public.orders
   add column if not exists status text not null default 'awaiting_verification',
   add column if not exists admin_notes text,
   add column if not exists processed_by text,
+  add column if not exists expires_at timestamptz,
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists updated_at timestamptz not null default now();
 
@@ -142,7 +144,8 @@ alter table public.orders
       'inr_sent',
       'completed',
       'refund_support',
-      'rejected'
+      'rejected',
+      'expired'
     )
   );
 
@@ -188,7 +191,8 @@ alter table public.transactions
       'inr_sent',
       'completed',
       'refund_support',
-      'rejected'
+      'rejected',
+      'expired'
     )
   );
 
@@ -288,6 +292,19 @@ begin
 
   return new;
 end;
+$$;
+
+create or replace function public.expire_stale_orders()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.orders
+  set status = 'expired', updated_at = now()
+  where status in ('draft', 'awaiting_verification')
+    and expires_at is not null
+    and expires_at < now();
 $$;
 
 drop trigger if exists on_auth_user_created on auth.users;

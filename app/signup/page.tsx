@@ -19,6 +19,8 @@ const features = [
   "Secure transactions",
 ];
 
+const countryCodes = ["+91", "+971", "+1", "+44"];
+
 export default function SignupPage() {
   const router = useRouter();
   const submitLockedRef = useRef(false);
@@ -31,6 +33,7 @@ export default function SignupPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    countryCode: "+91",
     phone: "",
     password: "",
   });
@@ -56,7 +59,10 @@ export default function SignupPage() {
       const { data, error } = await signUpWithEmail(
         formData.email,
         formData.password,
-        { full_name: formData.name, phone: formData.phone },
+        {
+          full_name: formData.name,
+          phone: `${formData.countryCode} ${formData.phone.replace(/\D/g, "")}`,
+        },
       );
 
       if (error) {
@@ -215,18 +221,37 @@ export default function SignupPage() {
 
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="+91 9999999999"
-                value={formData.phone}
-                disabled={isLoading}
-                onChange={(e) =>
-                  setFormData({ ...formData, phone: e.target.value })
-                }
-                className="h-12 rounded-xl"
-                required
-              />
+              <div className="flex gap-2">
+                <select
+                  value={formData.countryCode}
+                  disabled={isLoading}
+                  onChange={(e) =>
+                    setFormData({ ...formData, countryCode: e.target.value })
+                  }
+                  className="h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                  aria-label="Country code"
+                >
+                  {countryCodes.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+                <Input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="92898 35833"
+                  value={formData.phone}
+                  disabled={isLoading}
+                  onChange={(e) =>
+                    setFormData({ ...formData, phone: e.target.value })
+                  }
+                  className="h-12 rounded-xl"
+                  required
+                  minLength={8}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">

@@ -2,6 +2,11 @@ import { createClient } from '@/lib/supabase/client'
 import type { OrderRow, OrderStatus, Profile } from '@/lib/db/types'
 
 type AdminStatsOrder = Pick<OrderRow, 'status' | 'inr_amount' | 'created_at'>
+type AdminStatsOrderWithUser = AdminStatsOrder & {
+  user_id: string
+  usdt_amount: number | string
+  profiles: Pick<Profile, 'email' | 'full_name'> | Pick<Profile, 'email' | 'full_name'>[] | null
+}
 
 export type AdminOrder = OrderRow & {
   profiles: Pick<Profile, 'email' | 'full_name' | 'phone'> | null
@@ -12,6 +17,7 @@ export const PENDING_STATUSES: OrderStatus[] = [
   'awaiting_verification',
   'usdt_received',
   'inr_sent',
+  'expired',
 ]
 
 export type AdminStats = {
@@ -20,6 +26,16 @@ export type AdminStats = {
   pendingOrders: number
   completedVolume: number
   todayVolume: number
+  activeUsers: number
+  totalCompletedOrders: number
+  averageOrderSize: number
+  topUsers: Array<{
+    id: string
+    name: string
+    email: string
+    volume: number
+    orders: number
+  }>
 }
 
 export type AdminOrderView = {
@@ -43,6 +59,21 @@ function startOfTodayIso() {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
   return d.toISOString()
+}
+
+async function expireStaleOrders() {
+  const supabase = createClient()
+  try {
+    await supabase.rpc('expire_stale_orders')
+  } catch {
+    // Launch hardening migration may not be applied yet.
+  }
+}
+
+function firstProfile(
+  value: AdminStatsOrderWithUser['profiles'],
+): Pick<Profile, 'email' | 'full_name'> | null {
+  return Array.isArray(value) ? value[0] ?? null : value
 }
 
 export function mapAdminOrder(order: AdminOrder): AdminOrderView {
@@ -79,6 +110,7 @@ export async function fetchAdminOrders(options?: {
   limit?: number
 }) {
   const supabase = createClient()
+  await expireStaleOrders()
   let query = supabase
     .from('orders')
     .select(
@@ -103,17 +135,19 @@ export async function fetchAdminOrders(options?: {
 
 export async function fetchAdminStats(): Promise<AdminStats> {
   const supabase = createClient()
+  await expireStaleOrders()
   const todayStart = startOfTodayIso()
+  const activeSince = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
 
   const [usersRes, ordersRes] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
-    supabase.from('orders').select('status, inr_amount, created_at'),
+    supabase.from('orders').select('status, inr_amount, usdt_amount, user_id, created_at, profiles (email, full_name)'),
   ])
 
   if (usersRes.error) throw usersRes.error
   if (ordersRes.error) throw ordersRes.error
 
-  const orders = (ordersRes.data ?? []) as AdminStatsOrder[]
+  const orders = (ordersRes.data ?? []) as unknown as AdminStatsOrderWithUser[]
   const pendingOrders = orders.filter((o) =>
     PENDING_STATUSES.includes(o.status as OrderStatus),
   ).length
@@ -127,12 +161,41 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     .filter((o) => o.created_at >= todayStart)
     .reduce((sum: number, o: AdminStatsOrder) => sum + Number(o.inr_amount), 0)
 
+  const activeUsers = new Set(
+    completed
+      .filter((o) => o.created_at >= activeSince)
+      .map((o) => o.user_id),
+  ).size
+  const topUsersMap = new Map<
+    string,
+    { id: string; name: string; email: string; volume: number; orders: number }
+  >()
+  for (const order of completed) {
+    const profile = firstProfile(order.profiles)
+    const current = topUsersMap.get(order.user_id) ?? {
+      id: order.user_id,
+      name: profile?.full_name?.trim() || profile?.email?.split('@')[0] || 'User',
+      email: profile?.email ?? '—',
+      volume: 0,
+      orders: 0,
+    }
+    current.volume += Number(order.inr_amount)
+    current.orders += 1
+    topUsersMap.set(order.user_id, current)
+  }
+
   return {
     totalUsers: usersRes.count ?? 0,
     totalOrders: orders.length,
     pendingOrders,
     completedVolume,
     todayVolume,
+    activeUsers,
+    totalCompletedOrders: completed.length,
+    averageOrderSize: completed.length ? completedVolume / completed.length : 0,
+    topUsers: [...topUsersMap.values()]
+      .sort((a, b) => b.volume - a.volume)
+      .slice(0, 5),
   }
 }
 

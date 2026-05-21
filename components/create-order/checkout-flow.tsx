@@ -44,6 +44,7 @@ import { fetchWalletAddresses } from "@/lib/db/settings";
 import { formatOrderId } from "@/lib/db/format";
 import type { OrderRow } from "@/lib/db/types";
 import { useRate } from "@/components/rate-provider";
+import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
 const CHAIN_META = [
   { id: "trc20", name: "TRC20", network: "Tron", fee: "0 USDT", speed: "Fastest" },
@@ -53,6 +54,7 @@ const CHAIN_META = [
 
 const STEPS = ["Network", "Amount", "Payment", "Success"] as const;
 const PAYMENT_TIMER_SEC = 15 * 60;
+const RATE_LOCK_SEC = 50;
 const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
 const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
 const EVM_USDT_ADDRESS = "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42";
@@ -286,7 +288,14 @@ export function CheckoutFlow() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<OrderRow | null>(null);
   const [timerSec, setTimerSec] = useState(PAYMENT_TIMER_SEC);
+  const [lockedRate, setLockedRate] = useState<number | null>(null);
+  const [rateLockRemaining, setRateLockRemaining] = useState(0);
+  const [rateRefreshing, setRateRefreshing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const rateLockExpiresAtRef = useRef<number | null>(null);
+  const latestRateRef = useRef(exchangeRate);
+  const lockedChainRef = useRef<string | null>(null);
+  const rateLockTimeoutRef = useRef<number | null>(null);
 
   const goTo = useCallback((next: number) => {
     setDirection(next > step ? 1 : -1);
@@ -310,7 +319,20 @@ export function CheckoutFlow() {
   }, [user.id]);
 
   useEffect(() => {
+    latestRateRef.current = exchangeRate;
+  }, [exchangeRate]);
+
+  useEffect(() => {
+    return () => {
+      if (rateLockTimeoutRef.current) {
+        window.clearTimeout(rateLockTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (rateLoading) return;
+    if (lockedRate) return;
     if (lastEditedAmount === "inr") {
       const inr = Number.parseFloat(inrAmount);
       setUsdtAmount(
@@ -323,7 +345,23 @@ export function CheckoutFlow() {
     setInrAmount(
       Number.isFinite(usdt) ? formatAmount(usdt * exchangeRate) : "",
     );
-  }, [exchangeRate, inrAmount, lastEditedAmount, rateLoading, usdtAmount]);
+  }, [exchangeRate, inrAmount, lastEditedAmount, lockedRate, rateLoading, rateLockRemaining, usdtAmount]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const expiresAt = rateLockExpiresAtRef.current;
+      if (!expiresAt) {
+        setRateLockRemaining(0);
+        return;
+      }
+      const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      setRateLockRemaining(remaining);
+      if (remaining === 0) {
+        rateLockExpiresAtRef.current = null;
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (step !== 3) return;
@@ -333,6 +371,35 @@ export function CheckoutFlow() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [step]);
+
+  const effectiveRate = lockedRate && rateLockRemaining > 0 ? lockedRate : exchangeRate;
+
+  const lockCurrentRate = useCallback((chainId = selectedChain) => {
+    const rateToLock = latestRateRef.current;
+    if (rateLoading || !Number.isFinite(rateToLock) || rateToLock <= 0) return;
+    if (rateLockTimeoutRef.current) {
+      window.clearTimeout(rateLockTimeoutRef.current);
+    }
+    setRateRefreshing(true);
+    rateLockTimeoutRef.current = window.setTimeout(() => {
+      setLockedRate(rateToLock);
+      lockedChainRef.current = chainId;
+      rateLockExpiresAtRef.current = Date.now() + RATE_LOCK_SEC * 1000;
+      setRateLockRemaining(RATE_LOCK_SEC);
+      setRateRefreshing(false);
+      rateLockTimeoutRef.current = null;
+    }, 120);
+  }, [rateLoading, selectedChain]);
+
+  useEffect(() => {
+    if (!selectedChain || rateLoading) return;
+    if (lockedChainRef.current === selectedChain) return;
+
+    setLockedRate(null);
+    rateLockExpiresAtRef.current = null;
+    setRateLockRemaining(0);
+    lockCurrentRate(selectedChain);
+  }, [lockCurrentRate, rateLoading, selectedChain]);
 
   const chains = useMemo(
     () =>
@@ -401,22 +468,35 @@ export function CheckoutFlow() {
 
   const validAmount = Number.parseFloat(usdtAmount) >= 100;
   const canContinueStep1 = Boolean(selectedChain);
-  const canContinueStep2 = !rateLoading && validAmount && Boolean(selectedPayout);
+  const orderExpired = step === 3 && timerSec <= 0;
+  const rateLockExpired = Boolean(lockedRate) && rateLockRemaining <= 0;
+  const canContinueStep2 = !rateLoading && !rateRefreshing && !rateLockExpired && validAmount && Boolean(selectedPayout);
   const canSubmit =
-    txHash.trim().length > 7 && Boolean(user.id) && Boolean(selectedChain);
+    !orderExpired && txHash.trim().length > 7 && Boolean(user.id) && Boolean(selectedChain);
 
   const handleUsdtChange = (value: string) => {
     setLastEditedAmount("usdt");
     setUsdtAmount(value);
     const usdt = Number.parseFloat(value);
-    setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * exchangeRate) : "");
+    if (!lockedRate || rateLockRemaining <= 0) lockCurrentRate();
+    setInrAmount(Number.isFinite(usdt) ? formatAmount(usdt * effectiveRate) : "");
   };
 
   const handleInrChange = (value: string) => {
     setLastEditedAmount("inr");
     setInrAmount(value);
     const inr = Number.parseFloat(value);
-    setUsdtAmount(Number.isFinite(inr) ? formatAmount(inr / exchangeRate, 4) : "");
+    if (!lockedRate || rateLockRemaining <= 0) lockCurrentRate();
+    setUsdtAmount(Number.isFinite(inr) ? formatAmount(inr / effectiveRate, 4) : "");
+  };
+
+  const refreshRateLock = () => {
+    setLockedRate(null);
+    rateLockExpiresAtRef.current = null;
+    setRateLockRemaining(0);
+    lockCurrentRate(selectedChain);
+    const usdt = Number.parseFloat(usdtAmount);
+    if (Number.isFinite(usdt)) setInrAmount(formatAmount(usdt * latestRateRef.current));
   };
 
   const copyAddress = async () => {
@@ -434,6 +514,10 @@ export function CheckoutFlow() {
   const handleSubmitPayment = async () => {
     if (user.loading) {
       setSubmitError("Loading your account. Please wait a moment and try again.");
+      return;
+    }
+    if (orderExpired) {
+      setSubmitError("This order window has expired. Refresh the order to continue.");
       return;
     }
     if (!canSubmit || !user.id || !selectedChain || isSubmitting) return;
@@ -462,12 +546,27 @@ export function CheckoutFlow() {
         userId: user.id,
         usdtAmount: Number.parseFloat(usdtAmount),
         inrAmount: Number.parseFloat(inrAmount),
-        rate: exchangeRate,
+        rate: effectiveRate,
         paymentMode: payoutMode,
         network: selectedChain,
         transactionHash: txHash.trim(),
         screenshotUrl,
         kycStatus: user.profile?.kyc_status ?? "none",
+        expiresAt: new Date(Date.now() + PAYMENT_TIMER_SEC * 1000).toISOString(),
+      });
+
+      void fetch("/api/notifications/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "payment_submitted",
+          orderId: formatOrderId(order.id, order.created_at),
+          amount: `${usdtAmount} USDT`,
+          inr: formatInr(inrAmount),
+          network: selectedChain,
+          txHash: txHash.trim(),
+          status: "Payment submitted",
+        }),
       });
 
       setCreatedOrder(order);
@@ -507,7 +606,7 @@ export function CheckoutFlow() {
             {rateLoading ? (
               <span className="inline-block h-4 w-14 animate-pulse rounded bg-emerald-100 align-middle" />
             ) : (
-              <>₹{exchangeRate.toFixed(2)}</>
+              <>₹{effectiveRate.toFixed(2)}</>
             )}{" "}
             · Zero fee from us
           </p>
@@ -638,9 +737,26 @@ export function CheckoutFlow() {
                     {rateLoading ? (
                       <span className="inline-block h-4 w-40 animate-pulse rounded bg-emerald-100 align-middle" />
                     ) : (
-                      <>1 USDT = ₹{exchangeRate.toFixed(2)} · Fee from us: 0 USDT</>
+                      <>1 USDT = ₹{effectiveRate.toFixed(2)} · Fee from us: 0 USDT</>
                     )}
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {rateRefreshing ? (
+                      <Skeleton className="h-7 w-36 rounded-full" />
+                    ) : rateLockRemaining > 0 ? (
+                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                        Rate locked for {rateLockRemaining}s
+                      </span>
+                    ) : lockedRate ? (
+                      <button
+                        type="button"
+                        onClick={refreshRateLock}
+                        className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 transition active:scale-[0.985]"
+                      >
+                        Refresh Rate
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="mt-5 grid gap-4">
@@ -763,7 +879,7 @@ export function CheckoutFlow() {
                     </span>
                     <p className="mt-2 flex items-center justify-end gap-1 text-xs font-medium text-amber-700">
                       <Clock3 className="h-3.5 w-3.5" />
-                      {formatTimer(timerSec)}
+                      Order expires in {formatTimer(timerSec)}
                     </p>
                   </div>
                 </div>
@@ -806,10 +922,14 @@ export function CheckoutFlow() {
 
                   <div className="mt-5 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
                     <p className="text-sm font-semibold text-amber-900">
-                      Send exactly {usdtAmount} USDT on {chain.name}
+                      {orderExpired
+                        ? "This order window has expired"
+                        : `Send exactly ${usdtAmount} USDT on ${chain.name}`}
                     </p>
                     <p className="mt-1 text-sm text-amber-800/75">
-                      You receive {formatInr(inrAmount)} via {payout.name}
+                      {orderExpired
+                        ? "Go back and refresh the rate before submitting payment."
+                        : `You receive ${formatInr(inrAmount)} via ${payout.name}`}
                     </p>
                   </div>
 
@@ -956,6 +1076,11 @@ export function CheckoutFlow() {
               Manual verification · Zero fee · Full refund support if needed
             </motion.div>
           </motion.aside>
+        )}
+        {step < 4 && (
+          <div className="mt-4 lg:hidden">
+            <LiquidityConfidence compact />
+          </div>
         )}
       </div>
     </div>

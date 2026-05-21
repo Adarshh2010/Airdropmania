@@ -9,6 +9,7 @@ const labels: Record<OrderStatus, string> = {
   completed: 'Completed',
   refund_support: 'Refund support',
   rejected: 'Rejected',
+  expired: 'Expired',
 }
 
 const styles: Record<OrderStatus, string> = {
@@ -19,6 +20,7 @@ const styles: Record<OrderStatus, string> = {
   completed: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   refund_support: 'bg-orange-50 text-orange-800 ring-orange-200',
   rejected: 'bg-rose-50 text-rose-800 ring-rose-200',
+  expired: 'bg-slate-100 text-slate-700 ring-slate-200',
 }
 
 export function StatusBadge({ status }: { status: OrderStatus }) {

@@ -25,6 +25,16 @@ function formatMemberSince(iso?: string) {
   return `Member since ${date.toLocaleString("en-US", { month: "short", year: "numeric" })}`;
 }
 
+function maskPhone(phone: string) {
+  const trimmed = phone.trim();
+  if (!trimmed) return "—";
+  const match = trimmed.match(/^(\+\d{1,3})\s*(.*)$/);
+  const code = match?.[1] ?? "";
+  const digits = (match?.[2] ?? trimmed).replace(/\D/g, "");
+  if (digits.length <= 4) return `${code} ••••`;
+  return `${code || "+91"} •••• •• ${digits.slice(-4)}`;
+}
+
 export default function ProfilePage() {
   const user = useDashboardUser();
   const [isEditing, setIsEditing] = useState(false);
@@ -173,7 +183,7 @@ export default function ProfilePage() {
             ) : (
               <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
                 <Phone className="w-4 h-4 text-sidebar-foreground/40" />
-                {formData.phone}
+                {maskPhone(formData.phone)}
               </p>
             )}
           </div>

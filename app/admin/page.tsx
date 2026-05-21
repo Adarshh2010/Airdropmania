@@ -12,6 +12,7 @@ import {
   DollarSign,
   RefreshCw,
   Check,
+  Activity,
 } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
 import { StatCard } from '@/components/admin/stat-card'
@@ -68,6 +69,7 @@ export default function AdminDashboardPage() {
 
   const volume = stats ? formatInrCompact(stats.completedVolume) : '—'
   const today = stats ? formatInrCompact(stats.todayVolume) : '—'
+  const average = stats ? formatInrCompact(stats.averageOrderSize) : '—'
 
   return (
     <>
@@ -115,6 +117,25 @@ export default function AdminDashboardPage() {
           value={loading ? '…' : today}
           hint="Completed orders today"
           icon={TrendingUp}
+          accent="primary"
+        />
+        <StatCard
+          label="Active users"
+          value={loading ? '…' : String(stats?.activeUsers ?? 0)}
+          hint="Completed order in 15 days"
+          icon={Activity}
+          accent="emerald"
+        />
+        <StatCard
+          label="Completed orders"
+          value={loading ? '…' : String(stats?.totalCompletedOrders ?? 0)}
+          icon={Check}
+          accent="emerald"
+        />
+        <StatCard
+          label="Average order"
+          value={loading ? '…' : average}
+          icon={IndianRupee}
           accent="primary"
         />
       </div>
@@ -215,6 +236,45 @@ export default function AdminDashboardPage() {
             </span>
           </Link>
         ))}
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-sidebar-border/80 bg-white p-5 shadow-sm">
+        <p className="font-semibold text-sidebar-foreground">
+          Top users by volume
+        </p>
+        <div className="mt-4 space-y-3">
+          {loading ? (
+            <p className="text-sm text-sidebar-foreground/55">Loading…</p>
+          ) : stats?.topUsers.length ? (
+            stats.topUsers.map((user) => (
+              <div
+                key={user.id}
+                className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-sidebar-accent/60 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-xs text-sidebar-foreground/50">
+                    {user.email}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-semibold text-sidebar-primary">
+                    {formatInrCompact(user.volume)}
+                  </p>
+                  <p className="text-xs text-sidebar-foreground/45">
+                    {user.orders} orders
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-sidebar-foreground/55">
+              No completed orders yet.
+            </p>
+          )}
+        </div>
       </div>
     </>
   )

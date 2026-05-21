@@ -25,6 +25,7 @@ import {
 import type { KycStatus, OrderRow } from "@/lib/db/types";
 import { KycVerificationSection } from "@/components/kyc/kyc-verification-section";
 import { useRate } from "@/components/rate-provider";
+import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
 const statusColors = {
   completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80",
@@ -238,6 +239,10 @@ export default function DashboardPage() {
             </button>
           </Link>
         </div>
+      </div>
+
+      <div className="mb-5 lg:mb-8">
+        <LiquidityConfidence />
       </div>
 
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}

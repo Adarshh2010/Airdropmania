@@ -103,6 +103,17 @@ export function PendingOrdersWorkbench() {
 
     try {
       await updateAdminOrderStatus(orderId, status)
+      if (status === 'completed') {
+        void fetch('/api/notifications/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'completed_transaction',
+            orderId,
+            status: 'Completed',
+          }),
+        })
+      }
     } catch (err) {
       setOrders(previous)
       setError(

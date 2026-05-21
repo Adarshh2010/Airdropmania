@@ -59,6 +59,14 @@ export function KycVerificationSection({
     try {
       const url = await uploadKycDocument(userId, file);
       const updated = await submitKycDocument(userId, url);
+      void fetch("/api/notifications/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "kyc_submitted",
+          status: "KYC submitted for review",
+        }),
+      });
       setKyc(updated);
       onStatusChange?.(updated.kyc_status ?? "pending");
       setSuccess(

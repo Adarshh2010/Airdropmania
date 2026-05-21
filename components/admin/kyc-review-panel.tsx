@@ -72,6 +72,14 @@ export function KycReviewPanel() {
     setError(null);
     try {
       await reviewKyc(userId, decision);
+      void fetch("/api/notifications/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "kyc_reviewed",
+          status: `KYC ${decision}`,
+        }),
+      });
       setUsers((prev) => prev.filter((u) => u.id !== userId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Review failed");

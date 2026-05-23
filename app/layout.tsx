@@ -11,18 +11,24 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Airdrop Mania | USDT to INR OTC Settlement",
-  description:
-    "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support. Convert your crypto with confidence.",
+  metadataBase: new URL("https://amotcx.com"),
+  title: "AMOTCX – Web3 OTC Infrastructure",
+  description: "USDT to INR OTC settlement",
   keywords: [
+    "crypto OTC",
+    "stablecoin settlement",
+    "USDT INR",
     "USDT to INR",
-    "OTC crypto",
-    "crypto settlement",
-    "USDT conversion",
-    "crypto to bank transfer",
+    "liquidity",
+    "usdt to inr",
+    "p2p",
   ],
-  authors: [{ name: "Airdrop Mania" }],
-  creator: "Airdrop Mania",
+  authors: [{ name: "AMOTCX" }],
+  creator: "AMOTCX",
+  applicationName: "AMOTCX",
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: [
       { url: "/apple-icon.png", sizes: "472x472", type: "image/png" },
@@ -33,17 +39,25 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "Airdrop Mania | USDT to INR OTC Settlement",
-    description:
-      "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support.",
+    title: "AMOTCX – Web3 OTC Infrastructure",
+    description: "USDT to INR OTC settlement",
+    siteName: "AMOTCX",
+    images: [
+      {
+        url: "/og-banner.png",
+        width: 1200,
+        height: 630,
+        alt: "AMOTCX Web3 OTC Infrastructure",
+      },
+    ],
     type: "website",
     locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Airdrop Mania | Premium USDT to INR OTC Settlement",
-    description:
-      "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support.",
+    title: "AMOTCX – Web3 OTC Infrastructure",
+    description: "USDT to INR OTC settlement",
+    images: ["/og-banner.png"],
   },
 };
 

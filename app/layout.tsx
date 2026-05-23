@@ -12,7 +12,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
-  title: "AMOTCX – Web3 OTC Infrastructure",
+  title: "Airdrop Mania | USDT to INR OTC Settlement",
   verification: {
   google: "lfEhUyPeK3Hjx594K1rz_sNLp63KTBBzfU3hj1OSUb0",
 },
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "AMOTCX – Web3 OTC Infrastructure",
+    title: "Airdrop Mania – USDT to INR OTC Settlement",
     description: "USDT to INR OTC settlement",
     siteName: "AMOTCX",
     images: [

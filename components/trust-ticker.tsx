@@ -25,7 +25,7 @@ const trustItems = [
 export function TrustTicker() {
   const row = [...trustItems, ...trustItems];
   return (
-    <section className="py-8 overflow-hidden bg-[linear-gradient(90deg,oklch(0.28_0.055_155),oklch(0.42_0.11_152),oklch(0.34_0.055_210))]">
+    <section className="mobile-scroll-reveal py-8 overflow-hidden bg-[linear-gradient(90deg,oklch(0.28_0.055_155),oklch(0.42_0.11_152),oklch(0.34_0.055_210))]">
       <div className="relative flex before:absolute before:left-0 before:top-0 before:z-10 before:h-full before:w-24 before:bg-gradient-to-r before:from-primary before:to-transparent after:absolute after:right-0 after:top-0 after:z-10 after:h-full after:w-24 after:bg-gradient-to-l after:from-primary after:to-transparent">
         <div className="flex gap-4 animate-marquee pr-4" style={{ minWidth: "fit-content" }}>
           {row.map((item, index) => (

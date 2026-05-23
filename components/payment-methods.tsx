@@ -37,7 +37,7 @@ const paymentMethods = [
 
 export function PaymentMethods() {
   return (
-    <section className="py-24 px-4 sm:px-6 lg:px-8">
+    <section className="mobile-scroll-reveal py-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm">

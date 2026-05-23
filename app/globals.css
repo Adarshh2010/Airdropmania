@@ -276,6 +276,29 @@ html {
   animation: soft-pulse 3.8s ease-in-out infinite;
 }
 
+@keyframes mobile-scroll-reveal {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 18px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mobile-scroll-reveal {
+      animation: mobile-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 4% cover 24%;
+      transform-origin: center top;
+      will-change: opacity, transform;
+    }
+  }
+}
+
 @keyframes mobile-menu-backdrop-in {
   from {
     opacity: 0;
@@ -334,9 +357,11 @@ html {
 
   .animate-marquee,
   .animate-soft-pulse,
+  .mobile-scroll-reveal,
   .mobile-menu-backdrop,
   .mobile-menu-panel,
   .mobile-menu-item {
     animation: none;
+    transform: none;
   }
 }

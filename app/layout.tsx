@@ -12,8 +12,11 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
+  verification: {
+  google: "lfEhUyPeK3Hjx594K",
+},
   title: "AMOTCX – Web3 OTC Infrastructure",
-  description: "USDT to INR OTC settlement",
+  description: "AMOTCX (Airdrop Mania) is a Web3 OTC infrastructure enabling seamless USDT to INR settlements for crypto traders. Our platform offers a secure, efficient, and user-friendly experience for p2p transactions, ensuring competitive rates and fast settlements. With AMOTCX, you can easily convert your USDT to INR without the hassle of traditional exchanges.",
   keywords: [
     "crypto OTC",
     "stablecoin settlement",

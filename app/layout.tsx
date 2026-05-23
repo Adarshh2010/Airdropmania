@@ -11,7 +11,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Airdrop Mania | USDT to INR OTC Settlement",
+  title: "Airdrop Mania | USDT to INR OTCSettlement",
   description:
     "India's most trusted OTC desk for USDT to INR conversions. Secure manual verification, fast settlements, and 24/7 support. Convert your crypto with confidence.",
   keywords: [

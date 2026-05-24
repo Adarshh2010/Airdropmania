@@ -9,15 +9,22 @@ const manrope = Manrope({
   variable: "--font-manrope",
   display: "swap",
 });
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
 
   title: "AMOTCX (Airdrop Mania) – USDT to INR OTC Settlements",
 
   description:
-    "AMOTCX (Airdrop Mania) is a Web3 OTC infrastructure enabling seamless USDT to INR settlements for crypto traders. Our platform offers a secure, efficient, and user-friendly experience for p transactions, ensuring competitive rates and fast settlements. With AMOTCX, you can easily convert your USDT to INR without the hassle of traditional exchanges.",
-
+    "AMOTCX (Airdrop Mania) is a Web3 OTC infrastructure enabling seamless USDT to INR settlements for crypto traders. Our platform offers a secure, efficient, and user-friendly experience for P2P transactions, ensuring competitive rates and fast settlements. With AMOTCX, you can easily convert your USDT to INR without the hassle of traditional exchanges.",
+  category: "finance",
+  robots: {
+  index: true,
+  follow: true,
+  googleBot: {
+    index: true,
+    follow: true,
+  },
+},
   verification: {
     google: "lfEhUyPeK3Hjx594K1rz_sNLp63KTBBzfU3hj1OSUb0",
   },
@@ -116,6 +123,29 @@ export default function RootLayout({
         suppressHydrationWarning
         className="font-sans antialiased bg-background"
       >
+          <script
+    type="application/ld+json"
+    dangerouslySetInnerHTML={{
+      __html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": "https://amotcx.com/#organization",
+        name: "AMOTCX",
+        alternateName: "Airdrop Mania OTC",
+        url: "https://amotcx.com",
+        logo: "https://amotcx.com/brand-logo.png",
+        description:
+          "Web3 OTC platform enabling seamless USDT to INR conversions.",
+        foundingDate: "2023",
+        sameAs: [
+          "https://x.com/amotcx",
+          "https://linkedin.com/company/amotcx",
+          "https://github.com/amotcx",
+          "https://t.me/amotcx",
+        ],
+      }),
+    }}
+  />
         <RateProvider>{children}</RateProvider>
 
         {process.env.NODE_ENV === "production" && <Analytics />}

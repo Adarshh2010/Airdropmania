@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
+import Script from "next/script";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -123,8 +124,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="font-sans antialiased bg-background"
       >
-          <script
-    type="application/ld+json"
+  <Script
+  id="organization-schema"
+  type="application/ld+json"
     dangerouslySetInnerHTML={{
       __html: JSON.stringify({
         "@context": "https://schema.org",

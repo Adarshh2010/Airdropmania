@@ -15,6 +15,23 @@ type Settlement = {
   avatar: string;
 };
 
+const INITIAL_SETTLEMENTS: Settlement[] = [
+  {
+    amount: 44000,
+    usdt: 511.63,
+    time: "just now",
+    chain: "TRC20",
+    avatar: "M",
+  },
+  {
+    amount: 82500,
+    usdt: 959.58,
+    time: "20 sec ago",
+    chain: "BEP20",
+    avatar: "R",
+  },
+];
+
 function makeSettlement(rate: number): Settlement {
   const amount = Math.round((10000 + Math.random() * 90000) / 500) * 500;
   return {
@@ -49,7 +66,7 @@ function SettlementRow({ settlement }: { settlement: Settlement }) {
           <span className="text-xs text-muted-foreground">settled</span>
         </div>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground" suppressHydrationWarning>
             {settlement.usdt.toLocaleString("en-IN")} USDT
           </span>
           <span className="w-1 h-1 rounded-full bg-border" />
@@ -68,22 +85,7 @@ function SettlementRow({ settlement }: { settlement: Settlement }) {
 export function LiveSettlements() {
   const { rate } = useRate();
   const rateRef = useRef(rate);
-  const [settlements, setSettlements] = useState<Settlement[]>([
-    {
-      amount: 44000,
-      usdt: Math.round((44000 / rate) * 100) / 100,
-      time: "just now",
-      chain: "TRC20",
-      avatar: "M",
-    },
-    {
-      amount: 82500,
-      usdt: Math.round((82500 / rate) * 100) / 100,
-      time: "20 sec ago",
-      chain: "BEP20",
-      avatar: "R",
-    },
-  ]);
+  const [settlements, setSettlements] = useState<Settlement[]>(INITIAL_SETTLEMENTS);
 
   useEffect(() => {
     rateRef.current = rate;

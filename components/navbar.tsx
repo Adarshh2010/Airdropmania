@@ -10,6 +10,7 @@ import { Menu, X, Activity, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRate } from "@/components/rate-provider";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems = [
   { label: "Home", href: "/#home" },
@@ -54,7 +55,7 @@ export function Navbar() {
             </span>
           </Link>
 
-          <div className="hidden xl:flex items-center gap-1 rounded-full bg-white/78 px-2 py-2 shadow-sm ring-1 ring-border/70">
+          <div className="hidden xl:flex items-center gap-1 rounded-full bg-white/78 px-2 py-2 shadow-sm ring-1 ring-border/70 dark:bg-white/10 dark:ring-white/10">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -67,7 +68,8 @@ export function Navbar() {
           </div>
 
           <div className="hidden lg:flex items-center gap-3">
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-border/70 bg-white/75 shadow-sm">
+            <ThemeToggle />
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-border/70 bg-white/75 shadow-sm dark:bg-white/10 dark:ring-white/10">
               <span className="relative flex size-2.5">
                 <span className="absolute inline-flex h-full w-full rounded-full bg-accent/40 animate-soft-pulse" />
                 <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
@@ -90,7 +92,7 @@ export function Navbar() {
           </div>
 
           <div className="flex lg:hidden items-center gap-1.5">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 text-xs shadow-sm ring-1 ring-border/70">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 text-xs shadow-sm ring-1 ring-border/70 dark:bg-white/10 dark:ring-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-accent opacity-90" />
               {rateLoading ? (
                 <span className="h-3.5 w-10 animate-pulse rounded bg-muted" />
@@ -101,6 +103,7 @@ export function Navbar() {
                 </span>
               )}
             </div>
+            <ThemeToggle />
             <Link href="/login?next=%2Fdashboard%2Fcreate-order">
               <Button
                 size="sm"

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",                 icon: LayoutDashboard },
@@ -175,15 +176,18 @@ function SidebarContent({
         </div>
 
         {/* Secure badge */}
-        <div
-          className="flex items-center gap-2 px-3 py-[7px] rounded-xl text-[11px] font-medium text-emerald-700"
-          style={{
-            background: "linear-gradient(to right, oklch(0.97 0.04 145 / 0.6), oklch(0.98 0.02 155 / 0.5))",
-            border: "1px solid oklch(0.88 0.06 145 / 0.4)",
-          }}
-        >
-          <ShieldCheck className="h-3 w-3 flex-shrink-0 text-emerald-600" />
-          <span className="tracking-[-0.01em]">Secure session active</span>
+        <div className="flex items-center gap-2">
+          <div
+            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-[7px] rounded-xl text-[11px] font-medium text-emerald-700"
+            style={{
+              background: "linear-gradient(to right, oklch(0.97 0.04 145 / 0.6), oklch(0.98 0.02 155 / 0.5))",
+              border: "1px solid oklch(0.88 0.06 145 / 0.4)",
+            }}
+          >
+            <ShieldCheck className="h-3 w-3 flex-shrink-0 text-emerald-600" />
+            <span className="truncate tracking-[-0.01em]">Secure session active</span>
+          </div>
+          <ThemeToggle />
         </div>
 
         {/* Logout */}
@@ -344,26 +348,29 @@ export default function DashboardLayout({
           </span>
         </Link>
 
-        <button
-          type="button"
-          aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
-          onClick={() => setIsSidebarOpen((v) => !v)}
-          className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] active:scale-90 transition-all duration-150"
-          style={{ border: "1px solid oklch(0.88 0.016 96 / 0.5)" }}
-        >
-          <span
-            className="transition-all duration-200"
-            style={{ opacity: isSidebarOpen ? 0 : 1, position: "absolute" }}
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
+            onClick={() => setIsSidebarOpen((v) => !v)}
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] active:scale-90 transition-all duration-150"
+            style={{ border: "1px solid oklch(0.88 0.016 96 / 0.5)" }}
           >
-            <Menu className="w-[17px] h-[17px]" />
-          </span>
-          <span
-            className="transition-all duration-200"
-            style={{ opacity: isSidebarOpen ? 1 : 0, position: "absolute" }}
-          >
-            <X className="w-[17px] h-[17px]" />
-          </span>
-        </button>
+            <span
+              className="transition-all duration-200"
+              style={{ opacity: isSidebarOpen ? 0 : 1, position: "absolute" }}
+            >
+              <Menu className="w-[17px] h-[17px]" />
+            </span>
+            <span
+              className="transition-all duration-200"
+              style={{ opacity: isSidebarOpen ? 1 : 0, position: "absolute" }}
+            >
+              <X className="w-[17px] h-[17px]" />
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* ── Mobile drawer ───────────────────────────────────────────────── */}

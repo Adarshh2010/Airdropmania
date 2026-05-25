@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { hasSupabasePublicEnv } from "@/lib/supabase/env";
 import {
   DEFAULT_RATE_SETTINGS,
   DEFAULT_USD_INR_RATE,
@@ -167,6 +168,8 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
   }, [applySettings]);
 
   useEffect(() => {
+    if (!hasSupabasePublicEnv()) return;
+
     const supabase = createClient();
     const channel = supabase
       .channel("platform-settings-exchange-rate")

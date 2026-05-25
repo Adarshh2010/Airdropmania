@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
+import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import "./globals.css";
 
@@ -119,7 +120,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} bg-background`}>
+    <html lang="en" suppressHydrationWarning className={`${manrope.variable} bg-background`}>
       <body
         suppressHydrationWarning
         className="font-sans antialiased bg-background"
@@ -148,7 +149,15 @@ export default function RootLayout({
       }),
     }}
   />
-        <RateProvider>{children}</RateProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+          storageKey="amotcx-theme"
+        >
+          <RateProvider>{children}</RateProvider>
+        </ThemeProvider>
 
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>

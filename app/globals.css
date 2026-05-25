@@ -147,7 +147,16 @@
   }
   body {
     @apply bg-background text-foreground;
+    transition: background-color 180ms ease, color 180ms ease;
   }
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 /* Premium glass: lighter blur than 20px — measurably cheaper on integrated GPUs */
@@ -169,11 +178,28 @@
     0 8px 22px -18px oklch(0.2 0.03 60 / 0.18);
 }
 
+.dark .premium-card {
+  background:
+    linear-gradient(180deg, oklch(0.19 0.018 160 / 0.92), oklch(0.13 0.014 165 / 0.9)),
+    var(--card);
+  border-color: oklch(0.36 0.05 155 / 0.6);
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.08) inset,
+    0 18px 48px -28px oklch(0 0 0 / 0.72);
+}
+
 .dashboard-card {
   background:
     linear-gradient(180deg, oklch(1 0 0 / 0.94), oklch(0.97 0.012 96 / 0.9));
   border: 1px solid oklch(0.88 0.016 96);
   box-shadow: 0 16px 36px -28px oklch(0.22 0.03 245 / 0.34);
+}
+
+.dark .dashboard-card {
+  background:
+    linear-gradient(180deg, oklch(0.18 0.016 160 / 0.94), oklch(0.13 0.012 165 / 0.92));
+  border-color: oklch(0.34 0.045 155 / 0.58);
+  box-shadow: 0 16px 36px -28px oklch(0 0 0 / 0.84);
 }
 
 .fintech-surface {
@@ -183,12 +209,27 @@
     linear-gradient(180deg, oklch(0.99 0.004 96), oklch(0.965 0.012 96));
 }
 
+.dark .fintech-surface {
+  background:
+    radial-gradient(circle at 18% 10%, oklch(0.45 0.11 150 / 0.18), transparent 32%),
+    radial-gradient(circle at 84% 20%, oklch(0.34 0.08 210 / 0.16), transparent 28%),
+    linear-gradient(180deg, oklch(0.13 0.012 160), oklch(0.105 0.01 165));
+}
+
 .mesh-bg {
   background:
     radial-gradient(circle at 15% 15%, oklch(0.76 0.12 152 / 0.20), transparent 32%),
     radial-gradient(circle at 85% 22%, oklch(0.72 0.08 220 / 0.18), transparent 28%),
     radial-gradient(circle at 55% 82%, oklch(0.78 0.08 78 / 0.18), transparent 30%),
     linear-gradient(125deg, oklch(0.985 0.006 96) 0%, oklch(0.995 0.004 105) 44%, oklch(0.965 0.014 92) 100%);
+}
+
+.dark .mesh-bg {
+  background:
+    radial-gradient(circle at 15% 15%, oklch(0.42 0.12 152 / 0.20), transparent 32%),
+    radial-gradient(circle at 85% 22%, oklch(0.30 0.08 220 / 0.18), transparent 28%),
+    radial-gradient(circle at 55% 82%, oklch(0.36 0.08 78 / 0.12), transparent 30%),
+    linear-gradient(125deg, oklch(0.11 0.01 160) 0%, oklch(0.13 0.012 165) 44%, oklch(0.10 0.01 170) 100%);
 }
 
 .gradient-text {

@@ -9,7 +9,7 @@ import {
 } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -55,6 +55,8 @@ const CHAIN_META = [
 const STEPS = ["Network", "Amount", "Payment", "Success"] as const;
 const PAYMENT_TIMER_SEC = 15 * 60;
 const RATE_LOCK_SEC = 50;
+const UPI_MIN_INR = 3000;
+const STANDARD_PAYOUT_MIN_INR = 10000;
 const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
 const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
 const EVM_USDT_ADDRESS = "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42";
@@ -115,7 +117,7 @@ function AnimatedInr({ value }: { value: string }) {
   const formatted = formatInr(value);
   return (
     <AnimatePresence mode="popLayout">
-      <motion.p
+      <m.p
         key={formatted}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -124,7 +126,7 @@ function AnimatedInr({ value }: { value: string }) {
         className="text-2xl font-semibold tracking-tight text-sidebar-primary sm:text-3xl"
       >
         {formatted}
-      </motion.p>
+      </m.p>
     </AnimatePresence>
   );
 }
@@ -155,7 +157,7 @@ function CheckoutIncentiveBar({ amount }: { amount: string }) {
         </span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-100">
-        <motion.div
+        <m.div
           className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400"
           initial={false}
           animate={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
@@ -170,32 +172,29 @@ function ProgressRail({ step }: { step: number }) {
   const progress = ((step - 1) / (STEPS.length - 1)) * 100;
 
   return (
-    <motion.div
-      layout
-      className="mb-6 rounded-[1.35rem] border border-emerald-950/10 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl sm:mb-8 sm:p-5"
-    >
-      <motion.div
+    <m.div className="mb-6 rounded-[1.35rem] border border-emerald-950/10 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl sm:mb-8 sm:p-5">
+      <m.div
         className="relative mb-4 h-1 overflow-hidden rounded-full bg-emerald-950/8"
       >
-        <motion.div
+        <m.div
           className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sidebar-primary/80 to-sidebar-primary"
           initial={false}
           animate={{ width: `${progress}%` }}
           transition={{ type: "spring", stiffness: 140, damping: 24 }}
         />
-      </motion.div>
-      <motion.div className="grid grid-cols-4 gap-1">
+      </m.div>
+      <m.div className="grid grid-cols-4 gap-1">
         {STEPS.map((label, index) => {
           const idx = index + 1;
           const active = step === idx;
           const done = step > idx;
           return (
-            <motion.div
+            <m.div
               key={label}
               className="flex flex-col items-center gap-1.5 text-center"
               animate={{ opacity: active || done ? 1 : 0.45 }}
             >
-              <motion.div
+              <m.div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-shadow ${
                   active
                     ? "bg-sidebar-primary text-white shadow-[0_0_0_6px_rgba(12,94,55,0.12)]"
@@ -207,7 +206,7 @@ function ProgressRail({ step }: { step: number }) {
                 transition={{ duration: 0.35 }}
               >
                 {done ? <Check className="h-4 w-4" /> : idx}
-              </motion.div>
+              </m.div>
               <span
                 className={`text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs ${
                   active ? "text-sidebar-primary" : "text-sidebar-foreground/50"
@@ -215,11 +214,11 @@ function ProgressRail({ step }: { step: number }) {
               >
                 {label}
               </span>
-            </motion.div>
+            </m.div>
           );
         })}
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
 
@@ -237,7 +236,7 @@ function StickyCta({
   secondary?: React.ReactNode;
 }) {
   return (
-    <motion.div
+    <m.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-950/10 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
@@ -259,7 +258,7 @@ function StickyCta({
           )}
         </Button>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -421,6 +420,7 @@ export function CheckoutFlow() {
       details: string;
       description: string;
       recommended: boolean;
+      minInr: number;
     }> = [
       {
         id: "cdm",
@@ -429,6 +429,7 @@ export function CheckoutFlow() {
         details: "Bank Name • Account Name • Account Number • IFSC",
         description: "Same bank details format as bank transfer",
         recommended: true,
+        minInr: STANDARD_PAYOUT_MIN_INR,
       },
     ];
     for (const pm of savedPaymentMethods) {
@@ -440,6 +441,7 @@ export function CheckoutFlow() {
           details: `${pm.bankName} • ${pm.accountNumber} • ${pm.ifscCode}`,
           description: pm.accountHolder || "Direct account payout after verification",
           recommended: pm.primary,
+          minInr: STANDARD_PAYOUT_MIN_INR,
         });
       }
       if (pm.type === "upi") {
@@ -450,6 +452,7 @@ export function CheckoutFlow() {
           details: pm.upiId,
           description: pm.accountHolder || "UPI payout for eligible transaction sizes",
           recommended: pm.primary,
+          minInr: UPI_MIN_INR,
         });
       }
     }
@@ -466,13 +469,39 @@ export function CheckoutFlow() {
     [payoutMethods, selectedPayout],
   );
 
-  const validAmount = Number.parseFloat(usdtAmount) >= 100;
+  const amountInr = useMemo(() => {
+    const directInr = Number.parseFloat(inrAmount);
+    if (Number.isFinite(directInr)) return directInr;
+    const usdt = Number.parseFloat(usdtAmount);
+    return Number.isFinite(usdt) ? usdt * effectiveRate : 0;
+  }, [effectiveRate, inrAmount, usdtAmount]);
+  const selectedPayoutEligible = amountInr >= payout.minInr;
+  const validAmount = amountInr >= UPI_MIN_INR;
   const canContinueStep1 = Boolean(selectedChain);
   const orderExpired = step === 3 && timerSec <= 0;
   const rateLockExpired = Boolean(lockedRate) && rateLockRemaining <= 0;
-  const canContinueStep2 = !rateLoading && !rateRefreshing && !rateLockExpired && validAmount && Boolean(selectedPayout);
+  const canContinueStep2 =
+    !rateLoading &&
+    !rateRefreshing &&
+    !rateLockExpired &&
+    validAmount &&
+    selectedPayoutEligible &&
+    Boolean(selectedPayout);
   const canSubmit =
-    !orderExpired && txHash.trim().length > 7 && Boolean(user.id) && Boolean(selectedChain);
+    !orderExpired &&
+    selectedPayoutEligible &&
+    txHash.trim().length > 7 &&
+    Boolean(user.id) &&
+    Boolean(selectedChain);
+
+  useEffect(() => {
+    const current = payoutMethods.find((method) => method.id === selectedPayout);
+    if (current && amountInr >= current.minInr) return;
+    const nextEligible = payoutMethods.find((method) => amountInr >= method.minInr);
+    if (nextEligible && nextEligible.id !== selectedPayout) {
+      setSelectedPayout(nextEligible.id);
+    }
+  }, [amountInr, payoutMethods, selectedPayout]);
 
   const handleUsdtChange = (value: string) => {
     setLastEditedAmount("usdt");
@@ -583,13 +612,14 @@ export function CheckoutFlow() {
     : "";
 
   return (
-    <div
-      className={`min-h-screen bg-[#f7faf7] px-4 pt-4 sm:px-6 lg:px-8 ${
-        step === 4 ? "pb-10" : "pb-36"
-      }`}
-    >
-      <div className="mx-auto max-w-lg lg:max-w-3xl">
-        <motion.header
+    <LazyMotion features={domAnimation}>
+      <div
+        className={`min-h-screen bg-[#f7faf7] px-4 pt-4 sm:px-6 lg:px-8 ${
+          step === 4 ? "pb-10" : "pb-36"
+        }`}
+      >
+        <div className="mx-auto max-w-lg lg:max-w-3xl">
+        <m.header
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-5 rounded-[1.75rem] border border-emerald-950/10 bg-white/80 p-4 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl sm:p-5"
@@ -610,13 +640,13 @@ export function CheckoutFlow() {
             )}{" "}
             · Zero fee from us
           </p>
-        </motion.header>
+        </m.header>
 
         {step < 4 && <ProgressRail step={step} />}
 
         <AnimatePresence mode="wait" custom={direction}>
           {step === 1 && (
-            <motion.div
+            <m.div
               key="step-1"
               custom={direction}
               variants={slideVariants}
@@ -640,7 +670,7 @@ export function CheckoutFlow() {
                   {chains.map((item) => {
                     const selected = selectedChain === item.id;
                     return (
-                      <motion.button
+                      <m.button
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedChain(item.id)}
@@ -652,13 +682,9 @@ export function CheckoutFlow() {
                         }`}
                       >
                         {selected && (
-                          <motion.div
-                            layoutId="network-glow"
-                            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-sidebar-primary/10 via-transparent to-transparent"
-                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                          />
+                          <m.div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-sidebar-primary/10 via-transparent to-transparent" />
                         )}
-                        <motion.div className="relative flex items-start justify-between gap-3">
+                        <m.div className="relative flex items-start justify-between gap-3">
                           <div>
                             <p className="text-lg font-semibold text-sidebar-foreground">
                               {item.name}
@@ -675,8 +701,8 @@ export function CheckoutFlow() {
                           ) : (
                             <Wallet className="h-6 w-6 shrink-0 text-sidebar-foreground/25" />
                           )}
-                        </motion.div>
-                      </motion.button>
+                        </m.div>
+                      </m.button>
                     );
                   })}
                 </div>
@@ -686,11 +712,11 @@ export function CheckoutFlow() {
                 disabled={!canContinueStep1}
                 onClick={() => goTo(2)}
               />
-            </motion.div>
+            </m.div>
           )}
 
           {step === 2 && (
-            <motion.div
+            <m.div
               key="step-2"
               custom={direction}
               variants={slideVariants}
@@ -711,14 +737,14 @@ export function CheckoutFlow() {
 
               <div className="dashboard-card rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-5 flex items-center justify-between">
-                  <motion.div>
+                  <m.div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                       Step 2
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
                       Enter amount
                     </h2>
-                  </motion.div>
+                  </m.div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-100">
                     {chain.name}
                   </span>
@@ -798,7 +824,9 @@ export function CheckoutFlow() {
                   </div>
                 </div>
                 {!validAmount && (
-                  <p className="mt-3 text-sm text-amber-700">Minimum order is 100 USDT.</p>
+                  <p className="mt-3 text-sm text-amber-700">
+                    Minimum UPI order is ₹3,000. CDM and bank transfer require ₹10,000.
+                  </p>
                 )}
               </div>
 
@@ -809,16 +837,26 @@ export function CheckoutFlow() {
                 <div className="mt-4 space-y-3">
                   {payoutMethods.map((method) => {
                     const selected = selectedPayout === method.id;
+                    const disabled = amountInr < method.minInr;
+                    const minimumLabel =
+                      method.minInr === STANDARD_PAYOUT_MIN_INR
+                        ? "Minimum ₹10,000 required"
+                        : "Minimum ₹3,000 required";
                     return (
-                      <motion.button
+                      <m.button
                         key={method.id}
                         type="button"
-                        onClick={() => setSelectedPayout(method.id)}
-                        whileTap={{ scale: 0.99 }}
-                        className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left ${
-                          selected
-                            ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_rgba(12,94,55,0.1)]"
-                            : "border-sidebar-border bg-white"
+                        disabled={disabled}
+                        onClick={() => {
+                          if (!disabled) setSelectedPayout(method.id);
+                        }}
+                        whileTap={disabled ? undefined : { scale: 0.99 }}
+                        className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
+                          disabled
+                            ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55"
+                            : selected
+                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_rgba(12,94,55,0.1)]"
+                              : "border-sidebar-border bg-white"
                         }`}
                       >
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100">
@@ -827,9 +865,14 @@ export function CheckoutFlow() {
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-sidebar-foreground">{method.name}</p>
                           <p className="text-sm text-sidebar-foreground/55">{method.details}</p>
+                          {disabled && (
+                            <p className="mt-1.5 text-xs font-semibold text-red-600">
+                              {minimumLabel}
+                            </p>
+                          )}
                         </div>
-                        {selected && <Check className="h-5 w-5 text-sidebar-primary" />}
-                      </motion.button>
+                        {selected && !disabled && <Check className="h-5 w-5 text-sidebar-primary" />}
+                      </m.button>
                     );
                   })}
                 </div>
@@ -840,11 +883,11 @@ export function CheckoutFlow() {
                 disabled={!canContinueStep2}
                 onClick={() => goTo(3)}
               />
-            </motion.div>
+            </m.div>
           )}
 
           {step === 3 && (
-            <motion.div
+            <m.div
               key="step-3"
               custom={direction}
               variants={slideVariants}
@@ -885,7 +928,7 @@ export function CheckoutFlow() {
                 </div>
 
                 <div className="p-5 sm:p-6">
-                  <motion.div
+                  <m.div
                     initial={{ scale: 0.96, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     className="mx-auto max-w-[220px] rounded-2xl bg-white p-4 ring-1 ring-slate-200"
@@ -918,7 +961,7 @@ export function CheckoutFlow() {
                       <QrCode className="h-3.5 w-3.5" />
                       {chain.name} deposit QR
                     </p>
-                  </motion.div>
+                  </m.div>
 
                   <div className="mt-5 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
                     <p className="text-sm font-semibold text-amber-900">
@@ -951,7 +994,7 @@ export function CheckoutFlow() {
                       </button>
                       <AnimatePresence>
                         {copied ? (
-                          <motion.span
+                          <m.span
                             initial={{ opacity: 0, y: 6, scale: 0.98 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 4, scale: 0.98 }}
@@ -959,13 +1002,13 @@ export function CheckoutFlow() {
                             className="absolute right-0 top-full mt-2 rounded-full border border-emerald-100 bg-white/95 px-3 py-1 text-xs font-semibold text-sidebar-primary shadow-lg shadow-emerald-950/5 backdrop-blur"
                           >
                             Address copied
-                          </motion.span>
+                          </m.span>
                         ) : null}
                       </AnimatePresence>
                     </div>
                   </div>
 
-                  <motion.div className="mt-6 space-y-4 border-t border-sidebar-border/50 pt-6">
+                  <m.div className="mt-6 space-y-4 border-t border-sidebar-border/50 pt-6">
                     <div>
                       <Label className="text-sm text-sidebar-foreground/70">
                         Transaction hash
@@ -1023,7 +1066,7 @@ export function CheckoutFlow() {
                         </button>
                       )}
                     </div>
-                  </motion.div>
+                  </m.div>
                 </div>
               </div>
 
@@ -1039,7 +1082,7 @@ export function CheckoutFlow() {
                 loading={isSubmitting}
                 onClick={handleSubmitPayment}
               />
-            </motion.div>
+            </m.div>
           )}
 
           {step === 4 && createdOrder && (
@@ -1054,7 +1097,7 @@ export function CheckoutFlow() {
         </AnimatePresence>
 
         {step < 4 && (
-          <motion.aside
+          <m.aside
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="mt-6 hidden rounded-[1.35rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_16px_50px_rgba(16,24,40,0.08)] backdrop-blur-xl lg:block"
@@ -1071,19 +1114,20 @@ export function CheckoutFlow() {
                 value={step >= 2 ? `${payout.name}` : "—"}
               />
             </div>
-            <motion.div className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50/80 p-3 text-xs text-emerald-800 ring-1 ring-emerald-100">
+            <m.div className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50/80 p-3 text-xs text-emerald-800 ring-1 ring-emerald-100">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               Manual verification · Zero fee · Full refund support if needed
-            </motion.div>
-          </motion.aside>
+            </m.div>
+          </m.aside>
         )}
         {step < 4 && (
           <div className="mt-4 lg:hidden">
             <LiquidityConfidence compact />
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </LazyMotion>
   );
 }
 
@@ -1108,7 +1152,7 @@ function SuccessReceipt({
   const submittedAt = formatDateTime(order.created_at);
 
   return (
-    <motion.div
+    <m.div
       key="step-4"
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1117,44 +1161,44 @@ function SuccessReceipt({
     >
       <div className="overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl">
         <div className="bg-gradient-to-br from-sidebar-primary/12 via-emerald-50/80 to-white px-6 pb-8 pt-10 text-center">
-          <motion.div
+          <m.div
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 320, damping: 20, delay: 0.1 }}
             className="mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white shadow-[0_12px_40px_rgba(12,94,55,0.2)] ring-4 ring-emerald-100/80"
           >
             <CheckCircle2 className="h-10 w-10 text-emerald-700" />
-          </motion.div>
-          <motion.h2
+          </m.div>
+          <m.h2
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
             className="text-2xl font-semibold tracking-tight text-sidebar-foreground"
           >
             Payment submitted
-          </motion.h2>
-          <motion.p
+          </m.h2>
+          <m.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
             className="mx-auto mt-2 max-w-xs text-sm leading-6 text-sidebar-foreground/60"
           >
             Verification usually completes within a few moments.
-          </motion.p>
+          </m.p>
         </div>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
           className="space-y-4 px-5 pb-6 pt-2 sm:px-6"
         >
-          <motion.div className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-100">
+          <m.div className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-100">
             <span className="text-sm font-medium text-amber-900/80">Status</span>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-amber-800 shadow-sm ring-1 ring-amber-100">
               Awaiting Verification
             </span>
-          </motion.div>
+          </m.div>
 
           <div className="grid grid-cols-2 gap-3">
             <ReceiptTile label="You sold" value={usdt} highlight />
@@ -1167,9 +1211,9 @@ function SuccessReceipt({
             <ReceiptRow label="Network" value={chainLabel} />
             <ReceiptRow label="TX hash" value={txHash} mono />
           </div>
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45 }}
@@ -1182,9 +1226,9 @@ function SuccessReceipt({
             Done
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
-        </motion.div>
+        </m.div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

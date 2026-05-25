@@ -42,7 +42,7 @@ const faqs = [
   {
     question: "What is the minimum transaction size?",
     answer:
-      "The minimum transaction size is 100 USDT. There is no maximum limit, but transactions above 10L INR may require additional KYC verification.",
+      "UPI orders start from ₹3,000. CDM cash deposit and bank transfer orders require a minimum of ₹10,000. There is no maximum limit, but transactions above 10L INR may require additional KYC verification.",
   },
   {
     question: "What if blockchain confirmation is delayed?",

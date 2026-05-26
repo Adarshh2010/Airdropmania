@@ -24,7 +24,7 @@ alter table public.platform_settings enable row level security;
 insert into public.platform_settings (key, value)
 values (
   'exchange_rate',
-  '{"mode":"default","custom_rate":84.25,"base_usd_inr":83.25,"spread":1,"usdt_inr":84.25}'::jsonb
+  '{"mode":"default","custom_rate":95.25,"base_usd_inr":83.25,"spread":1,"usdt_inr":96.25}'::jsonb
 )
 on conflict (key) do nothing;
 

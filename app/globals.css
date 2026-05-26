@@ -51,6 +51,22 @@
   --glow: oklch(0.55 0.15 145 / 0.3);
   --success: oklch(0.65 0.2 145);
   --warning: oklch(0.75 0.15 80);
+  --dashboard-bg: oklch(0.975 0.007 96);
+  --dashboard-shell: oklch(0.99 0.004 96 / 0.92);
+  --dashboard-shell-soft: oklch(0.97 0.005 96 / 0.7);
+  --dashboard-border-soft: oklch(0.88 0.016 96 / 0.65);
+  --dashboard-navigating: oklch(0.96 0.004 96 / 0.8);
+  --dashboard-shadow: 4px 0 28px -8px rgba(8,16,12,0.08), 1px 0 0 0 oklch(0.92 0.01 96 / 0.5);
+  --dashboard-topbar-shadow: 0 1px 16px -4px rgba(8,16,12,0.07);
+  --elevated-white: oklch(1 0 0);
+  --elevated-white-95: oklch(1 0 0 / 0.95);
+  --elevated-white-90: oklch(1 0 0 / 0.9);
+  --elevated-white-85: oklch(1 0 0 / 0.85);
+  --elevated-white-80: oklch(1 0 0 / 0.8);
+  --elevated-white-75: oklch(1 0 0 / 0.75);
+  --elevated-white-70: oklch(1 0 0 / 0.7);
+  --elevated-white-60: oklch(1 0 0 / 0.6);
+  --elevated-white-50: oklch(1 0 0 / 0.5);
 }
 
 .dark {
@@ -92,6 +108,22 @@
   --glow: oklch(0.55 0.15 145 / 0.4);
   --success: oklch(0.55 0.2 145);
   --warning: oklch(0.65 0.15 80);
+  --dashboard-bg: oklch(0.105 0.012 165);
+  --dashboard-shell: oklch(0.15 0.016 160 / 0.92);
+  --dashboard-shell-soft: oklch(0.18 0.018 160 / 0.72);
+  --dashboard-border-soft: oklch(0.34 0.045 155 / 0.5);
+  --dashboard-navigating: oklch(0.20 0.02 160 / 0.82);
+  --dashboard-shadow: 4px 0 32px -10px rgba(0,0,0,0.55), 1px 0 0 0 oklch(0.34 0.045 155 / 0.34);
+  --dashboard-topbar-shadow: 0 1px 18px -6px rgba(0,0,0,0.6);
+  --elevated-white: oklch(0.17 0.018 160);
+  --elevated-white-95: oklch(0.17 0.018 160 / 0.95);
+  --elevated-white-90: oklch(0.17 0.018 160 / 0.9);
+  --elevated-white-85: oklch(0.17 0.018 160 / 0.85);
+  --elevated-white-80: oklch(0.17 0.018 160 / 0.8);
+  --elevated-white-75: oklch(0.17 0.018 160 / 0.75);
+  --elevated-white-70: oklch(0.17 0.018 160 / 0.7);
+  --elevated-white-60: oklch(0.17 0.018 160 / 0.6);
+  --elevated-white-50: oklch(0.17 0.018 160 / 0.5);
 }
 
 @theme inline {
@@ -157,6 +189,102 @@ html {
 
 html.dark {
   color-scheme: dark;
+}
+
+.dark .bg-white {
+  background-color: var(--elevated-white);
+}
+
+.dark .bg-white\/95 {
+  background-color: var(--elevated-white-95);
+}
+
+.dark .bg-white\/92 {
+  background-color: oklch(0.17 0.018 160 / 0.92);
+}
+
+.dark .bg-white\/90 {
+  background-color: var(--elevated-white-90);
+}
+
+.dark .bg-white\/85 {
+  background-color: var(--elevated-white-85);
+}
+
+.dark .bg-white\/80 {
+  background-color: var(--elevated-white-80);
+}
+
+.dark .bg-white\/78 {
+  background-color: oklch(0.17 0.018 160 / 0.78);
+}
+
+.dark .bg-white\/75 {
+  background-color: var(--elevated-white-75);
+}
+
+.dark .bg-white\/70 {
+  background-color: var(--elevated-white-70);
+}
+
+.dark .bg-white\/60 {
+  background-color: var(--elevated-white-60);
+}
+
+.dark .bg-white\/50 {
+  background-color: var(--elevated-white-50);
+}
+
+.dark .hover\:bg-white:hover,
+.dark .hover\:bg-white\/70:hover,
+.dark .hover\:bg-white\/50:hover {
+  background-color: oklch(0.20 0.02 160 / 0.9);
+}
+
+.dark .bg-emerald-50,
+.dark .hover\:bg-emerald-50\/30:hover {
+  background-color: oklch(0.20 0.055 155 / 0.55);
+}
+
+.dark .bg-blue-50 {
+  background-color: oklch(0.20 0.045 245 / 0.58);
+}
+
+.dark .bg-amber-50 {
+  background-color: oklch(0.22 0.05 85 / 0.58);
+}
+
+.dark .bg-violet-50,
+.dark .bg-\[\#f2f0ff\] {
+  background-color: oklch(0.22 0.04 285 / 0.58);
+}
+
+.dark .bg-rose-50 {
+  background-color: oklch(0.21 0.05 25 / 0.58);
+}
+
+.dark .text-emerald-700,
+.dark .text-emerald-600 {
+  color: oklch(0.76 0.16 152);
+}
+
+.dark .text-blue-600 {
+  color: oklch(0.74 0.11 245);
+}
+
+.dark .text-amber-600,
+.dark .text-amber-700,
+.dark .text-amber-800 {
+  color: oklch(0.82 0.14 82);
+}
+
+.dark .text-violet-600,
+.dark .text-\[\#5142f4\] {
+  color: oklch(0.78 0.13 285);
+}
+
+.dark .text-rose-600 {
+  color: oklch(0.77 0.13 25);
 }
 
 /* Premium glass: lighter blur than 20px — measurably cheaper on integrated GPUs */
@@ -234,6 +362,13 @@ html.dark {
 
 .gradient-text {
   background: linear-gradient(120deg, oklch(0.28 0.08 155), oklch(0.58 0.15 152), oklch(0.42 0.08 210));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .gradient-text {
+  background: linear-gradient(120deg, oklch(0.80 0.13 150), oklch(0.68 0.15 170), oklch(0.78 0.10 215));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

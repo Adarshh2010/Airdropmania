@@ -20,10 +20,6 @@ type ThemeContextValue = {
 const STORAGE_KEY = "amotcx-theme";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function getSystemTheme(): AppTheme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 function applyTheme(theme: AppTheme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
@@ -36,21 +32,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(STORAGE_KEY);
     const initialTheme =
-      storedTheme === "light" || storedTheme === "dark" ? storedTheme : getSystemTheme();
+      storedTheme === "light" || storedTheme === "dark" ? storedTheme : "light";
 
     setResolvedTheme(initialTheme);
     applyTheme(initialTheme);
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleSystemThemeChange = () => {
-      if (window.localStorage.getItem(STORAGE_KEY)) return;
-      const nextTheme = getSystemTheme();
-      setResolvedTheme(nextTheme);
-      applyTheme(nextTheme);
-    };
-
-    media.addEventListener("change", handleSystemThemeChange);
-    return () => media.removeEventListener("change", handleSystemThemeChange);
   }, []);
 
   const setTheme = useCallback((theme: AppTheme) => {

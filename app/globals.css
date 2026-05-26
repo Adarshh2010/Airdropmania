@@ -58,6 +58,13 @@
   --dashboard-navigating: oklch(0.96 0.004 96 / 0.8);
   --dashboard-shadow: 4px 0 28px -8px rgba(8,16,12,0.08), 1px 0 0 0 oklch(0.92 0.01 96 / 0.5);
   --dashboard-topbar-shadow: 0 1px 16px -4px rgba(8,16,12,0.07);
+  --dashboard-panel-bg: oklch(0.99 0.003 96 / 0.88);
+  --dashboard-panel-bg-strong: oklch(0.99 0.003 96 / 0.94);
+  --dashboard-panel-border: oklch(0.88 0.016 96 / 0.75);
+  --dashboard-panel-shadow: 0 1px 8px rgba(8,16,12,0.05), inset 0 1px 0 rgba(255,255,255,0.65);
+  --dashboard-card-surface: linear-gradient(145deg, oklch(0.99 0.003 96 / 0.9), oklch(0.97 0.006 96 / 0.8));
+  --dashboard-chip-bg: oklch(0.93 0.006 96 / 0.8);
+  --dashboard-chip-border: oklch(0.86 0.01 96 / 0.7);
   --elevated-white: oklch(1 0 0);
   --elevated-white-95: oklch(1 0 0 / 0.95);
   --elevated-white-90: oklch(1 0 0 / 0.9);
@@ -115,6 +122,13 @@
   --dashboard-navigating: oklch(0.20 0.02 160 / 0.82);
   --dashboard-shadow: 4px 0 32px -10px rgba(0,0,0,0.55), 1px 0 0 0 oklch(0.34 0.045 155 / 0.34);
   --dashboard-topbar-shadow: 0 1px 18px -6px rgba(0,0,0,0.6);
+  --dashboard-panel-bg: oklch(0.15 0.016 160 / 0.88);
+  --dashboard-panel-bg-strong: oklch(0.17 0.018 160 / 0.94);
+  --dashboard-panel-border: oklch(0.34 0.045 155 / 0.48);
+  --dashboard-panel-shadow: 0 18px 58px -34px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.08);
+  --dashboard-card-surface: linear-gradient(145deg, oklch(0.18 0.018 160 / 0.94), oklch(0.13 0.014 165 / 0.9));
+  --dashboard-chip-bg: oklch(0.21 0.018 160 / 0.84);
+  --dashboard-chip-border: oklch(0.36 0.04 155 / 0.52);
   --elevated-white: oklch(0.17 0.018 160);
   --elevated-white-95: oklch(0.17 0.018 160 / 0.95);
   --elevated-white-90: oklch(0.17 0.018 160 / 0.9);
@@ -263,6 +277,36 @@ html.dark {
   background-color: oklch(0.21 0.05 25 / 0.58);
 }
 
+.dark .bg-slate-100 {
+  background-color: oklch(0.22 0.02 250 / 0.62);
+}
+
+.dark .bg-\[\#f7faf7\] {
+  background-color: var(--dashboard-bg);
+}
+
+.dark .to-white {
+  --tw-gradient-to: var(--elevated-white) var(--tw-gradient-to-position);
+}
+
+.dark .from-emerald-50\/90 {
+  --tw-gradient-from: oklch(0.20 0.055 155 / 0.68) var(--tw-gradient-from-position);
+  --tw-gradient-to: oklch(0.20 0.055 155 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+.dark .from-emerald-50\/60 {
+  --tw-gradient-from: oklch(0.20 0.055 155 / 0.58) var(--tw-gradient-from-position);
+  --tw-gradient-to: oklch(0.20 0.055 155 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+.dark .border-emerald-950\/10,
+.dark .ring-emerald-950\/10 {
+  border-color: oklch(0.34 0.045 155 / 0.5);
+  --tw-ring-color: oklch(0.34 0.045 155 / 0.5);
+}
+
 .dark .text-emerald-700,
 .dark .text-emerald-600 {
   color: oklch(0.76 0.16 152);
@@ -285,6 +329,24 @@ html.dark {
 
 .dark .text-rose-600 {
   color: oklch(0.77 0.13 25);
+}
+
+.dark .text-slate-700,
+.dark .text-blue-700,
+.dark .text-red-700,
+.dark .text-rose-700,
+.dark .text-rose-800 {
+  color: oklch(0.78 0.10 25);
+}
+
+.dark .text-blue-700 {
+  color: oklch(0.74 0.11 245);
+}
+
+.dark .text-red-500,
+.dark .text-red-600,
+.dark .text-red-700 {
+  color: oklch(0.72 0.16 25);
 }
 
 /* Premium glass: lighter blur than 20px — measurably cheaper on integrated GPUs */

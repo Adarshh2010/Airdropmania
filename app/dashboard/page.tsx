@@ -252,9 +252,9 @@ export default function DashboardPage() {
             key={stat.name}
             className="min-w-0 overflow-hidden rounded-2xl p-4 lg:p-5 transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.99]"
             style={{
-              background: `linear-gradient(145deg, oklch(0.99 0.003 96 / 0.9), oklch(0.97 0.006 96 / 0.8))`,
+              background: "var(--dashboard-card-surface)",
               border:     `1px solid ${stat.cfg.cardBorder}`,
-              boxShadow:  `0 1px 8px ${stat.cfg.cardGlow}, 0 1px 2px rgba(8,16,12,0.04), inset 0 1px 0 rgba(255,255,255,0.7)`,
+              boxShadow:  `0 1px 8px ${stat.cfg.cardGlow}, var(--dashboard-panel-shadow)`,
             }}
           >
             {/* Icon */}
@@ -300,9 +300,9 @@ export default function DashboardPage() {
       <div
         className="rounded-2xl overflow-hidden"
         style={{
-          background: "oklch(0.99 0.003 96 / 0.88)",
-          border:     "1px solid oklch(0.88 0.016 96 / 0.75)",
-          boxShadow:  "0 1px 8px rgba(8,16,12,0.05), inset 0 1px 0 rgba(255,255,255,0.65)",
+          background: "var(--dashboard-panel-bg)",
+          border:     "1px solid var(--dashboard-panel-border)",
+          boxShadow:  "var(--dashboard-panel-shadow)",
         }}
       >
         {/* Header row */}
@@ -378,11 +378,11 @@ export default function DashboardPage() {
                     <p className="text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
                       {txn.amount}
                     </p>
-                    <span
-                      className="text-[10px] px-1.5 py-[2px] rounded-md font-medium text-sidebar-foreground/55 leading-none"
-                      style={{
-                        background: "oklch(0.93 0.006 96 / 0.8)",
-                        border: "1px solid oklch(0.86 0.01 96 / 0.7)",
+                      <span
+                        className="text-[10px] px-1.5 py-[2px] rounded-md font-medium text-sidebar-foreground/55 leading-none"
+                        style={{
+                        background: "var(--dashboard-chip-bg)",
+                        border: "1px solid var(--dashboard-chip-border)",
                       }}
                     >
                       {txn.chain}
@@ -420,7 +420,7 @@ export default function DashboardPage() {
 
 function RewardMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-[#f7faf7] p-3 ring-1 ring-emerald-950/8">
+    <div className="rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-emerald-950/8">
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
         {label}
       </p>

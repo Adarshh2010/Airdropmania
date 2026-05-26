@@ -110,7 +110,7 @@ function SidebarContent({
                         "inset 0 0 0 1px oklch(0.52 0.15 145 / 0.15), 0 1px 4px oklch(0.52 0.15 145 / 0.08)",
                     }
                   : isNavigating
-                  ? { background: "oklch(0.96 0.004 96 / 0.8)" }
+                  ? { background: "var(--dashboard-navigating)" }
                   : {}
               }
             >
@@ -149,9 +149,9 @@ function SidebarContent({
         <div
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 hover:bg-[var(--sidebar-accent)]/80 group cursor-default"
           style={{
-            background: "oklch(0.97 0.005 96 / 0.7)",
-            border: "1px solid oklch(0.88 0.016 96 / 0.6)",
-            boxShadow: "0 1px 4px rgba(15,25,30,0.04), inset 0 1px 0 rgba(255,255,255,0.6)",
+            background: "var(--dashboard-shell-soft)",
+            border: "1px solid var(--dashboard-border-soft)",
+            boxShadow: "0 1px 4px rgba(15,25,30,0.04), inset 0 1px 0 rgba(255,255,255,0.12)",
           }}
         >
           <div
@@ -238,12 +238,11 @@ function MobileDrawer({
         style={{
           transform: open ? "translateX(0)" : "translateX(-100%)",
           transition: "transform 0.26s cubic-bezier(0.32, 0, 0.15, 1)",
-          background: "oklch(0.99 0.004 96 / 0.95)",
+          background: "var(--dashboard-shell)",
           backdropFilter: "blur(28px) saturate(200%)",
           WebkitBackdropFilter: "blur(28px) saturate(200%)",
-          borderRight: "1px solid oklch(0.88 0.016 96 / 0.65)",
-          boxShadow:
-            "8px 0 40px -8px rgba(8,16,12,0.18), 1px 0 0 0 oklch(0.92 0.01 96 / 0.6)",
+          borderRight: "1px solid var(--dashboard-border-soft)",
+          boxShadow: "var(--dashboard-shadow)",
         }}
       >
         <SidebarContent onNavClick={() => onClose()} />
@@ -285,7 +284,7 @@ export default function DashboardLayout({
   return (
     <div
       className="min-h-screen flex overflow-x-hidden"
-      style={{ background: "oklch(0.975 0.007 96)" }}
+      style={{ background: "var(--dashboard-bg)" }}
     >
       {/* Progress bar */}
       <div
@@ -313,12 +312,11 @@ export default function DashboardLayout({
       <aside
         className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 w-52"
         style={{
-          background: "oklch(0.99 0.004 96 / 0.85)",
+          background: "var(--dashboard-shell)",
           backdropFilter: "blur(28px) saturate(180%)",
           WebkitBackdropFilter: "blur(28px) saturate(180%)",
-          borderRight: "1px solid oklch(0.88 0.016 96 / 0.75)",
-          boxShadow:
-            "4px 0 28px -8px rgba(8,16,12,0.08), 1px 0 0 0 oklch(0.92 0.01 96 / 0.5)",
+          borderRight: "1px solid var(--dashboard-border-soft)",
+          boxShadow: "var(--dashboard-shadow)",
         }}
       >
         <SidebarContent
@@ -331,11 +329,11 @@ export default function DashboardLayout({
       <header
         className="lg:hidden fixed top-0 left-0 right-0 z-40 h-[54px] flex items-center justify-between px-4"
         style={{
-          background: "oklch(0.99 0.004 96 / 0.92)",
+          background: "var(--dashboard-shell)",
           backdropFilter: "blur(24px) saturate(180%)",
           WebkitBackdropFilter: "blur(24px) saturate(180%)",
-          borderBottom: "1px solid oklch(0.88 0.016 96 / 0.65)",
-          boxShadow: "0 1px 16px -4px rgba(8,16,12,0.07)",
+          borderBottom: "1px solid var(--dashboard-border-soft)",
+          boxShadow: "var(--dashboard-topbar-shadow)",
         }}
       >
         <Link href="/" className="flex items-center gap-2.5 group">
@@ -355,7 +353,7 @@ export default function DashboardLayout({
             aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
             onClick={() => setIsSidebarOpen((v) => !v)}
             className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] active:scale-90 transition-all duration-150"
-            style={{ border: "1px solid oklch(0.88 0.016 96 / 0.5)" }}
+            style={{ border: "1px solid var(--dashboard-border-soft)" }}
           >
             <span
               className="transition-all duration-200"

@@ -614,7 +614,7 @@ export function CheckoutFlow() {
   return (
     <LazyMotion features={domAnimation}>
       <div
-        className={`min-h-screen bg-[#f7faf7] px-4 pt-4 sm:px-6 lg:px-8 ${
+        className={`min-h-screen bg-[var(--dashboard-bg)] px-4 pt-4 sm:px-6 lg:px-8 ${
           step === 4 ? "pb-10" : "pb-36"
         }`}
       >
@@ -1205,7 +1205,7 @@ function SuccessReceipt({
             <ReceiptTile label="You receive" value={inr} highlight />
           </div>
 
-          <div className="space-y-2 rounded-2xl bg-[#f7faf7] p-4 ring-1 ring-emerald-950/8">
+          <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
             <ReceiptRow label="Network" value={chainLabel} />

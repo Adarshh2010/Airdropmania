@@ -126,7 +126,7 @@ export default function TransactionsPage() {
   });
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#f7faf7] p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="mb-6 rounded-[1.5rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl">
           <p className="mb-2 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
@@ -252,7 +252,7 @@ export default function TransactionsPage() {
                       <Detail label="Date & Time" value={txn.date} />
                     </div>
 
-                    <div className="mt-5 rounded-2xl bg-[#f7faf7] p-4 ring-1 ring-emerald-950/10">
+                    <div className="mt-5 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/10">
                       <p className="mb-4 text-sm font-semibold text-sidebar-foreground">
                         Status Timeline
                       </p>

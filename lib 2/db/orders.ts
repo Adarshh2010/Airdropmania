@@ -1,0 +1,119 @@
+import { createClient } from '@/lib/supabase/client'
+import { assertWithinDailyInrLimit } from '@/lib/db/kyc'
+import { fetchProfile } from '@/lib/db/profiles'
+import type { DashboardStats, KycStatus, OrderRow } from '@/lib/db/types'
+
+export function describeOrderSubmitError(err: unknown): string {
+  if (err instanceof Error) {
+    if (
+      err.message.includes('Supabase is not configured') ||
+      err.message.includes('NEXT_PUBLIC_SUPABASE')
+    ) {
+      return err.message
+    }
+    if (err.message.includes('JWT') || err.message.includes('session')) {
+      return 'Your session expired. Please log in again and retry.'
+    }
+    if (err.message.includes('Daily limit') || err.message.includes('KYC')) {
+      return err.message
+    }
+  }
+
+  const pg = err as { code?: string; message?: string; details?: string }
+  if (pg?.code === '23503') {
+    return 'Your profile is not set up yet. Log out, sign in again, then retry.'
+  }
+  if (pg?.code === '42501') {
+    return 'You do not have permission to create orders. Contact support.'
+  }
+  if (pg?.message) return pg.message
+
+  return 'Could not save your order. Check your connection and try again.'
+}
+
+export async function fetchUserOrders(userId: string) {
+  const supabase = createClient()
+  try {
+    await supabase.rpc('expire_stale_orders')
+  } catch {
+    // Older databases may not have the launch hardening RPC yet.
+  }
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []) as OrderRow[]
+}
+
+export async function createOrder(input: {
+  userId: string
+  usdtAmount: number
+  inrAmount: number
+  rate: number
+  paymentMode: string
+  network: string
+  transactionHash: string
+  screenshotUrl?: string
+  kycStatus?: KycStatus
+  expiresAt?: string
+}) {
+  const profile =
+    input.kycStatus !== undefined
+      ? { kyc_status: input.kycStatus }
+      : await fetchProfile(input.userId).catch(() => null)
+
+  await assertWithinDailyInrLimit(
+    input.userId,
+    input.inrAmount,
+    profile?.kyc_status ?? 'none',
+  )
+
+  const supabase = createClient()
+
+  const { data, error } = await supabase
+    .from('orders')
+    .insert({
+      user_id: input.userId,
+      usdt_amount: input.usdtAmount,
+      inr_amount: input.inrAmount,
+      rate: input.rate,
+      payment_mode: input.paymentMode,
+      network: input.network,
+      transaction_hash: input.transactionHash,
+      screenshot_url: input.screenshotUrl ?? null,
+      expires_at: input.expiresAt ?? new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      status: 'awaiting_verification',
+    })
+    .select('*')
+    .single()
+
+  if (error) throw error
+  return data as OrderRow
+}
+
+export function computeDashboardStats(
+  orders: OrderRow[],
+  currentRate: number,
+): DashboardStats {
+  const completed = orders.filter((o) => o.status === 'completed')
+  const pending = orders.filter((o) =>
+    ['awaiting_verification', 'usdt_received', 'inr_sent', 'draft'].includes(
+      o.status,
+    ),
+  )
+
+  const totalVolume = completed.reduce(
+    (sum, o) => sum + Number(o.inr_amount),
+    0,
+  )
+
+  return {
+    totalVolume,
+    pendingCount: pending.length,
+    completedCount: completed.length,
+    currentRate,
+  }
+}

@@ -1,10 +1,10 @@
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
 import { TrustTicker } from "@/components/trust-ticker";
-import { HowItWorks } from "@/components/how-it-works";
+
 import { Calculator } from "@/components/calculator";
 import { Reviews } from "@/components/reviews";
-import { PaymentMethods } from "@/components/payment-methods";
+
 import { FAQ } from "@/components/faq";
 import { Footer } from "@/components/footer";
 
@@ -14,14 +14,12 @@ export default function HomePage() {
       <Navbar />
 
       <section id="home" className="scroll-mt-24">
-        <Hero />
+        <Hero/>
       </section>
 
       <TrustTicker />
 
-      <section id="features" className="mobile-scroll-reveal scroll-mt-24">
-        <HowItWorks />
-      </section>
+
 
       <section id="sell-usdt" className="mobile-scroll-reveal scroll-mt-24">
         <Calculator />
@@ -31,7 +29,7 @@ export default function HomePage() {
         <Reviews />
       </section>
 
-      <PaymentMethods />
+      
 
       <section id="faq" className="mobile-scroll-reveal scroll-mt-24">
         <FAQ />

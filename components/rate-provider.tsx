@@ -139,10 +139,13 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    let retryId: ReturnType<typeof setTimeout> | null = null;
 
     async function bootstrapRate() {
       try {
-        const savedSettings = await fetchExchangeRateSettings();
+        const savedSettings = hasSupabasePublicEnv()
+          ? await fetchExchangeRateSettings()
+          : DEFAULT_RATE_SETTINGS;
         if (savedSettings.mode === "default") {
           const liveUsdInr = await fetchLiveUsdInr(new AbortController().signal);
           if (!cancelled) {
@@ -151,12 +154,13 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
         } else if (!cancelled) {
           applySettings(savedSettings);
         }
-      } catch {
-        if (!cancelled) applySettings(DEFAULT_RATE_SETTINGS);
-      } finally {
         if (!cancelled) {
           bootstrappedRef.current = true;
           setLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          retryId = setTimeout(bootstrapRate, 5000);
         }
       }
     }
@@ -164,6 +168,7 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
     bootstrapRate();
     return () => {
       cancelled = true;
+      if (retryId) clearTimeout(retryId);
     };
   }, [applySettings]);
 

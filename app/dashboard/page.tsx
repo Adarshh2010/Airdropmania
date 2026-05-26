@@ -92,6 +92,7 @@ export default function DashboardPage() {
   const [loading, setLoading]   = useState(true);
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
   const [rewardsOpen, setRewardsOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
 
   useEffect(() => {
     if (!user.id) return;
@@ -127,7 +128,7 @@ export default function DashboardPage() {
       .filter((order) => order.status === "completed")
       .reduce((sum, order) => sum + Math.floor(Number(order.usdt_amount)), 0);
     const walletBalance = orders
-      .filter((order) => order.status === "usdt_received" || order.status === "inr_sent")
+      .filter((order) => order.status === "usdt_received")
       .reduce((sum, order) => sum + Number(order.usdt_amount), 0);
     const tierSize = 5000;
     const tierProgress = totalPoints % tierSize;
@@ -180,7 +181,10 @@ export default function DashboardPage() {
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-[430px]:justify-start">
             <button
               type="button"
-              onClick={() => setRewardsOpen((open) => !open)}
+              onClick={() => {
+                setWalletOpen(false);
+                setRewardsOpen((open) => !open);
+              }}
               className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
             >
               <Gift className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -188,13 +192,46 @@ export default function DashboardPage() {
                 {loading ? "..." : <AnimatedNumber value={rewards.totalPoints} />}
               </span>
             </button>
-            <div className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setRewardsOpen(false);
+                setWalletOpen((open) => !open);
+              }}
+              className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
+            >
               <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span className="min-w-0 truncate">
                 ${loading ? "..." : <AnimatedNumber value={rewards.walletBalance} decimals={2} />}
               </span>
-            </div>
+            </button>
           </div>
+          {walletOpen && (
+            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
+                USDT Wallet
+              </p>
+              <div className="mt-3 rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-emerald-950/8">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+                  Deposited USDT
+                </p>
+                <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-sidebar-foreground">
+                  ${loading ? "..." : <AnimatedNumber value={rewards.walletBalance} decimals={2} />}
+                </p>
+                <p className="mt-1.5 text-xs leading-5 text-sidebar-foreground/60">
+                  USDT received and awaiting INR settlement.
+                </p>
+              </div>
+              <Link
+                href="/dashboard/create-order"
+                onClick={() => setWalletOpen(false)}
+                className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985]"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Deposit USDT
+              </Link>
+            </div>
+          )}
           {rewardsOpen && (
             <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">

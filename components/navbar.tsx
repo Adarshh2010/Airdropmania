@@ -133,31 +133,31 @@ export function Navbar() {
             type="button"
             aria-label="Close menu backdrop"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="mobile-menu-backdrop fixed inset-0 z-[9998] bg-[#f8f6ff]/96 backdrop-blur-xl lg:hidden"
+            className="mobile-menu-backdrop fixed inset-0 z-[9998] bg-[#f8f6ff]/96 backdrop-blur-xl dark:bg-[#020806]/94 lg:hidden"
           />
-          <div className="mobile-menu-panel fixed inset-x-0 top-0 z-[10000] min-h-[100svh] overflow-y-auto bg-[linear-gradient(180deg,#fbfbff_0%,#f4f2ff_100%)] px-8 py-10 text-[#111814] shadow-[0_28px_90px_-42px_rgba(20,35,45,0.65)] lg:hidden">
+          <div className="mobile-menu-panel fixed inset-x-0 top-0 z-[10000] min-h-[100svh] overflow-y-auto bg-[linear-gradient(180deg,#fbfbff_0%,#f4f2ff_100%)] px-8 py-10 text-[#111814] shadow-[0_28px_90px_-42px_rgba(20,35,45,0.65)] dark:bg-[linear-gradient(180deg,#06110d_0%,#020806_100%)] dark:text-emerald-50 dark:shadow-[0_28px_90px_-42px_rgba(0,0,0,0.9)] lg:hidden">
             <div className="mx-auto flex max-w-sm items-center justify-between pb-8">
               <p className="text-[1.7rem] font-extrabold tracking-[-0.04em] text-[#5142f4]">Menu</p>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="rounded-full bg-[#ffffff] p-2.5 text-[#111814] shadow-sm ring-1 ring-[#111814]/10 transition-colors hover:bg-[#f1f0ff]"
+                className="rounded-full bg-[#ffffff] p-2.5 text-[#111814] shadow-sm ring-1 ring-[#111814]/10 transition-colors hover:bg-[#f1f0ff] dark:bg-emerald-950/70 dark:text-emerald-50 dark:ring-emerald-200/15 dark:hover:bg-emerald-900/70"
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
 
-            <div className="mx-auto max-w-sm divide-y divide-[#111814]/18 border-y border-[#111814]/18">
+            <div className="mx-auto max-w-sm divide-y divide-[#111814]/18 border-y border-[#111814]/18 dark:divide-emerald-100/16 dark:border-emerald-100/16">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="mobile-menu-item flex items-center justify-between py-5 text-[1.35rem] font-extrabold tracking-[-0.035em] text-[#111814] transition-colors hover:text-[#5142f4]"
+                  className="mobile-menu-item flex items-center justify-between py-5 text-[1.35rem] font-extrabold tracking-[-0.035em] text-[#111814] transition-colors hover:text-[#5142f4] dark:text-emerald-50 dark:hover:text-emerald-200"
                 >
                   {item.label}
-                  <ArrowRight className="h-5 w-5 text-[#111814]/35" />
+                  <ArrowRight className="h-5 w-5 text-[#111814]/35 dark:text-emerald-100/40" />
                 </Link>
               ))}
             </div>

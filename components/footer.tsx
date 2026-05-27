@@ -51,7 +51,7 @@ export function Footer() {
                 <Phone className="w-5 h-5 text-foreground" />
               </Link>
               <Link
-                href="https://x.com/AirdropmaniaOTC"
+                href="https://x.com/amotcx"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"

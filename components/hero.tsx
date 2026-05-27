@@ -589,7 +589,7 @@ const metrics = [
   { value: "800", suffix: "+", label: "Clients served", icon: Users },
   { value: "0", suffix: " fee", label: "Platform charge", icon: Zap },
   { value: "100", suffix: "%", label: "Safety guarantee", icon: Shield },
-  { value: "<60", suffix: "s", label: "Avg settlement", icon: Zap },
+  { value: "<15", suffix: "mc", label: "Avg settlement", icon: Zap },
 ];
 
 function TrustStats() {

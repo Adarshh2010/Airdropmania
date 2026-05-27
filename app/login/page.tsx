@@ -232,7 +232,7 @@ export default function LoginPage() {
               <div className="text-sm text-white/60">Happy Clients</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">{"\u20B9"}70L+</div>
+              <div className="text-3xl font-bold text-white">{"\u20B9"}4cr+</div>
               <div className="text-sm text-white/60">Volume Traded</div>
             </div>
             <div className="text-center">

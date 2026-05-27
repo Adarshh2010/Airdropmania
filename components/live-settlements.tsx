@@ -21,12 +21,12 @@ const INITIAL_SETTLEMENTS: Settlement[] = [
     usdt: 511.63,
     time: "just now",
     chain: "TRC20",
-    avatar: "M",
+    avatar: "S",
   },
   {
     amount: 82500,
     usdt: 959.58,
-    time: "20 sec ago",
+    time: "5 min ago",
     chain: "BEP20",
     avatar: "R",
   },
@@ -95,13 +95,13 @@ export function LiveSettlements() {
     let timeoutId: ReturnType<typeof setTimeout>;
 
     const scheduleNext = () => {
-      const delay = 20000 + Math.random() * 20000;
+      const delay = 20000 + Math.random() * 10000;
       timeoutId = setTimeout(() => {
         setSettlements((current) => [
           makeSettlement(rateRef.current),
           ...current.slice(0, 1).map((settlement) => ({
             ...settlement,
-            time: "20 sec ago",
+            time: "7 min ago",
           })),
         ]);
         scheduleNext();

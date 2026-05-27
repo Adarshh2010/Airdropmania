@@ -612,10 +612,7 @@ export default function SignupPage() {
                       <span className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]">
                         Airdrop Mania
                       </span>
-                      <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-[#5142f4] dark:text-[#8b7ff8] bg-[#5142f4]/10 dark:bg-[#5142f4]/20 px-2.5 py-1 rounded-full">
-                        <Sparkles className="w-3 h-3" />
-                        Signup
-                      </span>
+                      
                     </motion.div>
 
                     <motion.div variants={itemUp} className="flex items-start justify-between mb-6">

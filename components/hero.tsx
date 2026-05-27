@@ -361,11 +361,12 @@ function HeroSection() {
               {[
                 "100% safe payment process",
                 "No bank-freeze worries",
-                "Highest rates always",
+                "Start with just 30$",
                 "Gas fee covered by us",
               ].map((item) => (
                 <span
                   key={item}
+
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm"
                 >
                   <CheckCircle className="w-3.5 h-3.5 text-accent" />
@@ -775,14 +776,14 @@ const pillars = [
   },
   {
     icon: Lock,
-    title: "No bank-freeze risk",
+    title: "Protected payouts",
     desc: "All payouts route through accounts built specifically for OTC settlement.",
     accent: "text-emerald-600 bg-emerald-50",
   },
   {
     icon: TrendingUp,
-    title: "Highest rates always",
-    desc: "Best live INR rates. Benchmarked in real time.",
+    title: "Best rates always",
+    desc: "Real time live INR rates. Benchmarked through our servers.",
     accent: "text-blue-600 bg-blue-50",
   },
   

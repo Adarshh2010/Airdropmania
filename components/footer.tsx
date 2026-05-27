@@ -134,15 +134,9 @@ export function Footer() {
                   Support
                 </Link>
               </li>
-              <li>
-                <span className="inline-flex rounded-full border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
-                  Made in Gurugram, with love ❤️
-                </span>
-              </li>
             </ul>
           </div>
         </div>
-
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
             {"\u00A9"} {new Date().getFullYear()} Airdrop Mania. All rights reserved.

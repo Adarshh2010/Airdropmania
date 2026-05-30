@@ -9,6 +9,8 @@ import type {
 } from '@/lib/db/types'
 
 const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/
+const UPI_MIN_INR = 3000
+const STANDARD_PAYOUT_MIN_INR = 10000
 
 function normalizeTransactionHash(value: string) {
   const trimmed = value.trim()
@@ -86,6 +88,16 @@ export async function createOrder(input: {
   paymentSnapshot?: PaymentSnapshot
 }) {
   const transactionHash = normalizeTransactionHash(input.transactionHash)
+  if (input.paymentMode === 'upi' && input.inrAmount < UPI_MIN_INR) {
+    throw new Error('Minimum UPI order is ₹3,000.')
+  }
+  if (
+    (input.paymentMode === 'cdm' || input.paymentMode === 'bank') &&
+    input.inrAmount < STANDARD_PAYOUT_MIN_INR
+  ) {
+    throw new Error('Minimum ₹10,000 required.')
+  }
+
   const profile =
     input.kycStatus !== undefined
       ? { kyc_status: input.kycStatus }

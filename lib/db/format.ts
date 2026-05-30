@@ -37,6 +37,23 @@ export function formatUsdt(amount: number) {
   return `${formatted} USDT`
 }
 
+export function formatUsd(amount: number) {
+  return `$${amount.toLocaleString('en-US', {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  })}`
+}
+
+export function formatUsdCompact(amount: number) {
+  if (amount >= 1000000) {
+    return `$${(amount / 1000000).toFixed(2)}M`
+  }
+  if (amount >= 1000) {
+    return `$${(amount / 1000).toFixed(1)}K`
+  }
+  return formatUsd(amount)
+}
+
 export function formatOrderId(id: string, createdAt: string) {
   const year = new Date(createdAt).getFullYear()
   const short = id.replace(/-/g, '').slice(0, 6).toUpperCase()

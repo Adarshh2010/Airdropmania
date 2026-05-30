@@ -26,7 +26,7 @@ import {
   requestReferralPayout,
   type ReferralDashboardData,
 } from "@/lib/db/referrals";
-import { formatInr } from "@/lib/db/format";
+import { formatUsd } from "@/lib/db/format";
 import { TELEGRAM_SUPPORT_URL } from "@/lib/support-links";
 
 const MAX_REWARD_SLOTS = 10;
@@ -107,12 +107,12 @@ export function ReferralModule() {
   const claimProgress = data
     ? Math.min(
         100,
-        (data.availableBalance / referralConfig.REFERRAL_MINIMUM_CLAIM_INR) * 100,
+        (data.availableBalance / referralConfig.REFERRAL_MINIMUM_CLAIM_USD) * 100,
       )
     : 0;
   const canClaim =
     !!data &&
-    data.availableBalance >= referralConfig.REFERRAL_MINIMUM_CLAIM_INR &&
+    data.availableBalance >= referralConfig.REFERRAL_MINIMUM_CLAIM_USD &&
     !claiming;
 
   const overview = [
@@ -123,12 +123,12 @@ export function ReferralModule() {
     },
     {
       label: "Available Balance",
-      value: loading ? "…" : formatInr(data?.availableBalance ?? 0),
+      value: loading ? "…" : formatUsd(data?.availableBalance ?? 0),
       icon: Gift,
     },
     {
       label: "Claimed Balance",
-      value: loading ? "…" : formatInr(data?.claimedBalance ?? 0),
+      value: loading ? "…" : formatUsd(data?.claimedBalance ?? 0),
       icon: CircleDollarSign,
     },
     {
@@ -186,7 +186,7 @@ export function ReferralModule() {
         <div className="border-b border-sidebar-border/70 px-4 py-4 lg:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+              <p className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
                 Network Benefits
               </p>
               <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.02em] text-sidebar-foreground lg:text-xl">
@@ -200,7 +200,7 @@ export function ReferralModule() {
               type="button"
               disabled={!canClaim}
               onClick={() => setClaimOpen((open) => !open)}
-              className="h-10 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold hover:bg-sidebar-primary/90 disabled:bg-white/70 disabled:text-sidebar-foreground/40"
+              className="h-10 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold hover:bg-sidebar-primary/90 disabled:bg-white/70 disabled:text-sidebar-foreground/40 dark:disabled:bg-white/10 dark:disabled:text-sidebar-foreground/35"
             >
               {claimStatus === "sent" ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -223,7 +223,7 @@ export function ReferralModule() {
         )}
 
         <div className="grid gap-4 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:p-6">
-          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
                 <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
@@ -262,7 +262,7 @@ export function ReferralModule() {
                 <p className="text-sm font-semibold text-sidebar-foreground">
                   Referral link
                 </p>
-                <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl bg-white/70 p-2 ring-1 ring-emerald-950/8">
+                <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl bg-white/70 p-2 ring-1 ring-emerald-950/8 dark:bg-black/25 dark:ring-emerald-400/15">
                   {loading ? (
                     <Skeleton className="h-8 flex-1 rounded-lg" />
                   ) : (
@@ -274,7 +274,7 @@ export function ReferralModule() {
                     type="button"
                     onClick={copyReferralLink}
                     disabled={!referralLink}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-sidebar-primary px-3 text-xs font-semibold text-white transition-all active:scale-[0.985] disabled:opacity-50"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-sidebar-primary px-3 text-xs font-semibold text-white transition-all active:scale-[0.985] disabled:opacity-50 dark:text-[#06120c]"
                   >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Clipboard className="h-3.5 w-3.5" />}
                     {copied ? "Copied" : "Copy"}
@@ -291,7 +291,7 @@ export function ReferralModule() {
             {overview.map((item) => (
               <div
                 key={item.label}
-                className="min-w-0 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8"
+                className="min-w-0 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15"
               >
                 <item.icon className="mb-3 h-4 w-4 text-emerald-600" />
                 <p className="truncate text-lg font-bold tracking-[-0.02em] text-sidebar-foreground">
@@ -306,21 +306,21 @@ export function ReferralModule() {
         </div>
 
         <div className="border-t border-sidebar-border/60 p-4 lg:p-6">
-          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-sidebar-foreground">
                   Claim Progress
                 </p>
                 <p className="mt-1 text-xs text-sidebar-foreground/55">
-                  {formatInr(data?.availableBalance ?? 0)} available · minimum {referralConfig.REFERRAL_MINIMUM_CLAIM_USD_LABEL} equivalent
+                  {formatUsd(data?.availableBalance ?? 0)} available · minimum {referralConfig.REFERRAL_MINIMUM_CLAIM_USD_LABEL} equivalent
                 </p>
               </div>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
                 Minimum {referralConfig.REFERRAL_MINIMUM_CLAIM_USD_LABEL}
               </span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-950/8">
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-950/8 dark:bg-black/35 dark:ring-emerald-400/15">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-500"
                 style={{ width: `${claimProgress}%` }}
@@ -332,13 +332,13 @@ export function ReferralModule() {
                   value={upiId}
                   onChange={(event) => setUpiId(event.target.value)}
                   placeholder="UPI ID"
-                  className="h-10 rounded-xl border-sidebar-border bg-white"
+                  className="h-10 rounded-xl border-sidebar-border bg-white dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50 dark:placeholder:text-emerald-50/35"
                 />
                 <Input
                   value={accountHolderName}
                   onChange={(event) => setAccountHolderName(event.target.value)}
                   placeholder="Account holder name"
-                  className="h-10 rounded-xl border-sidebar-border bg-white"
+                  className="h-10 rounded-xl border-sidebar-border bg-white dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50 dark:placeholder:text-emerald-50/35"
                 />
                 <Button
                   type="button"
@@ -354,7 +354,7 @@ export function ReferralModule() {
         </div>
 
         <div className="grid gap-4 border-t border-sidebar-border/60 p-4 lg:grid-cols-2 lg:p-6">
-          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15">
             <div className="mb-4 flex items-center gap-2">
               <Network className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-semibold text-sidebar-foreground">
@@ -365,7 +365,7 @@ export function ReferralModule() {
               {tiers.map((tier) => (
                 <div
                   key={tier.label}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8 dark:bg-white/5 dark:ring-emerald-400/15"
                 >
                   <div>
                     <p className="text-sm font-semibold text-sidebar-foreground">
@@ -373,7 +373,7 @@ export function ReferralModule() {
                     </p>
                     <p className="text-xs text-sidebar-foreground/55">{tier.range}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
                     {tier.reward}
                   </span>
                 </div>
@@ -381,7 +381,7 @@ export function ReferralModule() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15">
             <div className="mb-4 flex items-center gap-2">
               <History className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-semibold text-sidebar-foreground">
@@ -398,7 +398,7 @@ export function ReferralModule() {
                 {data.referredUsers.map((referral) => (
                   <div
                     key={referral.id}
-                    className="rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8"
+                    className="rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8 dark:bg-white/5 dark:ring-emerald-400/15"
                   >
                     <div className="flex min-w-0 items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -411,10 +411,10 @@ export function ReferralModule() {
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-semibold text-sidebar-primary">
-                          {formatInr(referral.generatedRewards)}
+                          {formatUsd(referral.generatedRewards)}
                         </p>
                         <p className="text-xs text-sidebar-foreground/45">
-                          {formatInr(referral.referredVolume)}
+                          {formatUsd(referral.referredVolume)}
                         </p>
                       </div>
                     </div>
@@ -422,7 +422,7 @@ export function ReferralModule() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center">
+              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center dark:border-emerald-400/15 dark:bg-black/15">
                 <Users className="mx-auto mb-3 h-8 w-8 text-sidebar-foreground/25" />
                 <p className="text-sm font-semibold text-sidebar-foreground">
                   No active referrals yet
@@ -436,7 +436,7 @@ export function ReferralModule() {
         </div>
 
         <div className="grid gap-4 border-t border-sidebar-border/60 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:p-6">
-          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15">
             <div className="mb-4 flex items-center gap-2">
               <Clock3 className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-semibold text-sidebar-foreground">
@@ -448,24 +448,24 @@ export function ReferralModule() {
                 {data.payoutRequests.slice(0, 5).map((request) => (
                   <div
                     key={request.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-emerald-950/8 dark:bg-white/5 dark:ring-emerald-400/15"
                   >
                     <div>
                       <p className="text-sm font-semibold text-sidebar-foreground">
-                        {formatInr(request.amount)}
+                        {formatUsd(request.amount)}
                       </p>
                       <p className="text-xs text-sidebar-foreground/50">
                         {safeDate(request.created_at)}
                       </p>
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold capitalize text-emerald-700 ring-1 ring-emerald-100">
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold capitalize text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
                       {request.status}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center">
+              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center dark:border-emerald-400/15 dark:bg-black/15">
                 <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-sidebar-foreground/25" />
                 <p className="text-sm font-semibold text-sidebar-foreground">
                   No reward claims yet
@@ -477,7 +477,7 @@ export function ReferralModule() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4">
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-400/20 dark:bg-[linear-gradient(135deg,rgba(18,51,38,0.76),rgba(9,18,14,0.94))] dark:shadow-[0_18px_54px_-34px_rgba(0,0,0,0.9)]">
             <p className="text-sm font-semibold text-sidebar-foreground">
               Have a trading community?
             </p>
@@ -489,7 +489,7 @@ export function ReferralModule() {
                 href={TELEGRAM_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985]"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985] dark:bg-emerald-500/90 dark:text-[#06120c] dark:hover:bg-emerald-400"
               >
                 Contact on Telegram
               </Link>
@@ -497,7 +497,7 @@ export function ReferralModule() {
                 href={TELEGRAM_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sidebar-border bg-white/70 px-4 text-sm font-semibold text-sidebar-foreground transition-all active:scale-[0.985]"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sidebar-border bg-white/70 px-4 text-sm font-semibold text-sidebar-foreground transition-all active:scale-[0.985] dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50 dark:hover:bg-emerald-400/10"
               >
                 Join Community
                 <ArrowRight className="h-4 w-4" />
@@ -514,7 +514,7 @@ export function ReferralModule() {
             {faqs.map((faq) => (
               <div
                 key={faq.question}
-                className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8"
+                className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8 dark:bg-black/20 dark:ring-emerald-400/15"
               >
                 <p className="text-sm font-semibold text-sidebar-foreground">
                   {faq.question}

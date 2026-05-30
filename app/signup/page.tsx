@@ -170,12 +170,12 @@ function FloatingInput({
   const [focused, setFocused] = useState(false);
   const active = focused || value.length > 0;
   return (
-    <motion.div variants={itemUp} className="relative">
+    <motion.div variants={itemUp} className="relative py-[3px]">
       <div
         className={`relative rounded-2xl transition-all duration-200 ${
           focused
-            ? "shadow-[0_0_0_2px_rgba(81,66,244,0.5)] dark:shadow-[0_0_0_2px_rgba(81,66,244,0.7)]"
-            : "shadow-[0_0_0_1px_rgba(0,0,0,0.08)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1)]"
+            ? "shadow-[0_0_0_2px_rgba(143,131,255,0.85),0_12px_28px_-20px_rgba(81,66,244,0.55)] dark:shadow-[0_0_0_2px_rgba(139,127,248,0.78),0_12px_30px_-20px_rgba(139,127,248,0.65)]"
+            : "shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_12px_26px_-22px_rgba(0,0,0,0.35)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.10),0_12px_28px_-22px_rgba(0,0,0,0.75)]"
         }`}
       >
         <motion.label
@@ -460,6 +460,29 @@ function SuccessScreen({ nextPath }: { nextPath: string }) {
   );
 }
 
+function RegisterInlineLoading() {
+  return (
+    <motion.div
+      key="register-loading"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.24, ease }}
+      className="rounded-2xl border border-[#5142f4]/20 bg-white/70 p-5 text-center shadow-[0_16px_45px_-28px_rgba(81,66,244,0.55)] dark:border-[#8b7ff8]/20 dark:bg-white/[0.06]"
+    >
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5142f4]/10 text-[#5142f4] dark:bg-[#8b7ff8]/12 dark:text-[#8b7ff8]">
+        <span className="h-6 w-6 rounded-full border-2 border-current/20 border-t-current animate-spin" />
+      </div>
+      <p className="text-sm font-semibold text-foreground">
+        Creating your account
+      </p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        Securing your session and preparing your dashboard.
+      </p>
+    </motion.div>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────
    PAGE
 ───────────────────────────────────────────────────────────── */
@@ -677,7 +700,9 @@ export default function SignupPage() {
                   {/* Step content — slides horizontally */}
                   <div className="overflow-hidden">
                     <AnimatePresence mode="wait" custom={step === 1 ? -1 : 1}>
-                      {step === 1 ? (
+                      {isLoading ? (
+                        <RegisterInlineLoading />
+                      ) : step === 1 ? (
                         <motion.form
                           key="step1"
                           custom={-1}
@@ -729,25 +754,6 @@ export default function SignupPage() {
                             onPhoneChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                           />
 
-                          <div>
-                            <FloatingInput
-                              id="referral"
-                              label="Referral code"
-                              type="text"
-                              placeholder="AMX05EC"
-                              value={referralCode}
-                              disabled={isLoading}
-                              readOnly={referralLocked}
-                              onChange={(e) => setReferralCode(formatReferralInput(e.target.value))}
-                              prefix={<Gift className="w-4 h-4" />}
-                            />
-                            <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
-                              {referralLocked
-                                ? "Referral code applied from your invite link."
-                                : "Optional. Add a code only if someone invited you."}
-                            </p>
-                          </div>
-
                           <FloatingInput
                             id="password" label="Password" type={showPassword ? "text" : "password"}
                             placeholder="Min 8 characters"
@@ -778,6 +784,25 @@ export default function SignupPage() {
                               </motion.button>
                             }
                           />
+
+                          <div>
+                            <FloatingInput
+                              id="referral"
+                              label="Referral code"
+                              type="text"
+                              placeholder="AMX05EC"
+                              value={referralCode}
+                              disabled={isLoading}
+                              readOnly={referralLocked}
+                              onChange={(e) => setReferralCode(formatReferralInput(e.target.value))}
+                              prefix={<Gift className="w-4 h-4" />}
+                            />
+                            <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
+                              {referralLocked
+                                ? "Referral code applied from your invite link."
+                                : "Optional. Add a code only if someone invited you."}
+                            </p>
+                          </div>
 
                           {/* Error */}
                           <AnimatePresence>

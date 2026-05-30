@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Clock, Gift, IndianRupee, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Clock, DollarSign, Gift, Loader2, RefreshCw, X } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import {
   type AdminReferralPayout,
   type AdminReferralStats,
 } from "@/lib/db/referrals";
-import { formatInr, formatInrCompact } from "@/lib/db/format";
+import { formatUsd, formatUsdCompact } from "@/lib/db/format";
 import { cn } from "@/lib/utils";
 
 const actionStyles = {
@@ -103,19 +103,19 @@ export default function AdminReferralsPage() {
         />
         <StatCard
           label="Total rewards"
-          value={loading ? "…" : formatInrCompact(stats?.totalRewards ?? 0)}
-          icon={IndianRupee}
+          value={loading ? "…" : formatUsdCompact(stats?.totalRewards ?? 0)}
+          icon={DollarSign}
           accent="emerald"
         />
         <StatCard
           label="Pending payouts"
-          value={loading ? "…" : formatInrCompact(stats?.pendingPayouts ?? 0)}
+          value={loading ? "…" : formatUsdCompact(stats?.pendingPayouts ?? 0)}
           icon={Clock}
           accent="amber"
         />
         <StatCard
           label="Paid payouts"
-          value={loading ? "…" : formatInrCompact(stats?.paidPayouts ?? 0)}
+          value={loading ? "…" : formatUsdCompact(stats?.paidPayouts ?? 0)}
           icon={Check}
           accent="emerald"
         />
@@ -173,7 +173,7 @@ export default function AdminReferralsPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3 font-semibold text-sidebar-primary">
-                      {formatInr(Number(request.amount))}
+                      {formatUsd(Number(request.amount))}
                     </td>
                     <td className="px-4 py-3">{request.upi_id}</td>
                     <td className="px-4 py-3">{request.account_holder_name}</td>
@@ -256,7 +256,7 @@ export default function AdminReferralsPage() {
                 </div>
                 <div className="mt-3 grid gap-2 text-sm">
                   <p className="font-semibold text-sidebar-primary">
-                    {formatInr(Number(request.amount))}
+                    {formatUsd(Number(request.amount))}
                   </p>
                   <p className="text-sidebar-foreground/65">UPI: {request.upi_id}</p>
                   <p className="text-sidebar-foreground/65">

@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import {
   REFERRAL_BASE_URL,
-  REFERRAL_MINIMUM_CLAIM_INR,
+  REFERRAL_MINIMUM_CLAIM_USD,
   REFERRAL_MINIMUM_CLAIM_USD_LABEL,
   REFERRAL_RATE_PER_TRANSACTION,
 } from '@/lib/referrals/config'
@@ -57,7 +57,7 @@ export type AdminReferralPayout = ReferralPayoutRequestRow & {
 export const referralConfig = {
   REFERRAL_BASE_URL,
   REFERRAL_RATE_PER_TRANSACTION,
-  REFERRAL_MINIMUM_CLAIM_INR,
+  REFERRAL_MINIMUM_CLAIM_USD,
   REFERRAL_MINIMUM_CLAIM_USD_LABEL,
 }
 
@@ -76,6 +76,14 @@ function displayName(profile: Pick<Profile, 'email' | 'full_name'>) {
 export async function fetchReferralDashboard(
   userId: string,
 ): Promise<ReferralDashboardData> {
+  const response = await fetch('/api/referrals/dashboard', {
+    cache: 'no-store',
+  }).catch(() => null)
+
+  if (response?.ok) {
+    return (await response.json()) as ReferralDashboardData
+  }
+
   const supabase = createClient()
   const [profileRes, rewardsRes, payoutsRes, referralsRes] = await Promise.all([
     supabase
@@ -112,7 +120,7 @@ export async function fetchReferralDashboard(
 
   let orderRows: Array<{
     user_id: string
-    inr_amount: number | string
+    usdt_amount: number | string
     created_at: string
     status: string
   }> = []
@@ -120,9 +128,9 @@ export async function fetchReferralDashboard(
   if (referredIds.length) {
     const ordersRes = await supabase
       .from('orders')
-      .select('user_id, inr_amount, created_at, status')
+      .select('user_id, usdt_amount, created_at, status')
       .in('user_id', referredIds)
-      .eq('status', 'completed')
+      .in('status', ['inr_sent', 'completed'])
 
     if (ordersRes.error) throw ordersRes.error
     orderRows = ordersRes.data ?? []
@@ -140,7 +148,7 @@ export async function fetchReferralDashboard(
   const referredUsers = referrals.map((referral) => {
     const completed = orderRows.filter((order) => order.user_id === referral.id)
     const referredVolume = completed.reduce(
-      (sum, order) => sum + Number(order.inr_amount),
+      (sum, order) => sum + Number(order.usdt_amount),
       0,
     )
     const lastActivity = completed

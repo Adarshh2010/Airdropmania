@@ -76,6 +76,13 @@ function displayName(profile: Pick<Profile, 'email' | 'full_name'>) {
 export async function fetchReferralDashboard(
   userId: string,
 ): Promise<ReferralDashboardData> {
+  const supabase = createClient()
+
+  const rpcRes = await supabase.rpc('get_referral_dashboard').catch(() => null)
+  if (rpcRes?.data && !rpcRes.error) {
+    return rpcRes.data as ReferralDashboardData
+  }
+
   const response = await fetch('/api/referrals/dashboard', {
     cache: 'no-store',
   }).catch(() => null)
@@ -84,7 +91,6 @@ export async function fetchReferralDashboard(
     return (await response.json()) as ReferralDashboardData
   }
 
-  const supabase = createClient()
   const [profileRes, rewardsRes, payoutsRes, referralsRes] = await Promise.all([
     supabase
       .from('profiles')

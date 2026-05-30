@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
+import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
 import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referrals/config";
@@ -521,13 +522,18 @@ export default function SignupPage() {
     setAuthError(null);
 
     try {
+      const normalizedReferral = normalizeReferralCode(referralCode);
+      if (normalizedReferral) {
+        window.localStorage.setItem(REFERRAL_STORAGE_KEY, normalizedReferral);
+      }
+
       const { data, error } = await signUpWithEmail(
         formData.email,
         formData.password,
         {
           full_name: formData.name,
           phone: `${formData.countryCode} ${formData.phone.replace(/\D/g, "")}`,
-          referral_code: normalizeReferralCode(referralCode) || undefined,
+          referral_code: normalizedReferral || undefined,
         },
       );
 
@@ -540,6 +546,10 @@ export default function SignupPage() {
       }
 
       if (data.session) {
+        if (normalizedReferral) {
+          await attachReferralCodeForCurrentUser(normalizedReferral).catch(() => null);
+        }
+
         const destination = await Promise.race([
           resolvePostAuthRedirectClient(nextPath),
           new Promise<string>((resolve) => {

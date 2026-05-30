@@ -167,10 +167,15 @@ export async function fetchReferralDashboard(
   const claimedBalance = Number(profileRes.data.referral_claimed ?? 0)
   const lifetimeEarnings = Number(profileRes.data.referral_earnings ?? 0)
 
+  const signupReferralCount = Math.max(
+    Number(profileRes.data.total_referrals ?? 0),
+    referrals.length,
+  )
+
   return {
     profile: profileRes.data as ReferralProfile,
-    totalReferrals: Number(profileRes.data.total_referrals ?? referrals.length),
-    activeReferrals: referredUsers.filter((user) => user.referredVolume > 0).length,
+    totalReferrals: signupReferralCount,
+    activeReferrals: signupReferralCount,
     availableBalance,
     claimedBalance,
     lifetimeEarnings,
@@ -201,7 +206,18 @@ export async function attachReferralCodeForCurrentUser(referralCode: string) {
     input_referral_code: referralCode,
   })
 
-  if (error) throw error
+  if (!error) return
+
+  const response = await fetch('/api/referrals/attach', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ referral_code: referralCode }),
+  })
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error ?? error.message ?? 'Referral could not be attached.')
+  }
 }
 
 export async function fetchAdminReferralData() {

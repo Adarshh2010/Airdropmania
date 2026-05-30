@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from "framer-motion";
+import type { Variants } from "framer-motion";
 import { Eye, EyeOff, ArrowLeft, ArrowRight, BadgeCheck, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,10 +37,10 @@ const itemUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.38, ease } },
 };
 
-const shake = {
+const shake: Variants = {
   shake: {
     x: [0, -8, 8, -6, 6, -3, 3, 0],
-    transition: { duration: 0.45, ease: "easeInOut" },
+    transition: { duration: 0.45, ease },
   },
 };
 
@@ -263,7 +264,7 @@ export default function LoginPage() {
     setAuthError(null);
 
     try {
-      const { error } = await signInWithEmail(formData.email, formData.password);
+      const { data, error } = await signInWithEmail(formData.email, formData.password);
 
       if (error) {
         submitLockedRef.current = false;
@@ -273,14 +274,36 @@ export default function LoginPage() {
         return;
       }
 
-      const destination = await resolvePostAuthRedirectClient(nextPath);
+      if (!data.session || !data.user) {
+        submitLockedRef.current = false;
+        setIsLoading(false);
+        setAuthError("Session could not be started. Please try again.");
+        setShakeKey((k) => k + 1);
+        return;
+      }
+
+      const destination = await Promise.race([
+        resolvePostAuthRedirectClient(nextPath),
+        new Promise<string>((resolve) => {
+          window.setTimeout(() => resolve(nextPath.startsWith("/") ? nextPath : "/dashboard"), 1200);
+        }),
+      ]);
+
+      if (destination === "/login" || destination.startsWith("/login?")) {
+        submitLockedRef.current = false;
+        setIsLoading(false);
+        setAuthError("Session could not be verified. Please try again.");
+        setShakeKey((k) => k + 1);
+        return;
+      }
+
       router.prefetch(destination);
       startTransition(() => {
         router.replace(destination);
         router.refresh();
       });
       window.setTimeout(() => {
-        if (window.location.pathname !== destination) window.location.assign(destination);
+        window.location.assign(destination);
       }, 900);
     } catch (err) {
       submitLockedRef.current = false;

@@ -38,11 +38,13 @@ import { uploadOrderProofSafe } from "@/lib/db/storage";
 import { formatDateTime, formatUsdt } from "@/lib/db/format";
 import {
   fetchPaymentMethodsForCheckout,
+  type BankPaymentMethod,
   type PaymentMethod,
+  type UpiPaymentMethod,
 } from "@/lib/db/payment-methods";
 import { fetchWalletAddresses } from "@/lib/db/settings";
 import { formatOrderId } from "@/lib/db/format";
-import type { OrderRow } from "@/lib/db/types";
+import type { OrderRow, PaymentSnapshot } from "@/lib/db/types";
 import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
@@ -57,6 +59,8 @@ const PAYMENT_TIMER_SEC = 15 * 60;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
+const CDM_MAX_INR = 10000;
+const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/;
 const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
 const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
 const EVM_USDT_ADDRESS = "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42";
@@ -111,6 +115,16 @@ function PaymentIcon({ type }: { type: string }) {
   if (type === "cdm") return <BadgeIndianRupee className="h-5 w-5" />;
   if (type === "upi") return <Smartphone className="h-5 w-5" />;
   return <Landmark className="h-5 w-5" />;
+}
+
+function validateTxHash(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length < 64) return "Enter correct tx. hash";
+  if (trimmed.length > 128) return "Transaction hash must be 128 characters or less.";
+  if (!TX_HASH_PATTERN.test(trimmed)) {
+    return "Transaction hash can contain letters and numbers only.";
+  }
+  return null;
 }
 
 function AnimatedInr({ value }: { value: string }) {
@@ -276,7 +290,9 @@ export function CheckoutFlow() {
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedChain, setSelectedChain] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState("cdm");
-  const [usdtAmount, setUsdtAmount] = useState("1000");
+  const [selectedBankId, setSelectedBankId] = useState("");
+  const [selectedUpiId, setSelectedUpiId] = useState("");
+  const [usdtAmount, setUsdtAmount] = useState("500");
   const [inrAmount, setInrAmount] = useState("");
   const [lastEditedAmount, setLastEditedAmount] = useState<"usdt" | "inr">("usdt");
   const [txHash, setTxHash] = useState("");
@@ -412,52 +428,128 @@ export function CheckoutFlow() {
     [wallets],
   );
 
+  const bankMethods = useMemo(
+    () =>
+      savedPaymentMethods.filter(
+        (method): method is BankPaymentMethod => method.type === "bank",
+      ),
+    [savedPaymentMethods],
+  );
+  const upiMethods = useMemo(
+    () =>
+      savedPaymentMethods.filter(
+        (method): method is UpiPaymentMethod => method.type === "upi",
+      ),
+    [savedPaymentMethods],
+  );
+
+  useEffect(() => {
+    if (!selectedBankId && bankMethods.length) {
+      setSelectedBankId(
+        bankMethods.find((method) => method.primary)?.id ?? bankMethods[0].id,
+      );
+    }
+    if (!selectedUpiId && upiMethods.length) {
+      setSelectedUpiId(
+        upiMethods.find((method) => method.primary)?.id ?? upiMethods[0].id,
+      );
+    }
+  }, [bankMethods, selectedBankId, selectedUpiId, upiMethods]);
+
+  const selectedBank =
+    bankMethods.find((method) => method.id === selectedBankId) ?? bankMethods[0];
+  const selectedUpi =
+    upiMethods.find((method) => method.id === selectedUpiId) ?? upiMethods[0];
+
+  const amountInr = useMemo(() => {
+    const directInr = Number.parseFloat(inrAmount);
+    if (Number.isFinite(directInr)) return directInr;
+    const usdt = Number.parseFloat(usdtAmount);
+    return Number.isFinite(usdt) ? usdt * effectiveRate : 0;
+  }, [effectiveRate, inrAmount, usdtAmount]);
+
   const payoutMethods = useMemo(() => {
-    const methods: Array<{
-      id: string;
-      type: string;
-      name: string;
-      details: string;
-      description: string;
-      recommended: boolean;
-      minInr: number;
-    }> = [
+    return [
       {
         id: "cdm",
         type: "cdm",
         name: "CDM Cash Deposit",
-        details: "Bank Name • Account Name • Account Number • IFSC",
-        description: "Same bank details format as bank transfer",
-        recommended: true,
+        details: selectedBank
+          ? `${selectedBank.bankName} • ${selectedBank.accountHolder || "Account holder"} • ${selectedBank.accountNumber}`
+          : "Add Payment Method",
+        description: "Cash deposit to selected bank account",
+        minInr: UPI_MIN_INR,
+        maxInr: CDM_MAX_INR,
+        disabledReason: !selectedBank
+          ? "Add Payment Method"
+          : amountInr < UPI_MIN_INR
+            ? "Minimum ₹3,000 required"
+            : amountInr > CDM_MAX_INR
+              ? "Maximum ₹10,000 allowed"
+              : null,
+        snapshot: selectedBank
+          ? ({
+              method: "cdm",
+              bank_name: selectedBank.bankName,
+              account_holder: selectedBank.accountHolder,
+              account_number: selectedBank.accountNumber,
+              ifsc: selectedBank.ifscCode,
+              upi: null,
+            } satisfies PaymentSnapshot)
+          : null,
+      },
+      {
+        id: "bank",
+        type: "bank",
+        name: "Bank Transfer",
+        details: selectedBank
+          ? `${selectedBank.bankName} • ${selectedBank.accountHolder || "Account holder"} • ${selectedBank.accountNumber} • ${selectedBank.ifscCode}`
+          : "Add Payment Method",
+        description: "Direct account payout after verification",
         minInr: STANDARD_PAYOUT_MIN_INR,
+        maxInr: null,
+        disabledReason: !selectedBank
+          ? "Add Payment Method"
+          : amountInr < STANDARD_PAYOUT_MIN_INR
+            ? "Minimum ₹10,000 required"
+            : null,
+        snapshot: selectedBank
+          ? ({
+              method: "bank",
+              bank_name: selectedBank.bankName,
+              account_holder: selectedBank.accountHolder,
+              account_number: selectedBank.accountNumber,
+              ifsc: selectedBank.ifscCode,
+              upi: null,
+            } satisfies PaymentSnapshot)
+          : null,
+      },
+      {
+        id: "upi",
+        type: "upi",
+        name: "UPI",
+        details: selectedUpi ? selectedUpi.upiId : "Add Payment Method",
+        description: selectedUpi?.accountHolder || "UPI payout for eligible orders",
+        minInr: UPI_MIN_INR,
+        maxInr: null,
+        disabledReason: !selectedUpi
+          ? "Add Payment Method"
+          : amountInr < UPI_MIN_INR
+            ? "Minimum ₹3,000 required"
+            : null,
+        snapshot: selectedUpi
+          ? ({
+              method: "upi",
+              bank_name: null,
+              account_holder: selectedUpi.accountHolder,
+              account_number: null,
+              ifsc: null,
+              upi: selectedUpi.upiId,
+            } satisfies PaymentSnapshot)
+          : null,
       },
     ];
-    for (const pm of savedPaymentMethods) {
-      if (pm.type === "bank") {
-        methods.push({
-          id: `bank-${pm.id}`,
-          type: "bank",
-          name: pm.primary ? "Bank Transfer (Primary)" : "Bank Transfer",
-          details: `${pm.bankName} • ${pm.accountNumber} • ${pm.ifscCode}`,
-          description: pm.accountHolder || "Direct account payout after verification",
-          recommended: pm.primary,
-          minInr: STANDARD_PAYOUT_MIN_INR,
-        });
-      }
-      if (pm.type === "upi") {
-        methods.push({
-          id: `upi-${pm.id}`,
-          type: "upi",
-          name: pm.primary ? "UPI (Primary)" : "UPI",
-          details: pm.upiId,
-          description: pm.accountHolder || "UPI payout for eligible transaction sizes",
-          recommended: pm.primary,
-          minInr: UPI_MIN_INR,
-        });
-      }
-    }
-    return methods;
-  }, [savedPaymentMethods]);
+  }, [amountInr, selectedBank, selectedUpi]);
 
   const chain = useMemo(
     () => chains.find((c) => c.id === selectedChain) ?? chains[0],
@@ -469,13 +561,8 @@ export function CheckoutFlow() {
     [payoutMethods, selectedPayout],
   );
 
-  const amountInr = useMemo(() => {
-    const directInr = Number.parseFloat(inrAmount);
-    if (Number.isFinite(directInr)) return directInr;
-    const usdt = Number.parseFloat(usdtAmount);
-    return Number.isFinite(usdt) ? usdt * effectiveRate : 0;
-  }, [effectiveRate, inrAmount, usdtAmount]);
-  const selectedPayoutEligible = amountInr >= payout.minInr;
+  const txHashError = txHash.trim() ? validateTxHash(txHash) : null;
+  const selectedPayoutEligible = !payout.disabledReason && Boolean(payout.snapshot);
   const validAmount = amountInr >= UPI_MIN_INR;
   const canContinueStep1 = Boolean(selectedChain);
   const orderExpired = step === 3 && timerSec <= 0;
@@ -490,18 +577,19 @@ export function CheckoutFlow() {
   const canSubmit =
     !orderExpired &&
     selectedPayoutEligible &&
-    txHash.trim().length > 7 &&
+    Boolean(txHash.trim()) &&
+    !txHashError &&
     Boolean(user.id) &&
     Boolean(selectedChain);
 
   useEffect(() => {
     const current = payoutMethods.find((method) => method.id === selectedPayout);
-    if (current && amountInr >= current.minInr) return;
-    const nextEligible = payoutMethods.find((method) => amountInr >= method.minInr);
+    if (current && !current.disabledReason) return;
+    const nextEligible = payoutMethods.find((method) => !method.disabledReason);
     if (nextEligible && nextEligible.id !== selectedPayout) {
       setSelectedPayout(nextEligible.id);
     }
-  }, [amountInr, payoutMethods, selectedPayout]);
+  }, [payoutMethods, selectedPayout]);
 
   const handleUsdtChange = (value: string) => {
     setLastEditedAmount("usdt");
@@ -549,15 +637,20 @@ export function CheckoutFlow() {
       setSubmitError("This order window has expired. Refresh the order to continue.");
       return;
     }
+    const hashError = validateTxHash(txHash);
+    if (hashError) {
+      setSubmitError(hashError);
+      return;
+    }
+    if (!payout.snapshot) {
+      setSubmitError("Select a valid payment method before submitting.");
+      return;
+    }
     if (!canSubmit || !user.id || !selectedChain || isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const payoutMode = selectedPayout.startsWith("bank-")
-      ? "bank"
-      : selectedPayout.startsWith("upi-")
-        ? "upi"
-        : selectedPayout;
+    const payoutMode = payout.id;
 
     try {
       await upsertProfileFromAuth(
@@ -582,6 +675,7 @@ export function CheckoutFlow() {
         screenshotUrl,
         kycStatus: user.profile?.kyc_status ?? "none",
         expiresAt: new Date(Date.now() + PAYMENT_TIMER_SEC * 1000).toISOString(),
+        paymentSnapshot: payout.snapshot,
       });
 
       void fetch("/api/notifications/telegram", {
@@ -837,21 +931,12 @@ export function CheckoutFlow() {
                 <div className="mt-4 space-y-3">
                   {payoutMethods.map((method) => {
                     const selected = selectedPayout === method.id;
-                    const disabled = amountInr < method.minInr;
-                    const minimumLabel =
-                      method.minInr === STANDARD_PAYOUT_MIN_INR
-                        ? "Minimum ₹10,000 required"
-                        : "Minimum ₹3,000 required";
+                    const disabled = Boolean(method.disabledReason);
                     return (
-                      <m.button
+                      <m.div
                         key={method.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => {
-                          if (!disabled) setSelectedPayout(method.id);
-                        }}
                         whileTap={disabled ? undefined : { scale: 0.99 }}
-                        className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
+                        className={`flex w-full flex-wrap items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
                           disabled
                             ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55"
                             : selected
@@ -862,17 +947,65 @@ export function CheckoutFlow() {
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100">
                           <PaymentIcon type={method.type} />
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-sidebar-foreground">{method.name}</p>
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setSelectedPayout(method.id)}
+                          className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
+                        >
+                          <p className="font-semibold text-sidebar-foreground">
+                            {method.name}
+                          </p>
                           <p className="text-sm text-sidebar-foreground/55">{method.details}</p>
                           {disabled && (
                             <p className="mt-1.5 text-xs font-semibold text-red-600">
-                              {minimumLabel}
+                              {method.disabledReason}
                             </p>
                           )}
-                        </div>
+                        </button>
+                        {method.type !== "upi" && bankMethods.length > 1 && (
+                          <select
+                            value={selectedBank?.id ?? ""}
+                            onChange={(event) => {
+                              setSelectedBankId(event.target.value);
+                              setSelectedPayout(method.id);
+                            }}
+                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary"
+                          >
+                            {bankMethods.map((bank) => (
+                              <option key={bank.id} value={bank.id}>
+                                {bank.bankName || "Bank"} · {bank.accountNumber.slice(-4)}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {method.type === "upi" && upiMethods.length > 1 && (
+                          <select
+                            value={selectedUpi?.id ?? ""}
+                            onChange={(event) => {
+                              setSelectedUpiId(event.target.value);
+                              setSelectedPayout(method.id);
+                            }}
+                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary"
+                          >
+                            {upiMethods.map((upi) => (
+                              <option key={upi.id} value={upi.id}>
+                                {upi.upiId}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {method.disabledReason === "Add Payment Method" && (
+                          <button
+                            type="button"
+                            onClick={() => router.push("/dashboard/payment-methods")}
+                            className="shrink-0 rounded-xl border border-sidebar-border bg-white px-3 py-2 text-xs font-semibold text-sidebar-primary transition hover:bg-emerald-50"
+                          >
+                            Add
+                          </button>
+                        )}
                         {selected && !disabled && <Check className="h-5 w-5 text-sidebar-primary" />}
-                      </m.button>
+                      </m.div>
                     );
                   })}
                 </div>
@@ -1016,9 +1149,15 @@ export function CheckoutFlow() {
                       <Input
                         value={txHash}
                         onChange={(e) => setTxHash(e.target.value)}
+                        onBlur={() => setTxHash((value) => value.trim())}
                         placeholder="Paste blockchain transaction hash"
                         className="mt-2 h-12 rounded-2xl"
                       />
+                      {txHash.trim() && txHashError && (
+                        <p className="mt-2 text-xs font-semibold text-rose-600">
+                          {txHashError}
+                        </p>
+                      )}
                     </div>
 
                     <div>

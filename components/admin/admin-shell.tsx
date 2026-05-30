@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Loader2,
   FileCheck,
+  Gift,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
@@ -29,6 +30,7 @@ const navItems = [
   { name: 'Rejected Orders', href: '/admin/rejected', icon: XCircle },
   { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'KYC Review', href: '/admin/kyc', icon: FileCheck },
+  { name: 'Referrals', href: '/admin/referrals', icon: Gift },
 ]
 
 function NavLink({

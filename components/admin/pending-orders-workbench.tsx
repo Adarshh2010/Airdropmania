@@ -5,6 +5,7 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Eye,
   ImageIcon,
   Loader2,
   RefreshCw,
@@ -22,6 +23,7 @@ import {
 import type { OrderStatus } from '@/lib/db/types'
 import { formatInr, formatUsdt, networkLabel, paymentLabel } from '@/lib/db/format'
 import { StatusBadge } from '@/components/admin/status-badge'
+import { OrderDetailsDialog } from '@/components/admin/order-details-dialog'
 import { cn } from '@/lib/utils'
 
 type ActionKey = 'usdt_received' | 'inr_sent' | 'completed' | 'rejected'
@@ -60,6 +62,7 @@ export function PendingOrdersWorkbench() {
   const [search, setSearch] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrderView | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -293,6 +296,13 @@ export function PendingOrdersWorkbench() {
                             )}
                           </button>
                         ))}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(order)}
+                          className="rounded-lg border border-sidebar-border bg-white px-2 py-1 text-[11px] font-semibold text-sidebar-primary transition-colors hover:bg-sidebar-primary/5"
+                        >
+                          Details
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -341,6 +351,14 @@ export function PendingOrdersWorkbench() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(order)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-sidebar-border bg-white px-2.5 py-1.5 text-xs font-semibold text-sidebar-primary"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Details
+                  </button>
                   {actions.map((action) => (
                     <button
                       key={action.key}
@@ -361,6 +379,10 @@ export function PendingOrdersWorkbench() {
           )}
         </div>
       </div>
+      <OrderDetailsDialog
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   )
 }

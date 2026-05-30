@@ -61,6 +61,7 @@ export type PaymentSnapshot = {
 export type PaymentMethodRow = {
   id: string
   user_id: string
+  type?: 'bank' | 'upi' | 'cdm' | null
   bank_name: string | null
   account_number: string | null
   ifsc: string | null

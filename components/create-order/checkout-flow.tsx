@@ -39,6 +39,7 @@ import { formatDateTime, formatUsdt } from "@/lib/db/format";
 import {
   fetchPaymentMethodsForCheckout,
   type BankPaymentMethod,
+  type CdmPaymentMethod,
   type PaymentMethod,
   type UpiPaymentMethod,
 } from "@/lib/db/payment-methods";
@@ -59,7 +60,6 @@ const PAYMENT_TIMER_SEC = 15 * 60;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
-const CDM_MAX_INR = 10000;
 const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/;
 const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
 const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
@@ -161,16 +161,16 @@ function CheckoutIncentiveBar({ amount }: { amount: string }) {
   const bonus = bonusForThreshold(nextThreshold);
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/70 p-3 shadow-[0_10px_28px_rgba(16,24,40,0.05)]">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/70 p-3 shadow-[0_10px_28px_rgba(16,24,40,0.05)] dark:border-emerald-400/20 dark:from-emerald-950/50 dark:via-[#101a15] dark:to-amber-950/20">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-sidebar-foreground">
           Add ${nextThreshold.toLocaleString("en-IN")}+ and get {bonus}% extra points
         </p>
-        <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100">
+        <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25">
           {Math.max(0, Math.min(100, progress)).toFixed(0)}%
         </span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-100">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-100 dark:bg-black/35 dark:ring-emerald-400/20">
         <m.div
           className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400"
           initial={false}
@@ -186,7 +186,7 @@ function ProgressRail({ step }: { step: number }) {
   const progress = ((step - 1) / (STEPS.length - 1)) * 100;
 
   return (
-    <m.div className="mb-6 rounded-[1.35rem] border border-emerald-950/10 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl sm:mb-8 sm:p-5">
+    <m.div className="mb-6 rounded-[1.35rem] border border-emerald-950/10 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-emerald-950/20 sm:mb-8 sm:p-5">
       <m.div
         className="relative mb-4 h-1 overflow-hidden rounded-full bg-emerald-950/8"
       >
@@ -212,9 +212,9 @@ function ProgressRail({ step }: { step: number }) {
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-shadow ${
                   active
                     ? "bg-sidebar-primary text-white shadow-[0_0_0_6px_rgba(12,94,55,0.12)]"
-                    : done
-                      ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200"
-                      : "bg-white text-sidebar-foreground/40 ring-1 ring-slate-200"
+                  : done
+                      ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-400/20 dark:text-emerald-100 dark:ring-emerald-400/25"
+                      : "bg-white text-sidebar-foreground/40 ring-1 ring-slate-200 dark:bg-white/5 dark:text-sidebar-foreground/50 dark:ring-white/15"
                 }`}
                 animate={active ? { scale: [1, 1.06, 1] } : { scale: 1 }}
                 transition={{ duration: 0.35 }}
@@ -253,7 +253,7 @@ function StickyCta({
     <m.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-950/10 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-950/10 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07100c]/92 lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
@@ -290,6 +290,7 @@ export function CheckoutFlow() {
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedChain, setSelectedChain] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState("cdm");
+  const [selectedCdmId, setSelectedCdmId] = useState("");
   const [selectedBankId, setSelectedBankId] = useState("");
   const [selectedUpiId, setSelectedUpiId] = useState("");
   const [usdtAmount, setUsdtAmount] = useState("500");
@@ -435,6 +436,13 @@ export function CheckoutFlow() {
       ),
     [savedPaymentMethods],
   );
+  const cdmMethods = useMemo(
+    () =>
+      savedPaymentMethods.filter(
+        (method): method is CdmPaymentMethod => method.type === "cdm",
+      ),
+    [savedPaymentMethods],
+  );
   const upiMethods = useMemo(
     () =>
       savedPaymentMethods.filter(
@@ -444,6 +452,11 @@ export function CheckoutFlow() {
   );
 
   useEffect(() => {
+    if (!selectedCdmId && cdmMethods.length) {
+      setSelectedCdmId(
+        cdmMethods.find((method) => method.primary)?.id ?? cdmMethods[0].id,
+      );
+    }
     if (!selectedBankId && bankMethods.length) {
       setSelectedBankId(
         bankMethods.find((method) => method.primary)?.id ?? bankMethods[0].id,
@@ -454,8 +467,10 @@ export function CheckoutFlow() {
         upiMethods.find((method) => method.primary)?.id ?? upiMethods[0].id,
       );
     }
-  }, [bankMethods, selectedBankId, selectedUpiId, upiMethods]);
+  }, [bankMethods, cdmMethods, selectedBankId, selectedCdmId, selectedUpiId, upiMethods]);
 
+  const selectedCdm =
+    cdmMethods.find((method) => method.id === selectedCdmId) ?? cdmMethods[0];
   const selectedBank =
     bankMethods.find((method) => method.id === selectedBankId) ?? bankMethods[0];
   const selectedUpi =
@@ -474,27 +489,49 @@ export function CheckoutFlow() {
         id: "cdm",
         type: "cdm",
         name: "CDM Cash Deposit",
-        details: selectedBank
-          ? `${selectedBank.bankName} • ${selectedBank.accountHolder || "Account holder"} • ${selectedBank.accountNumber}`
+        details: selectedCdm
+          ? `${selectedCdm.bankName} • ${selectedCdm.accountHolder || "Account holder"} • ${selectedCdm.accountNumber}`
           : "Add Payment Method",
         description: "Cash deposit to selected bank account",
+        minInr: STANDARD_PAYOUT_MIN_INR,
+        maxInr: null,
+        disabledReason: !selectedCdm
+          ? "Add Payment Method"
+          : amountInr < STANDARD_PAYOUT_MIN_INR
+            ? "Minimum ₹10,000 required"
+              : null,
+        snapshot: selectedCdm
+          ? ({
+              method: "cdm",
+              bank_name: selectedCdm.bankName,
+              account_holder: selectedCdm.accountHolder,
+              account_number: selectedCdm.accountNumber,
+              ifsc: null,
+              upi: null,
+            } satisfies PaymentSnapshot)
+          : null,
+      },
+      {
+        id: "upi",
+        type: "upi",
+        name: "UPI",
+        details: selectedUpi ? selectedUpi.upiId : "Add Payment Method",
+        description: selectedUpi?.accountHolder || "UPI payout for eligible orders",
         minInr: UPI_MIN_INR,
-        maxInr: CDM_MAX_INR,
-        disabledReason: !selectedBank
+        maxInr: null,
+        disabledReason: !selectedUpi
           ? "Add Payment Method"
           : amountInr < UPI_MIN_INR
             ? "Minimum ₹3,000 required"
-            : amountInr > CDM_MAX_INR
-              ? "Maximum ₹10,000 allowed"
-              : null,
-        snapshot: selectedBank
+            : null,
+        snapshot: selectedUpi
           ? ({
-              method: "cdm",
-              bank_name: selectedBank.bankName,
-              account_holder: selectedBank.accountHolder,
-              account_number: selectedBank.accountNumber,
-              ifsc: selectedBank.ifscCode,
-              upi: null,
+              method: "upi",
+              bank_name: null,
+              account_holder: selectedUpi.accountHolder,
+              account_number: null,
+              ifsc: null,
+              upi: selectedUpi.upiId,
             } satisfies PaymentSnapshot)
           : null,
       },
@@ -524,32 +561,8 @@ export function CheckoutFlow() {
             } satisfies PaymentSnapshot)
           : null,
       },
-      {
-        id: "upi",
-        type: "upi",
-        name: "UPI",
-        details: selectedUpi ? selectedUpi.upiId : "Add Payment Method",
-        description: selectedUpi?.accountHolder || "UPI payout for eligible orders",
-        minInr: UPI_MIN_INR,
-        maxInr: null,
-        disabledReason: !selectedUpi
-          ? "Add Payment Method"
-          : amountInr < UPI_MIN_INR
-            ? "Minimum ₹3,000 required"
-            : null,
-        snapshot: selectedUpi
-          ? ({
-              method: "upi",
-              bank_name: null,
-              account_holder: selectedUpi.accountHolder,
-              account_number: null,
-              ifsc: null,
-              upi: selectedUpi.upiId,
-            } satisfies PaymentSnapshot)
-          : null,
-      },
     ];
-  }, [amountInr, selectedBank, selectedUpi]);
+  }, [amountInr, selectedBank, selectedCdm, selectedUpi]);
 
   const chain = useMemo(
     () => chains.find((c) => c.id === selectedChain) ?? chains[0],
@@ -839,13 +852,13 @@ export function CheckoutFlow() {
                       Enter amount
                     </h2>
                   </m.div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-100">
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
                     {chain.name}
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-br from-emerald-50/90 to-white p-5 ring-1 ring-emerald-100">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/70">
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50/90 to-white p-5 ring-1 ring-emerald-100 dark:from-emerald-950/45 dark:to-[#0f1a14] dark:ring-emerald-400/25">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/70 dark:text-emerald-200/70">
                     You receive
                   </p>
                   {rateLoading ? (
@@ -855,7 +868,7 @@ export function CheckoutFlow() {
                   )}
                   <p className="mt-2 text-sm text-sidebar-foreground/55">
                     {rateLoading ? (
-                      <span className="inline-block h-4 w-40 animate-pulse rounded bg-emerald-100 align-middle" />
+                      <span className="inline-block h-4 w-40 animate-pulse rounded bg-emerald-100 align-middle dark:bg-emerald-400/15" />
                     ) : (
                       <>1 USDT = ₹{effectiveRate.toFixed(2)} · Fee from us: 0 USDT</>
                     )}
@@ -864,14 +877,14 @@ export function CheckoutFlow() {
                     {rateRefreshing ? (
                       <Skeleton className="h-7 w-36 rounded-full" />
                     ) : rateLockRemaining > 0 ? (
-                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25">
                         Rate locked for {rateLockRemaining}s
                       </span>
                     ) : lockedRate ? (
                       <button
                         type="button"
                         onClick={refreshRateLock}
-                        className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 transition active:scale-[0.985]"
+                        className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 transition active:scale-[0.985] dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25"
                       >
                         Refresh Rate
                       </button>
@@ -889,7 +902,7 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold"
+                        className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
@@ -909,7 +922,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-emerald-200 bg-emerald-50/60 pl-9 pr-16 text-lg font-semibold"
+                        className="h-14 rounded-2xl border-emerald-200 bg-emerald-50/60 pl-9 pr-16 text-lg font-semibold dark:border-emerald-400/25 dark:bg-emerald-950/25 dark:text-emerald-50"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -938,13 +951,13 @@ export function CheckoutFlow() {
                         whileTap={disabled ? undefined : { scale: 0.99 }}
                         className={`flex w-full flex-wrap items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
                           disabled
-                            ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55"
+                            ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55 dark:border-red-400/25 dark:bg-red-950/15"
                             : selected
-                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_rgba(12,94,55,0.1)]"
-                              : "border-sidebar-border bg-white"
+                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_rgba(12,94,55,0.1)] dark:border-emerald-400/45 dark:bg-emerald-400/10"
+                              : "border-sidebar-border bg-white dark:border-emerald-400/18 dark:bg-black/20"
                         }`}
                       >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
                           <PaymentIcon type={method.type} />
                         </div>
                         <button
@@ -963,14 +976,30 @@ export function CheckoutFlow() {
                             </p>
                           )}
                         </button>
-                        {method.type !== "upi" && bankMethods.length > 1 && (
+                        {method.type === "cdm" && cdmMethods.length > 1 && (
+                          <select
+                            value={selectedCdm?.id ?? ""}
+                            onChange={(event) => {
+                              setSelectedCdmId(event.target.value);
+                              setSelectedPayout(method.id);
+                            }}
+                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
+                          >
+                            {cdmMethods.map((cdm) => (
+                              <option key={cdm.id} value={cdm.id}>
+                                {cdm.bankName || "CDM"} · {cdm.accountNumber.slice(-4)}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {method.type === "bank" && bankMethods.length > 1 && (
                           <select
                             value={selectedBank?.id ?? ""}
                             onChange={(event) => {
                               setSelectedBankId(event.target.value);
                               setSelectedPayout(method.id);
                             }}
-                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary"
+                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
                           >
                             {bankMethods.map((bank) => (
                               <option key={bank.id} value={bank.id}>
@@ -986,7 +1015,7 @@ export function CheckoutFlow() {
                               setSelectedUpiId(event.target.value);
                               setSelectedPayout(method.id);
                             }}
-                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary"
+                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
                           >
                             {upiMethods.map((upi) => (
                               <option key={upi.id} value={upi.id}>

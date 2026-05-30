@@ -55,6 +55,52 @@ const actions: { key: ActionKey; label: string; className: string }[] = [
   },
 ]
 
+function paymentDetailLines(order: AdminOrderView) {
+  const snapshot = order.paymentSnapshot
+
+  if (!snapshot) {
+    return {
+      method: paymentLabel(order.paymentMode),
+      lines: ['No saved payout snapshot'],
+      missing: true,
+    }
+  }
+
+  if (snapshot.method === 'upi') {
+    return {
+      method: 'UPI',
+      lines: [
+        snapshot.upi ? `UPI: ${snapshot.upi}` : 'UPI: —',
+        snapshot.account_holder ? `Name: ${snapshot.account_holder}` : null,
+      ].filter(Boolean) as string[],
+      missing: false,
+    }
+  }
+
+  if (snapshot.method === 'cdm') {
+    return {
+      method: 'CDM Cash Deposit',
+      lines: [
+        snapshot.bank_name ? `Bank: ${snapshot.bank_name}` : 'Bank: —',
+        snapshot.account_holder ? `Name: ${snapshot.account_holder}` : 'Name: —',
+        snapshot.account_number ? `A/C: ${snapshot.account_number}` : 'A/C: —',
+      ],
+      missing: false,
+    }
+  }
+
+  return {
+    method: 'Bank Transfer',
+    lines: [
+      snapshot.bank_name ? `Bank: ${snapshot.bank_name}` : 'Bank: —',
+      snapshot.account_holder ? `Name: ${snapshot.account_holder}` : 'Name: —',
+      snapshot.account_number ? `A/C: ${snapshot.account_number}` : 'A/C: —',
+      snapshot.ifsc ? `IFSC: ${snapshot.ifsc}` : 'IFSC: —',
+    ],
+    missing: false,
+  }
+}
+
 export function PendingOrdersWorkbench() {
   const [orders, setOrders] = useState<AdminOrderView[]>([])
   const [loading, setLoading] = useState(true)
@@ -165,7 +211,7 @@ export function PendingOrdersWorkbench() {
 
       <div className="overflow-hidden rounded-2xl border border-sidebar-border/80 bg-white shadow-sm">
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[1100px] text-left text-sm">
+          <table className="w-full min-w-[1260px] text-left text-sm">
             <thead>
               <tr className="border-b border-sidebar-border/80 bg-[#f7faf7] text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/45">
                 <th className="px-4 py-3">Order</th>
@@ -173,7 +219,7 @@ export function PendingOrdersWorkbench() {
                 <th className="px-4 py-3">Network</th>
                 <th className="px-4 py-3">USDT</th>
                 <th className="px-4 py-3">INR</th>
-                <th className="px-4 py-3">Payout</th>
+                <th className="min-w-[260px] px-4 py-3">Payout</th>
                 <th className="px-4 py-3">TX hash</th>
                 <th className="px-4 py-3">Proof</th>
                 <th className="px-4 py-3">Status</th>
@@ -229,8 +275,30 @@ export function PendingOrdersWorkbench() {
                     <td className="px-4 py-3 align-top font-medium text-sidebar-primary">
                       {formatInr(order.inrAmount)}
                     </td>
-                    <td className="px-4 py-3 align-top text-xs">
-                      {paymentLabel(order.paymentMode)}
+                    <td className="min-w-[260px] px-4 py-3 align-top text-xs">
+                      {(() => {
+                        const payment = paymentDetailLines(order)
+                        return (
+                          <div className="min-w-[230px] max-w-[280px] rounded-xl border border-sidebar-border/70 bg-[#f8fbf8] p-2.5 dark:border-emerald-400/15 dark:bg-black/25">
+                            <p className="font-semibold text-sidebar-foreground">
+                              {payment.method}
+                            </p>
+                            <div className="mt-1 space-y-0.5">
+                              {payment.lines.map((line) => (
+                                <p
+                                  key={line}
+                                  className={cn(
+                                    'break-words text-[11px] leading-4 text-sidebar-foreground/70 dark:text-sidebar-foreground/75',
+                                    payment.missing && 'text-rose-700 dark:text-rose-300',
+                                  )}
+                                >
+                                  {line}
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })()}
                     </td>
                     <td className="px-4 py-3 align-top max-w-[140px]">
                       <div className="flex items-center gap-1">
@@ -301,7 +369,7 @@ export function PendingOrdersWorkbench() {
                           onClick={() => setSelectedOrder(order)}
                           className="rounded-lg border border-sidebar-border bg-white px-2 py-1 text-[11px] font-semibold text-sidebar-primary transition-colors hover:bg-sidebar-primary/5"
                         >
-                          Details
+                          Payment Details
                         </button>
                       </div>
                     </td>
@@ -350,6 +418,29 @@ export function PendingOrdersWorkbench() {
                     </p>
                   </div>
                 </div>
+                {(() => {
+                  const payment = paymentDetailLines(order)
+                  return (
+                    <div className="rounded-xl border border-sidebar-border/70 bg-[#f8fbf8] p-3 text-xs dark:border-emerald-400/15 dark:bg-black/25">
+                      <p className="font-semibold text-sidebar-foreground">
+                        {payment.method}
+                      </p>
+                      <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                        {payment.lines.map((line) => (
+                          <p
+                            key={line}
+                            className={cn(
+                              'break-words text-sidebar-foreground/70 dark:text-sidebar-foreground/75',
+                              payment.missing && 'text-rose-700 dark:text-rose-300',
+                            )}
+                          >
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })()}
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -357,7 +448,7 @@ export function PendingOrdersWorkbench() {
                     className="inline-flex items-center gap-1 rounded-lg border border-sidebar-border bg-white px-2.5 py-1.5 text-xs font-semibold text-sidebar-primary"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    Details
+                    Payment Details
                   </button>
                   {actions.map((action) => (
                     <button

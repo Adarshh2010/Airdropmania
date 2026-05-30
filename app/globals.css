@@ -307,8 +307,23 @@ html.dark {
   --tw-ring-color: oklch(0.34 0.045 155 / 0.5);
 }
 
+.dark .border-emerald-950\/8,
+.dark .ring-emerald-950\/8 {
+  border-color: oklch(0.34 0.045 155 / 0.42);
+  --tw-ring-color: oklch(0.34 0.045 155 / 0.42);
+}
+
+.dark .border-emerald-100 {
+  border-color: oklch(0.50 0.10 152 / 0.28);
+}
+
+.dark .ring-emerald-100 {
+  --tw-ring-color: oklch(0.50 0.10 152 / 0.26);
+}
+
 .dark .text-emerald-700,
-.dark .text-emerald-600 {
+.dark .text-emerald-600,
+.dark .text-emerald-800 {
   color: oklch(0.76 0.16 152);
 }
 

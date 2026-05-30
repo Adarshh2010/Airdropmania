@@ -12,6 +12,15 @@ export type BankPaymentMethod = {
   primary: boolean
 }
 
+export type CdmPaymentMethod = {
+  id: string
+  type: 'cdm'
+  bankName: string
+  accountNumber: string
+  accountHolder: string
+  primary: boolean
+}
+
 export type UpiPaymentMethod = {
   id: string
   type: 'upi'
@@ -20,10 +29,13 @@ export type UpiPaymentMethod = {
   primary: boolean
 }
 
-export type PaymentMethod = BankPaymentMethod | UpiPaymentMethod
+export type PaymentMethod =
+  | BankPaymentMethod
+  | CdmPaymentMethod
+  | UpiPaymentMethod
 
 function isUpiRow(row: PaymentMethodRow) {
-  return Boolean(row.upi_id?.trim())
+  return row.type === 'upi' || Boolean(row.upi_id?.trim())
 }
 
 function rowToUi(
@@ -42,6 +54,17 @@ function rowToUi(
   }
 
   const accountNumber = row.account_number ?? ''
+  if (row.type === 'cdm') {
+    return {
+      id: row.id,
+      type: 'cdm',
+      bankName: row.bank_name ?? '',
+      accountNumber: mask ? maskAccountNumber(accountNumber) : accountNumber,
+      accountHolder: row.account_holder ?? '',
+      primary,
+    }
+  }
+
   return {
     id: row.id,
     type: 'bank',
@@ -67,7 +90,13 @@ export async function fetchPaymentMethods(
 
   if (error) throw error
   const rows = (data ?? []) as PaymentMethodRow[]
-  return rows.map((row, index) => rowToUi(row, index === 0, mask))
+  const seen = new Set<string>()
+  return rows.map((row) => {
+    const type = row.type ?? (row.upi_id?.trim() ? 'upi' : 'bank')
+    const primary = !seen.has(type)
+    seen.add(type)
+    return rowToUi(row, primary, mask)
+  })
 }
 
 /** Full account numbers for checkout payout selection. */
@@ -92,6 +121,12 @@ export async function insertPaymentMethod(
   userId: string,
   input:
     | {
+        type: 'cdm'
+        bankName: string
+        accountNumber: string
+        accountHolder: string
+      }
+    | {
         type: 'bank'
         bankName: string
         accountNumber: string
@@ -108,7 +143,7 @@ export async function insertPaymentMethod(
 
   const payload: {
     user_id: string
-    type: 'bank' | 'upi'
+    type: 'bank' | 'upi' | 'cdm'
     bank_name: string | null
     account_number: string | null
     ifsc: string | null
@@ -125,6 +160,16 @@ export async function insertPaymentMethod(
           account_holder: input.accountHolder,
           upi_id: null,
         }
+      : input.type === 'cdm'
+        ? {
+            user_id: userId,
+            type: 'cdm',
+            bank_name: input.bankName,
+            account_number: input.accountNumber,
+            ifsc: null,
+            account_holder: input.accountHolder,
+            upi_id: null,
+          }
       : {
           user_id: userId,
           type: 'upi',
@@ -204,15 +249,17 @@ export async function setPrimaryPaymentMethod(userId: string, id: string) {
 
   if (fetchError) throw fetchError
 
+  const row = target as PaymentMethodRow
+  const targetType = row.type ?? (row.upi_id?.trim() ? 'upi' : 'bank')
   const { data: others, error: listError } = await supabase
     .from('payment_methods')
     .select('id')
     .eq('user_id', userId)
+    .eq('type', targetType)
     .neq('id', id)
 
   if (listError) throw listError
 
-  const row = target as PaymentMethodRow
   const { error: bumpError } = await supabase
     .from('payment_methods')
     .update({ created_at: new Date().toISOString() })

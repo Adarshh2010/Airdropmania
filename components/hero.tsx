@@ -165,7 +165,7 @@ const trustStats = [
   },
   {
     label: "Ethereum",
-    image: "/chains/eth.png",
+    image: "/chains/eth.svg",
   },
   {
     label: "TRC20",
@@ -173,7 +173,7 @@ const trustStats = [
   },
   {
     label: "Solana",
-    image: "/chains/sol.png",
+    image: "/chains/sol.svg",
   },
 ];
 const qrCells = Array.from({ length: 121 }, (_, index) => {

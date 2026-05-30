@@ -3,6 +3,7 @@ import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ReferralCapture } from "@/components/referral-capture";
 import Script from "next/script";
 import "./globals.css";
 
@@ -150,7 +151,10 @@ export default function RootLayout({
     }}
   />
         <ThemeProvider>
-          <RateProvider>{children}</RateProvider>
+          <RateProvider>
+            <ReferralCapture />
+            {children}
+          </RateProvider>
         </ThemeProvider>
 
         {process.env.NODE_ENV === "production" && <Analytics />}

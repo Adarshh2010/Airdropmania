@@ -220,6 +220,11 @@ export default function AdminDashboardPage() {
             title: 'Users',
             desc: 'Registered profiles and roles.',
           },
+          {
+            href: '/admin/referrals',
+            title: 'Referrals',
+            desc: 'Review reward claims and payout status.',
+          },
         ].map((card) => (
           <Link
             key={card.href}

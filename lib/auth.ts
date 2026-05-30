@@ -8,7 +8,7 @@ export async function signInWithEmail(email: string, password: string) {
 export async function signUpWithEmail(
   email: string,
   password: string,
-  metadata: { full_name: string; phone: string },
+  metadata: { full_name: string; phone: string; referral_code?: string },
 ) {
   const supabase = createClient()
   return supabase.auth.signUp({
@@ -18,6 +18,7 @@ export async function signUpWithEmail(
       data: {
         full_name: metadata.full_name,
         phone: metadata.phone,
+        referral_code: metadata.referral_code,
       },
     },
   })

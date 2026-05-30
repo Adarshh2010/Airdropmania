@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { signOut } from "@/lib/auth";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import {
@@ -12,6 +13,7 @@ import {
   CreditCard,
   User,
   Headphones,
+  Gift,
   LogOut,
   Menu,
   X,
@@ -20,11 +22,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ReferralSync } from "@/components/referral-sync";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",                 icon: LayoutDashboard },
   { name: "Create Order",    href: "/dashboard/create-order",    icon: PlusCircle      },
   { name: "Transactions",    href: "/dashboard/transactions",    icon: History         },
+  { name: "Referrals",       href: "/dashboard/referrals",       icon: Gift            },
   { name: "Payment Methods", href: "/dashboard/payment-methods", icon: CreditCard      },
   { name: "Profile",         href: "/dashboard/profile",         icon: User            },
   { name: "Support",         href: "/dashboard/support",         icon: Headphones      },
@@ -259,7 +263,7 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
-  const [contentVisible, setContentVisible] = useState(true);
+  const shouldReduceMotion = useReducedMotion();
 
   const pathname = usePathname();
   const prevPath = useRef(pathname);
@@ -269,10 +273,6 @@ export default function DashboardLayout({
       prevPath.current = pathname;
       setIsSidebarOpen(false);
       setNavigatingHref(null);
-      /* Fade transition */
-      setContentVisible(false);
-      const t = setTimeout(() => setContentVisible(true), 60);
-      return () => clearTimeout(t);
     }
   }, [pathname]);
 
@@ -286,6 +286,8 @@ export default function DashboardLayout({
       className="min-h-screen flex overflow-x-hidden"
       style={{ background: "var(--dashboard-bg)" }}
     >
+      <ReferralSync />
+
       {/* Progress bar */}
       <div
         className={`fixed left-0 right-0 top-0 z-[70] h-[2px] origin-left transition-transform duration-500 ease-out ${
@@ -380,12 +382,33 @@ export default function DashboardLayout({
       {/* ── Main content ────────────────────────────────────────────────── */}
       <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
         <div className="pt-[54px] lg:pt-0 flex-1 flex min-w-0 flex-col">
-          <div
-            className="flex-1 w-full min-w-0 max-w-[1160px] mx-auto px-0 transition-opacity duration-150"
-            style={{ opacity: contentVisible ? 1 : 0 }}
-          >
-            {children}
-          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={pathname}
+              className="flex-1 w-full min-w-0 max-w-[1160px] mx-auto px-0 will-change-transform"
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 0, y: 10, scale: 0.997, filter: "blur(4px)" }
+              }
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+              }
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 0, y: -6, scale: 0.998, filter: "blur(2px)" }
+              }
+              transition={{
+                duration: shouldReduceMotion ? 0 : 0.22,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
     </div>

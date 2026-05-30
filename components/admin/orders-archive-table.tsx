@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2, RefreshCw, Search } from 'lucide-react'
+import { Eye, Loader2, RefreshCw, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +12,7 @@ import {
 import type { OrderStatus } from '@/lib/db/types'
 import { formatInr, formatUsdt, networkLabel, paymentLabel } from '@/lib/db/format'
 import { StatusBadge } from '@/components/admin/status-badge'
+import { OrderDetailsDialog } from '@/components/admin/order-details-dialog'
 import { cn } from '@/lib/utils'
 
 export function OrdersArchiveTable({
@@ -25,6 +26,7 @@ export function OrdersArchiveTable({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrderView | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -95,19 +97,20 @@ export function OrdersArchiveTable({
                 <th className="px-4 py-3">INR</th>
                 <th className="px-4 py-3">Payout</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Details</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-16 text-center">
+                  <td colSpan={8} className="px-4 py-16 text-center">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin text-sidebar-primary" />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-4 py-16 text-center text-sidebar-foreground/50"
                   >
                     {emptyLabel}
@@ -146,6 +149,16 @@ export function OrdersArchiveTable({
                     <td className="px-4 py-3">
                       <StatusBadge status={order.status} />
                     </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(order)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-sidebar-border px-2 py-1 text-xs font-medium text-sidebar-primary hover:bg-sidebar-primary/5"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Details
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -153,6 +166,10 @@ export function OrdersArchiveTable({
           </table>
         </div>
       </div>
+      <OrderDetailsDialog
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   )
 }

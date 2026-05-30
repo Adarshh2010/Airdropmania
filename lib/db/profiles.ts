@@ -2,10 +2,10 @@ import { createClient } from '@/lib/supabase/client'
 import type { Profile } from '@/lib/db/types'
 
 const PROFILE_COLUMNS =
-  'id, email, full_name, phone, role, created_at, kyc_status, kyc_document_url, kyc_submitted_at, kyc_reviewed_at, kyc_rejection_reason'
+  'id, email, full_name, phone, role, created_at, kyc_status, kyc_document_url, kyc_submitted_at, kyc_reviewed_at, kyc_rejection_reason, referral_code, referred_by, referral_earnings, referral_claimed, total_referrals'
 
 const PROFILE_COLUMNS_BASE =
-  'id, email, full_name, phone, role, created_at'
+  'id, email, full_name, phone, role, created_at, referral_code, referred_by, referral_earnings, referral_claimed, total_referrals'
 
 export async function fetchProfile(userId: string) {
   const supabase = createClient()
@@ -50,7 +50,7 @@ export async function upsertProfileFromAuth(
       { onConflict: 'id' },
     )
     .select(
-      'id, email, full_name, phone, role, created_at, kyc_status, kyc_document_url, kyc_submitted_at, kyc_reviewed_at, kyc_rejection_reason',
+      PROFILE_COLUMNS,
     )
     .single()
 
@@ -68,7 +68,7 @@ export async function updateProfile(
     .update(updates)
     .eq('id', userId)
     .select(
-      'id, email, full_name, phone, role, created_at, kyc_status, kyc_document_url, kyc_submitted_at, kyc_reviewed_at, kyc_rejection_reason',
+      PROFILE_COLUMNS,
     )
     .single()
 

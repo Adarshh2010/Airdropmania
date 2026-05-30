@@ -1,7 +1,28 @@
 import { createClient } from '@/lib/supabase/client'
 import { assertWithinDailyInrLimit } from '@/lib/db/kyc'
 import { fetchProfile } from '@/lib/db/profiles'
-import type { DashboardStats, KycStatus, OrderRow } from '@/lib/db/types'
+import type {
+  DashboardStats,
+  KycStatus,
+  OrderRow,
+  PaymentSnapshot,
+} from '@/lib/db/types'
+
+const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/
+
+function normalizeTransactionHash(value: string) {
+  const trimmed = value.trim()
+  if (trimmed.length < 64) {
+    throw new Error('Enter correct tx. hash')
+  }
+  if (trimmed.length > 128) {
+    throw new Error('Transaction hash must be 128 characters or less.')
+  }
+  if (!TX_HASH_PATTERN.test(trimmed)) {
+    throw new Error('Transaction hash can contain letters and numbers only.')
+  }
+  return trimmed
+}
 
 export function describeOrderSubmitError(err: unknown): string {
   if (err instanceof Error) {
@@ -25,6 +46,9 @@ export function describeOrderSubmitError(err: unknown): string {
   }
   if (pg?.code === '42501') {
     return 'You do not have permission to create orders. Contact support.'
+  }
+  if (pg?.code === '23505') {
+    return 'This transaction hash has already been submitted.'
   }
   if (pg?.message) return pg.message
 
@@ -59,7 +83,9 @@ export async function createOrder(input: {
   screenshotUrl?: string
   kycStatus?: KycStatus
   expiresAt?: string
+  paymentSnapshot?: PaymentSnapshot
 }) {
+  const transactionHash = normalizeTransactionHash(input.transactionHash)
   const profile =
     input.kycStatus !== undefined
       ? { kyc_status: input.kycStatus }
@@ -82,9 +108,11 @@ export async function createOrder(input: {
       rate: input.rate,
       payment_mode: input.paymentMode,
       network: input.network,
-      transaction_hash: input.transactionHash,
+      transaction_hash: transactionHash,
       screenshot_url: input.screenshotUrl ?? null,
-      expires_at: input.expiresAt ?? new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      expires_at:
+        input.expiresAt ?? new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      payment_snapshot: input.paymentSnapshot ?? null,
       status: 'awaiting_verification',
     })
     .select('*')

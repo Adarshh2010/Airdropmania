@@ -1,5 +1,10 @@
 import { createClient } from '@/lib/supabase/client'
-import type { OrderRow, OrderStatus, Profile } from '@/lib/db/types'
+import type {
+  OrderRow,
+  OrderStatus,
+  PaymentSnapshot,
+  Profile,
+} from '@/lib/db/types'
 
 type AdminStatsOrder = Pick<OrderRow, 'status' | 'inr_amount' | 'created_at'>
 type AdminStatsOrderWithUser = AdminStatsOrder & {
@@ -42,17 +47,27 @@ export type AdminOrderView = {
   rawId: string
   displayId: string
   status: OrderStatus
+  userId: string
   userName: string
   email: string
   phone: string
   network: string
   usdtAmount: number
   inrAmount: number
+  rate: number
   paymentMode: string
+  paymentSnapshot: PaymentSnapshot | null
   txHash: string
   screenshotUrl: string | null
+  adminNotes: string
   createdAt: string
   createdAtLabel: string
+  updatedAt: string | null
+  updatedAtLabel: string
+  completedAt: string | null
+  completedAtLabel: string
+  rejectedAt: string | null
+  rejectedAtLabel: string
 }
 
 function startOfTodayIso() {
@@ -76,12 +91,24 @@ function firstProfile(
   return Array.isArray(value) ? value[0] ?? null : value
 }
 
+function formatAdminDate(value?: string | null) {
+  if (!value) return '—'
+  return new Date(value).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 export function mapAdminOrder(order: AdminOrder): AdminOrderView {
   const profile = order.profiles
   return {
     rawId: order.id,
     displayId: `TXN-${new Date(order.created_at).getFullYear()}-${order.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
     status: order.status,
+    userId: order.user_id,
     userName:
       profile?.full_name?.trim() ||
       profile?.email?.split('@')[0] ||
@@ -91,17 +118,20 @@ export function mapAdminOrder(order: AdminOrder): AdminOrderView {
     network: order.network,
     usdtAmount: Number(order.usdt_amount),
     inrAmount: Number(order.inr_amount),
+    rate: Number(order.rate),
     paymentMode: order.payment_mode,
+    paymentSnapshot: order.payment_snapshot ?? null,
     txHash: order.transaction_hash ?? '',
     screenshotUrl: order.screenshot_url,
+    adminNotes: order.admin_notes ?? '—',
     createdAt: order.created_at,
-    createdAtLabel: new Date(order.created_at).toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
+    createdAtLabel: formatAdminDate(order.created_at),
+    updatedAt: order.updated_at ?? null,
+    updatedAtLabel: formatAdminDate(order.updated_at),
+    completedAt: order.completed_at ?? null,
+    completedAtLabel: formatAdminDate(order.completed_at),
+    rejectedAt: order.rejected_at ?? null,
+    rejectedAtLabel: formatAdminDate(order.rejected_at),
   }
 }
 

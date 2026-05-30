@@ -9,15 +9,17 @@ import {
   useTransform,
   useSpring,
 } from "framer-motion";
+import type { Variants } from "framer-motion";
 import {
   Eye, EyeOff, ArrowLeft, ArrowRight,
   BadgeCheck, Check, Sparkles, User, Mail,
-  Phone, Lock, ChevronRight,
+  Phone, Lock, ChevronRight, Gift,
 } from "lucide-react";
 import { signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
+import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referrals/config";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS 
@@ -45,10 +47,10 @@ const itemUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.36, ease } },
 };
 
-const shake = {
+const shake: Variants = {
   shake: {
     x: [0, -8, 8, -6, 6, -3, 3, 0],
-    transition: { duration: 4, ease: "easeInOut" },
+    transition: { duration: 4, ease },
   },
 };
 
@@ -155,13 +157,14 @@ function TiltCard({ children, className = "" }: { children: React.ReactNode; cla
 
 function FloatingInput({
   id, label, type, placeholder, value, disabled, onChange,
-  required, minLength, suffix, prefix,
+  required, minLength, suffix, prefix, readOnly,
 }: {
   id: string; label: string; type: string; placeholder: string;
   value: string; disabled: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   required?: boolean; minLength?: number;
   suffix?: React.ReactNode; prefix?: React.ReactNode;
+  readOnly?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const active = focused || value.length > 0;
@@ -192,7 +195,7 @@ function FloatingInput({
         <input
           id={id} type={type}
           placeholder={active ? placeholder : ""}
-          value={value} disabled={disabled}
+          value={value} disabled={disabled} readOnly={readOnly}
           onChange={onChange} required={required} minLength={minLength}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -465,6 +468,8 @@ export default function SignupPage() {
   const submitLockedRef = useRef(false);
   const [, startTransition] = useTransition();
   const [nextPath, setNextPath] = useState("/dashboard");
+  const [referralCode, setReferralCode] = useState("");
+  const [referralLocked, setReferralLocked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
@@ -475,9 +480,23 @@ export default function SignupPage() {
     name: "", email: "", countryCode: "+91", phone: "", password: "",
   });
 
+  const formatReferralInput = (value: string) =>
+    value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+
   useEffect(() => {
-    const next = new URLSearchParams(window.location.search).get("next");
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next");
+    const urlReferral = normalizeReferralCode(params.get("ref"));
+    const storedReferral = normalizeReferralCode(
+      window.localStorage.getItem(REFERRAL_STORAGE_KEY),
+    );
     if (next?.startsWith("/")) setNextPath(next);
+    if (urlReferral || storedReferral) {
+      const code = urlReferral || storedReferral;
+      setReferralCode(code);
+      setReferralLocked(true);
+      window.localStorage.setItem(REFERRAL_STORAGE_KEY, code);
+    }
   }, []);
 
   useEffect(() => {
@@ -508,6 +527,7 @@ export default function SignupPage() {
         {
           full_name: formData.name,
           phone: `${formData.countryCode} ${formData.phone.replace(/\D/g, "")}`,
+          referral_code: normalizeReferralCode(referralCode) || undefined,
         },
       );
 
@@ -520,14 +540,28 @@ export default function SignupPage() {
       }
 
       if (data.session) {
-        const destination = await resolvePostAuthRedirectClient(nextPath);
+        const destination = await Promise.race([
+          resolvePostAuthRedirectClient(nextPath),
+          new Promise<string>((resolve) => {
+            window.setTimeout(() => resolve(nextPath.startsWith("/") ? nextPath : "/dashboard"), 1200);
+          }),
+        ]);
+
+        if (destination === "/login" || destination.startsWith("/login?")) {
+          submitLockedRef.current = false;
+          setIsLoading(false);
+          setAuthError("Session could not be verified. Please sign in to continue.");
+          setShakeKey((k) => k + 1);
+          return;
+        }
+
         router.prefetch(destination);
         startTransition(() => {
           router.replace(destination);
           router.refresh();
         });
         window.setTimeout(() => {
-          if (window.location.pathname !== destination) window.location.assign(destination);
+          window.location.assign(destination);
         }, 900);
         return;
       }
@@ -546,7 +580,7 @@ export default function SignupPage() {
   };
 
   /* ── slide direction ── */
-  const slideVariants = {
+  const slideVariants: Variants = {
     enter: (dir: number) => ({ x: dir * 40, opacity: 0 }),
     center: { x: 0, opacity: 1, transition: { duration: 0.38, ease } },
     exit:  (dir: number) => ({ x: dir * -40, opacity: 0, transition: { duration: 0.25, ease } }),
@@ -670,7 +704,7 @@ export default function SignupPage() {
                         <motion.form
                           key={`step2-${shakeKey}`}
                           custom={1}
-                          variants={shakeKey > 0 ? { ...slideVariants, center: { ...slideVariants.center, ...shake.shake } } : slideVariants}
+                          variants={shakeKey > 0 ? { ...slideVariants, shake: shake.shake } : slideVariants}
                           animate={shakeKey > 0 ? "shake" : "center"}
                           initial="enter"
                           exit="exit"
@@ -684,6 +718,25 @@ export default function SignupPage() {
                             onCountryChange={(v) => setFormData({ ...formData, countryCode: v })}
                             onPhoneChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                           />
+
+                          <div>
+                            <FloatingInput
+                              id="referral"
+                              label="Referral code"
+                              type="text"
+                              placeholder="AMX05EC"
+                              value={referralCode}
+                              disabled={isLoading}
+                              readOnly={referralLocked}
+                              onChange={(e) => setReferralCode(formatReferralInput(e.target.value))}
+                              prefix={<Gift className="w-4 h-4" />}
+                            />
+                            <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
+                              {referralLocked
+                                ? "Referral code applied from your invite link."
+                                : "Optional. Add a code only if someone invited you."}
+                            </p>
+                          </div>
 
                           <FloatingInput
                             id="password" label="Password" type={showPassword ? "text" : "password"}

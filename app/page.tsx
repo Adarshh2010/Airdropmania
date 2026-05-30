@@ -4,7 +4,7 @@ import { TrustTicker } from "@/components/trust-ticker";
 
 import { Calculator } from "@/components/calculator";
 import { Reviews } from "@/components/reviews";
-
+// import { PaymentMethods } from "@/components/payment-methods";
 import { FAQ } from "@/components/faq";
 import { Footer } from "@/components/footer";
 
@@ -29,7 +29,7 @@ export default function HomePage() {
         <Reviews />
       </section>
 
-      
+      {/* <PaymentMethods /> */}
 
       <section id="faq" className="mobile-scroll-reveal scroll-mt-24">
         <FAQ />

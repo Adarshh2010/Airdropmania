@@ -22,6 +22,11 @@ export type Profile = {
   kyc_submitted_at?: string | null
   kyc_reviewed_at?: string | null
   kyc_rejection_reason?: string | null
+  referral_code?: string | null
+  referred_by?: string | null
+  referral_earnings?: number
+  referral_claimed?: number
+  total_referrals?: number
 }
 
 export type OrderRow = {
@@ -36,8 +41,21 @@ export type OrderRow = {
   screenshot_url: string | null
   status: OrderStatus
   created_at: string
+  updated_at?: string | null
+  completed_at?: string | null
+  rejected_at?: string | null
   expires_at?: string | null
   admin_notes?: string | null
+  payment_snapshot?: PaymentSnapshot | null
+}
+
+export type PaymentSnapshot = {
+  method: 'cdm' | 'bank' | 'upi' | string
+  bank_name?: string | null
+  account_holder?: string | null
+  account_number?: string | null
+  ifsc?: string | null
+  upi?: string | null
 }
 
 export type PaymentMethodRow = {
@@ -68,4 +86,30 @@ export type DashboardStats = {
   pendingCount: number
   completedCount: number
   currentRate: number
+}
+
+export type ReferralRewardStatus = 'pending' | 'approved' | 'claimed'
+
+export type ReferralPayoutStatus = 'pending' | 'approved' | 'rejected' | 'paid'
+
+export type ReferralRewardRow = {
+  id: string
+  referrer_id: string
+  referred_user_id: string
+  transaction_id: string
+  reward_amount: number
+  status: ReferralRewardStatus
+  payout_request_id?: string | null
+  created_at: string
+}
+
+export type ReferralPayoutRequestRow = {
+  id: string
+  user_id: string
+  amount: number
+  upi_id: string
+  account_holder_name: string
+  status: ReferralPayoutStatus
+  created_at: string
+  updated_at?: string
 }

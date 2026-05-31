@@ -207,7 +207,7 @@ export default function DashboardPage() {
             </button>
           </div>
           {walletOpen && (
-            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl">
+            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
                 USDT Wallet
               </p>
@@ -233,7 +233,7 @@ export default function DashboardPage() {
             </div>
           )}
           {rewardsOpen && (
-            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl">
+            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
                 USDT Rewards
               </p>
@@ -241,7 +241,7 @@ export default function DashboardPage() {
                 <RewardMetric label="Total USDT Points" value={rewards.totalPoints.toLocaleString("en-IN")} />
                 <RewardMetric label="Referral Points" value="0" />
               </div>
-              <div className="mt-4 rounded-xl bg-emerald-50/80 p-3 ring-1 ring-emerald-100">
+              <div className="mt-4 rounded-xl bg-emerald-50/80 p-3 ring-1 ring-emerald-100 dark:bg-[linear-gradient(135deg,rgba(14,38,28,0.96),rgba(6,16,11,0.98))] dark:ring-emerald-400/20">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-sidebar-foreground">
                     Tier {rewards.tier}
@@ -250,7 +250,7 @@ export default function DashboardPage() {
                     {rewards.tierProgress.toLocaleString("en-IN")} / {rewards.tierSize.toLocaleString("en-IN")}
                   </span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white dark:bg-black/45 dark:ring-1 dark:ring-emerald-400/10">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-500"
                     style={{ width: `${rewards.tierPercent}%` }}

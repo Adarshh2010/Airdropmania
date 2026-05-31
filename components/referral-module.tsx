@@ -64,6 +64,15 @@ function safeDate(value: string | null) {
   });
 }
 
+function joinedDate(value?: string | null) {
+  if (!value) return "Joined recently";
+  return `Joined ${new Date(value).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  })}`;
+}
+
 export function ReferralModule() {
   const user = useDashboardUser();
   const [data, setData] = useState<ReferralDashboardData | null>(null);
@@ -406,15 +415,12 @@ export function ReferralModule() {
                           {referral.displayName}
                         </p>
                         <p className="text-xs text-sidebar-foreground/50">
-                          {referral.rewardStatus} · {safeDate(referral.lastActivity)}
+                          {referral.rewardStatus} · {referral.lastActivity ? safeDate(referral.lastActivity) : joinedDate(referral.joinedAt)}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-semibold text-sidebar-primary">
                           {formatUsd(referral.generatedRewards)}
-                        </p>
-                        <p className="text-xs text-sidebar-foreground/45">
-                          {formatUsd(referral.referredVolume)}
                         </p>
                       </div>
                     </div>

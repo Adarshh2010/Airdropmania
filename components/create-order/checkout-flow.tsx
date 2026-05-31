@@ -729,9 +729,9 @@ export function CheckoutFlow() {
         <m.header
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-5 rounded-[1.75rem] border border-emerald-950/10 bg-white/80 p-4 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl sm:p-5"
+          className="dashboard-hero-panel mb-5 rounded-[1.75rem] p-4 sm:p-5"
         >
-          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
             <Sparkles className="h-3.5 w-3.5" />
              OTC checkout
           </p>
@@ -1069,7 +1069,7 @@ export function CheckoutFlow() {
               </button>
 
               <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
-                <div className="flex items-center justify-between border-b border-sidebar-border/60 bg-white/80 px-5 py-4">
+                <div className="flex items-center justify-between border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                       Step 3 · Payment
@@ -1268,7 +1268,7 @@ export function CheckoutFlow() {
           <m.aside
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-6 hidden rounded-[1.35rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_16px_50px_rgba(16,24,40,0.08)] backdrop-blur-xl lg:block"
+            className="mt-6 hidden rounded-[1.35rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_16px_50px_rgba(16,24,40,0.08)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/88 dark:shadow-[0_22px_70px_rgba(0,0,0,0.5)] lg:block"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
               Live summary
@@ -1282,7 +1282,7 @@ export function CheckoutFlow() {
                 value={step >= 2 ? `${payout.name}` : "—"}
               />
             </div>
-            <m.div className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50/80 p-3 text-xs text-emerald-800 ring-1 ring-emerald-100">
+            <m.div className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50/80 p-3 text-xs text-emerald-800 ring-1 ring-emerald-100 dark:bg-[linear-gradient(135deg,rgba(14,38,28,0.94),rgba(6,16,11,0.98))] dark:text-emerald-200 dark:ring-emerald-400/20">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               Manual verification · Zero fee · Full refund support if needed
             </m.div>
@@ -1327,7 +1327,7 @@ function SuccessReceipt({
       transition={{ type: "spring", stiffness: 280, damping: 26 }}
       className="mx-auto max-w-md pb-6"
     >
-      <div className="overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl">
+      <div className="overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/94 dark:shadow-[0_24px_80px_rgba(0,0,0,0.62)]">
         <div className="bg-gradient-to-br from-sidebar-primary/12 via-emerald-50/80 to-white px-6 pb-8 pt-10 text-center">
           <m.div
             initial={{ scale: 0.5, opacity: 0 }}

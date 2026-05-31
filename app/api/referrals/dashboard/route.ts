@@ -57,7 +57,7 @@ export async function GET() {
       .order('created_at', { ascending: false }),
     db
       .from('profiles')
-      .select('id, email, full_name')
+      .select('id, email, full_name, created_at')
       .eq('referred_by', user.id)
       .order('created_at', { ascending: false }),
   ])
@@ -78,7 +78,9 @@ export async function GET() {
   const profile = profileRes.data as ReferralProfile
   const rewards = (rewardsRes.data ?? []) as ReferralRewardRow[]
   const payoutRequests = (payoutsRes.data ?? []) as ReferralPayoutRequestRow[]
-  const referrals = (referralsRes.data ?? []) as Pick<Profile, 'id' | 'email' | 'full_name'>[]
+  const referrals = (referralsRes.data ?? []) as Array<
+    Pick<Profile, 'id' | 'email' | 'full_name' | 'created_at'>
+  >
   const referredIds = referrals.map((referral) => referral.id)
 
   let orderRows: Array<{
@@ -129,6 +131,7 @@ export async function GET() {
       rewardStatus: completed.length ? 'Active' : 'Signup tracked',
       lastActivity,
       generatedRewards: rewardsByUser.get(referral.id) ?? 0,
+      joinedAt: referral.created_at,
     }
   })
 

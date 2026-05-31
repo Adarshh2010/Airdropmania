@@ -128,7 +128,7 @@ export default function TransactionsPage() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <div className="mb-6 rounded-[1.5rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_18px_60px_rgba(16,24,40,0.08)] backdrop-blur-xl">
+        <div className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
           <p className="mb-2 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
             Settlement history
           </p>

@@ -40,6 +40,7 @@ export type ReferralDashboardData = {
     rewardStatus: string
     lastActivity: string | null
     generatedRewards: number
+    joinedAt?: string | null
   }>
 }
 
@@ -76,12 +77,16 @@ function displayName(profile: Pick<Profile, 'email' | 'full_name'>) {
 export async function fetchReferralDashboard(
   userId: string,
 ): Promise<ReferralDashboardData> {
-  const response = await fetch('/api/referrals/dashboard', {
-    cache: 'no-store',
-  }).catch(() => null)
+  try {
+    const response = await fetch('/api/referrals/dashboard', {
+      cache: 'no-store',
+    })
 
-  if (response?.ok) {
-    return (await response.json()) as ReferralDashboardData
+    if (response.ok) {
+      return (await response.json()) as ReferralDashboardData
+    }
+  } catch {
+    // Fall back to direct client queries below for local environments.
   }
 
   const supabase = createClient()
@@ -102,8 +107,8 @@ export async function fetchReferralDashboard(
       .eq('user_id', userId)
       .order('created_at', { ascending: false }),
     supabase
-      .from('profiles')
-      .select('id, email, full_name')
+    .from('profiles')
+      .select('id, email, full_name, created_at')
       .eq('referred_by', userId)
       .order('created_at', { ascending: false }),
   ])
@@ -115,7 +120,9 @@ export async function fetchReferralDashboard(
 
   const rewards = (rewardsRes.data ?? []) as ReferralRewardRow[]
   const payoutRequests = (payoutsRes.data ?? []) as ReferralPayoutRequestRow[]
-  const referrals = (referralsRes.data ?? []) as Pick<Profile, 'id' | 'email' | 'full_name'>[]
+  const referrals = (referralsRes.data ?? []) as Array<
+    Pick<Profile, 'id' | 'email' | 'full_name' | 'created_at'>
+  >
   const referredIds = referrals.map((referral) => referral.id)
 
   let orderRows: Array<{
@@ -163,6 +170,7 @@ export async function fetchReferralDashboard(
       rewardStatus: completed.length ? 'Active' : 'Signup tracked',
       lastActivity,
       generatedRewards: rewardsByUser.get(referral.id) ?? 0,
+      joinedAt: referral.created_at,
     }
   })
 

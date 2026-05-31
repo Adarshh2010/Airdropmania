@@ -50,9 +50,10 @@ import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
 const CHAIN_META = [
-  { id: "trc20", name: "TRC20", network: "Tron", fee: "0 USDT", speed: "Fastest" },
-  { id: "bep20", name: "BEP20", network: "BNB Smart Chain", fee: "0 USDT", speed: "Low gas" },
-  { id: "erc20", name: "ERC20", network: "Ethereum", fee: "0 USDT", speed: "Ethereum" },
+  { id: "trc20", name: "TRC20", network: "Tron", fee: "0 USDT", speed: "Fastest", disabled: false },
+  { id: "bep20", name: "BEP20", network: "BNB Smart Chain", fee: "0 USDT", speed: "Low gas", disabled: false },
+  { id: "erc20", name: "ERC20", network: "Ethereum", fee: "0 USDT", speed: "Ethereum", disabled: false },
+  { id: "sol", name: "SOL", network: "Solana", fee: "Coming soon", speed: "Coming soon", disabled: true },
 ] as const;
 
 const STEPS = ["Network", "Amount", "Payment", "Success"] as const;
@@ -424,6 +425,8 @@ export function CheckoutFlow() {
         walletAddress:
           item.id === "trc20"
             ? TRC20_USDT_ADDRESS
+            : item.id === "sol"
+              ? ""
             : EVM_USDT_ADDRESS,
       })),
     [wallets],
@@ -776,14 +779,20 @@ export function CheckoutFlow() {
                 <div className="mt-5 space-y-3">
                   {chains.map((item) => {
                     const selected = selectedChain === item.id;
+                    const disabled = Boolean(item.disabled);
                     return (
                       <m.button
                         key={item.id}
                         type="button"
-                        onClick={() => setSelectedChain(item.id)}
-                        whileTap={{ scale: 0.98 }}
+                        disabled={disabled}
+                        onClick={() => {
+                          if (!disabled) setSelectedChain(item.id);
+                        }}
+                        whileTap={disabled ? undefined : { scale: 0.98 }}
                         className={`relative w-full overflow-hidden rounded-2xl border p-5 text-left transition-all ${
-                          selected
+                          disabled
+                            ? "cursor-not-allowed border-sidebar-border bg-white/70 opacity-55 dark:bg-white/[0.03]"
+                            : selected
                             ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_0_0_1px_rgba(12,94,55,0.35),0_18px_45px_rgba(12,94,55,0.14)]"
                             : "border-sidebar-border bg-white hover:border-sidebar-primary/30 hover:bg-emerald-50/30"
                         }`}
@@ -799,11 +808,21 @@ export function CheckoutFlow() {
                             <p className="mt-1 text-sm text-sidebar-foreground/55">
                               {item.network}
                             </p>
-                            <p className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
-                              {item.speed} · Fee {item.fee}
+                            <p
+                              className={`mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium ring-1 ${
+                                disabled
+                                  ? "text-sidebar-foreground/45 ring-sidebar-border"
+                                  : "text-emerald-700 ring-emerald-100"
+                              }`}
+                            >
+                              {disabled ? "Coming soon" : `${item.speed} · Fee ${item.fee}`}
                             </p>
                           </div>
-                          {selected ? (
+                          {disabled ? (
+                            <span className="shrink-0 rounded-full bg-sidebar-foreground/5 px-3 py-1 text-xs font-semibold text-sidebar-foreground/45 ring-1 ring-sidebar-border">
+                              Soon
+                            </span>
+                          ) : selected ? (
                             <CheckCircle2 className="h-6 w-6 shrink-0 text-sidebar-primary" />
                           ) : (
                             <Wallet className="h-6 w-6 shrink-0 text-sidebar-foreground/25" />
@@ -1027,7 +1046,7 @@ export function CheckoutFlow() {
                         {method.disabledReason === "Add Payment Method" && (
                           <button
                             type="button"
-                            onClick={() => router.push("/dashboard/payment-methods")}
+                            onClick={() => router.push("/payment-methods")}
                             className="shrink-0 rounded-xl border border-sidebar-border bg-white px-3 py-2 text-xs font-semibold text-sidebar-primary transition hover:bg-emerald-50"
                           >
                             Add
@@ -1259,7 +1278,7 @@ export function CheckoutFlow() {
               orderDisplayId={orderDisplayId}
               chainLabel={chain.name}
               txHash={txHash.trim()}
-              onDone={() => router.push("/dashboard/transactions")}
+              onDone={() => router.push("/transactions")}
             />
           )}
         </AnimatePresence>

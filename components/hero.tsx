@@ -46,6 +46,7 @@ import {
 import { LiveSettlements } from "@/components/live-settlements";
 import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
 import { WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { APP_ROUTES } from "@/lib/domain";
 
 /* ─────────────────────────────────────────────────────────────────
    MOTION VARIANTS
@@ -381,7 +382,7 @@ function HeroSection() {
 
             <div className="mt-4 flex flex-col sm:flex-row items-center justify-center lg:mt-7 lg:justify-start gap-3.5">
               <Link
-                href="/login?next=%2Fdashboard%2Fcreate-order"
+                href={APP_ROUTES.register}
                 className="w-full sm:w-auto"
               >
                 <Button className="w-full bg-[#5142f4] hover:bg-[#4435e8] text-white px-8 py-6 text-base rounded-2xl shadow-xl shadow-[#5142f4]/20 transition-all duration-200 group hover:-translate-y-0.5 sm:w-auto">

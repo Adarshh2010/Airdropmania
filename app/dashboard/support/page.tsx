@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { marketingUrl } from "@/lib/domain";
 
 const faqs = [
   {
@@ -252,7 +253,7 @@ export default function SupportPage() {
               ))}
             </div>
 
-            <Link href="/#faq">
+            <Link href={marketingUrl("/#faq")}>
               <Button
                 variant="outline"
                 className="w-full mt-4 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"

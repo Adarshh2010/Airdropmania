@@ -223,7 +223,7 @@ export default function DashboardPage() {
                 </p>
               </div>
               <Link
-                href="/dashboard/create-order"
+                href="/create-order"
                 onClick={() => setWalletOpen(false)}
                 className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985]"
               >
@@ -262,7 +262,7 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
-          <Link href="/dashboard/create-order" className="max-w-full flex-shrink-0 max-[430px]:self-start">
+          <Link href="/create-order" className="max-w-full flex-shrink-0 max-[430px]:self-start">
             <button
               className="flex max-w-full items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white active:scale-95 transition-all duration-150"
               style={{
@@ -347,7 +347,7 @@ export default function DashboardPage() {
           <h2 className="min-w-0 truncate text-[14px] lg:text-base font-semibold text-sidebar-foreground tracking-[-0.015em]">
             Recent Transactions
           </h2>
-          <Link href="/dashboard/transactions">
+          <Link href="/transactions">
             <button className="flex shrink-0 items-center gap-1 text-[12px] lg:text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors">
               View all
               <ArrowRight className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export default function DashboardPage() {
           {!loading && recentTransactions.length === 0 && (
             <div className="px-4 py-10 text-center text-[13px] text-sidebar-foreground/45">
               No transactions yet.{" "}
-              <Link href="/dashboard/create-order" className="text-emerald-600 font-medium underline underline-offset-2">
+              <Link href="/create-order" className="text-emerald-600 font-medium underline underline-offset-2">
                 Create your first order
               </Link>
             </div>

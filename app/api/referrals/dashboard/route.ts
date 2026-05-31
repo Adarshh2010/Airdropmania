@@ -6,6 +6,7 @@ import type {
   ReferralPayoutRequestRow,
   ReferralRewardRow,
 } from '@/lib/db/types'
+import { REFERRAL_RATE_PER_TRANSACTION } from '@/lib/referrals/config'
 
 type ReferralProfile = Pick<
   Profile,
@@ -24,6 +25,15 @@ function displayName(profile: Pick<Profile, 'email' | 'full_name'>) {
   const [local, domain] = profile.email.split('@')
   if (!domain) return local || 'Referral'
   return `${local.slice(0, 2)}•••@${domain}`
+}
+
+function referralRateForCount(count: number) {
+  return count >= 6 ? 0.005 : REFERRAL_RATE_PER_TRANSACTION
+}
+
+function inferredVolumeFromRewards(rewardAmount: number, referralCount: number) {
+  const rate = referralRateForCount(referralCount)
+  return rate > 0 ? rewardAmount / rate : 0
 }
 
 export async function GET() {
@@ -112,12 +122,22 @@ export async function GET() {
     )
   }
 
+  const signupReferralCount = Math.max(
+    Number(profile.total_referrals ?? 0),
+    referrals.length,
+  )
+
   const referredUsers = referrals.map((referral) => {
     const completed = orderRows.filter((order) => order.user_id === referral.id)
-    const referredVolume = completed.reduce(
+    const directVolume = completed.reduce(
       (sum, order) => sum + Number(order.usdt_amount),
       0,
     )
+    const generatedRewards = rewardsByUser.get(referral.id) ?? 0
+    const referredVolume =
+      directVolume > 0
+        ? directVolume
+        : inferredVolumeFromRewards(generatedRewards, signupReferralCount)
     const lastActivity =
       completed
         .map((order) => order.created_at)
@@ -130,7 +150,7 @@ export async function GET() {
       referredVolume,
       rewardStatus: completed.length ? 'Active' : 'Signup tracked',
       lastActivity,
-      generatedRewards: rewardsByUser.get(referral.id) ?? 0,
+      generatedRewards,
       joinedAt: referral.created_at,
     }
   })
@@ -143,10 +163,6 @@ export async function GET() {
     .reduce((sum, reward) => sum + Number(reward.reward_amount), 0)
   const claimedBalance = Number(profile.referral_claimed ?? 0)
   const lifetimeEarnings = Number(profile.referral_earnings ?? 0)
-  const signupReferralCount = Math.max(
-    Number(profile.total_referrals ?? 0),
-    referrals.length,
-  )
 
   return NextResponse.json({
     profile,

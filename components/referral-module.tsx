@@ -209,7 +209,7 @@ export function ReferralModule() {
               type="button"
               disabled={!canClaim}
               onClick={() => setClaimOpen((open) => !open)}
-              className="h-10 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold hover:bg-sidebar-primary/90 disabled:bg-white/70 disabled:text-sidebar-foreground/40 dark:disabled:bg-white/10 dark:disabled:text-sidebar-foreground/35"
+              className="hidden h-10 rounded-xl border border-sidebar-primary/20 bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.14)] hover:bg-sidebar-primary/90 disabled:border-sidebar-border disabled:bg-[var(--dashboard-card-surface)] disabled:text-sidebar-foreground/55 disabled:shadow-none dark:border-emerald-400/25 dark:text-[#06120c] dark:disabled:border-emerald-400/15 dark:disabled:bg-black/25 dark:disabled:text-emerald-50/55 sm:inline-flex"
             >
               {claimStatus === "sent" ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -219,7 +219,7 @@ export function ReferralModule() {
               ) : canClaim ? (
                 "Claim Rewards"
               ) : (
-                "No rewards to claim"
+                "Claim"
               )}
             </Button>
           </div>
@@ -335,6 +335,23 @@ export function ReferralModule() {
                 style={{ width: `${claimProgress}%` }}
               />
             </div>
+            <Button
+              type="button"
+              disabled={!canClaim}
+              onClick={() => setClaimOpen((open) => !open)}
+              className="mt-4 inline-flex h-11 w-full rounded-xl border border-sidebar-primary/20 bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.14)] hover:bg-sidebar-primary/90 disabled:border-sidebar-border disabled:bg-[var(--dashboard-card-surface)] disabled:text-sidebar-foreground/60 disabled:shadow-none dark:border-emerald-400/25 dark:text-[#06120c] dark:disabled:border-emerald-400/15 dark:disabled:bg-black/25 dark:disabled:text-emerald-50/60 sm:hidden"
+            >
+              {claimStatus === "sent" ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4" />
+                  Request sent
+                </span>
+              ) : canClaim ? (
+                "Claim Rewards"
+              ) : (
+                "Claim"
+              )}
+            </Button>
             {claimOpen && (
               <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <Input
@@ -414,7 +431,15 @@ export function ReferralModule() {
                         <p className="truncate text-sm font-semibold text-sidebar-foreground">
                           {referral.displayName}
                         </p>
-                        <p className="text-xs text-sidebar-foreground/50">
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                            Volume {formatUsd(referral.referredVolume)}
+                          </span>
+                          <span className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-sidebar-foreground/55 ring-1 ring-emerald-950/8 dark:bg-black/25 dark:ring-emerald-400/15">
+                            {referral.rewardStatus}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-sidebar-foreground/50">
                           {referral.rewardStatus} · {referral.lastActivity ? safeDate(referral.lastActivity) : joinedDate(referral.joinedAt)}
                         </p>
                       </div>

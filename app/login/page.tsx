@@ -12,6 +12,7 @@ import { signInWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
+import { MARKETING_BASE_URL } from "@/lib/domain";
 
 /* ─── variants ──────────────────────────────────────────────── */
 
@@ -333,7 +334,7 @@ export default function LoginPage() {
         className="fixed top-5 left-5 z-20"
       >
         <Link
-          href="/"
+          href={MARKETING_BASE_URL}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors bg-white/70 dark:bg-white/10 backdrop-blur-md px-3 py-2 rounded-full ring-1 ring-border/50 shadow-sm"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -553,7 +554,7 @@ export default function LoginPage() {
                 {/* Sign up CTA */}
                 <motion.div variants={itemUp}>
                   <Link
-                    href={`/signup?next=${encodeURIComponent(nextPath)}`}
+                    href={`/register?next=${encodeURIComponent(nextPath)}`}
                     className="flex items-center justify-center gap-2 w-full h-12 rounded-2xl border-2 border-border dark:border-white/[0.1] bg-transparent hover:bg-white/60 dark:hover:bg-white/[0.05] text-foreground font-semibold text-sm transition-all duration-200 hover:border-[#5142f4]/40"
                   >
                     Create an account

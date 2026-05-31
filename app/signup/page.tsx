@@ -20,7 +20,13 @@ import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-cli
 import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
-import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referrals/config";
+import {
+  REFERRAL_STORAGE_KEY,
+  normalizeReferralCode,
+  readReferralCookie,
+  writeReferralCookie,
+} from "@/lib/referrals/config";
+import { MARKETING_BASE_URL, marketingUrl } from "@/lib/domain";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS 
@@ -514,12 +520,14 @@ export default function SignupPage() {
     const storedReferral = normalizeReferralCode(
       window.localStorage.getItem(REFERRAL_STORAGE_KEY),
     );
+    const cookieReferral = readReferralCookie();
     if (next?.startsWith("/")) setNextPath(next);
-    if (urlReferral || storedReferral) {
-      const code = urlReferral || storedReferral;
+    if (urlReferral || storedReferral || cookieReferral) {
+      const code = urlReferral || storedReferral || cookieReferral;
       setReferralCode(code);
       setReferralLocked(true);
       window.localStorage.setItem(REFERRAL_STORAGE_KEY, code);
+      writeReferralCookie(code);
     }
   }, []);
 
@@ -548,6 +556,7 @@ export default function SignupPage() {
       const normalizedReferral = normalizeReferralCode(referralCode);
       if (normalizedReferral) {
         window.localStorage.setItem(REFERRAL_STORAGE_KEY, normalizedReferral);
+        writeReferralCookie(normalizedReferral);
       }
 
       const { data, error } = await signUpWithEmail(
@@ -637,7 +646,7 @@ export default function SignupPage() {
         className="fixed top-5 left-5 z-20"
       >
         <Link
-          href="/"
+          href={MARKETING_BASE_URL}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors bg-white/70 dark:bg-white/10 backdrop-blur-md px-3 py-2 rounded-full ring-1 ring-border/50 shadow-sm"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -823,9 +832,9 @@ export default function SignupPage() {
                           {/* Terms */}
                           <p className="text-[11px] text-muted-foreground text-center leading-relaxed px-2">
                             By signing up you agree to our{" "}
-                            <Link href="/terms" className="text-[#5142f4] dark:text-[#8b7ff8] hover:underline">Terms</Link>
+                            <Link href={marketingUrl("/terms")} className="text-[#5142f4] dark:text-[#8b7ff8] hover:underline">Terms</Link>
                             {" "}and{" "}
-                            <Link href="/privacy" className="text-[#5142f4] dark:text-[#8b7ff8] hover:underline">Privacy Policy</Link>
+                            <Link href={marketingUrl("/privacy")} className="text-[#5142f4] dark:text-[#8b7ff8] hover:underline">Privacy Policy</Link>
                           </p>
 
                           <div className="flex gap-2.5 pt-1">

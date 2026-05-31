@@ -4,6 +4,62 @@ import { fetchProfileRole } from '@/lib/auth/profile-role'
 import { resolvePostAuthPath } from '@/lib/auth/redirect-path'
 import { getSupabasePublicEnv, hasSupabasePublicEnv } from '@/lib/supabase/env'
 
+const MARKETING_HOSTS = new Set(['amotcx.com', 'www.amotcx.com'])
+const APP_HOST = 'app.amotcx.com'
+
+const LEGACY_APP_PATHS: Record<string, string> = {
+  '/signup': '/register',
+  '/dashboard/create-order': '/create-order',
+  '/dashboard/transactions': '/transactions',
+  '/dashboard/referrals': '/referrals',
+  '/dashboard/payment-methods': '/payment-methods',
+  '/dashboard/profile': '/profile',
+  '/dashboard/support': '/support',
+}
+
+function isAppPath(pathname: string) {
+  return (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/signup' ||
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/create-order' ||
+    pathname === '/transactions' ||
+    pathname === '/referrals' ||
+    pathname === '/payment-methods' ||
+    pathname === '/profile' ||
+    pathname === '/support' ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname.startsWith('/auth/')
+  )
+}
+
+function isProtectedAppPath(pathname: string) {
+  return (
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/create-order' ||
+    pathname === '/transactions' ||
+    pathname === '/referrals' ||
+    pathname === '/payment-methods' ||
+    pathname === '/profile' ||
+    pathname === '/support'
+  )
+}
+
+function redirectWithSessionToUrl(
+  sessionResponse: NextResponse,
+  url: URL,
+) {
+  const redirect = NextResponse.redirect(url)
+  sessionResponse.cookies.getAll().forEach((cookie) => {
+    redirect.cookies.set(cookie)
+  })
+  return redirect
+}
+
 function redirectWithSession(
   request: NextRequest,
   sessionResponse: NextResponse,
@@ -30,9 +86,37 @@ export async function updateSession(request: NextRequest) {
     request,
   })
   const pathname = request.nextUrl.pathname
-  const isDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const host = request.headers.get('host')?.split(':')[0] ?? ''
+  const isMarketingHost = MARKETING_HOSTS.has(host)
+  const isAppHost = host === APP_HOST
+  const legacyPath = LEGACY_APP_PATHS[pathname]
+  const isDashboard = isProtectedAppPath(pathname)
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
-  const isAuthPage = pathname === '/login' || pathname === '/signup'
+  const isAuthPage =
+    pathname === '/login' || pathname === '/register' || pathname === '/signup'
+
+  if (legacyPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = legacyPath
+    if (isMarketingHost) url.host = APP_HOST
+    return redirectWithSessionToUrl(supabaseResponse, url)
+  }
+
+  if (isMarketingHost && isAppPath(pathname)) {
+    const url = request.nextUrl.clone()
+    url.host = APP_HOST
+    return redirectWithSessionToUrl(supabaseResponse, url)
+  }
+
+  if (isAppHost && (pathname === '/' || pathname === '/terms' || pathname === '/privacy')) {
+    const url = request.nextUrl.clone()
+    if (pathname === '/') {
+      url.pathname = '/dashboard'
+    } else {
+      url.host = 'amotcx.com'
+    }
+    return redirectWithSessionToUrl(supabaseResponse, url)
+  }
 
   if (!hasSupabasePublicEnv()) {
     if (isDashboard || isAdmin) {

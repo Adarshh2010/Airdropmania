@@ -23,15 +23,16 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ReferralSync } from "@/components/referral-sync";
+import { MARKETING_BASE_URL } from "@/lib/domain";
 
 const navItems = [
-  { name: "Dashboard",       href: "/dashboard",                 icon: LayoutDashboard },
-  { name: "Create Order",    href: "/dashboard/create-order",    icon: PlusCircle      },
-  { name: "Transactions",    href: "/dashboard/transactions",    icon: History         },
-  { name: "Referrals",       href: "/dashboard/referrals",       icon: Gift            },
-  { name: "Payment Methods", href: "/dashboard/payment-methods", icon: CreditCard      },
-  { name: "Profile",         href: "/dashboard/profile",         icon: User            },
-  { name: "Support",         href: "/dashboard/support",         icon: Headphones      },
+  { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard },
+  { name: "Create Order",    href: "/create-order",     icon: PlusCircle      },
+  { name: "Transactions",    href: "/transactions",     icon: History         },
+  { name: "Referrals",       href: "/referrals",        icon: Gift            },
+  { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard      },
+  { name: "Profile",         href: "/profile",          icon: User            },
+  { name: "Support",         href: "/support",          icon: Headphones      },
 ];
 
 /* ─── Sidebar content ─────────────────────────────────────────────────────── */
@@ -61,7 +62,7 @@ function SidebarContent({
       {/* Logo */}
       <div className="px-5 pt-6 pb-5">
         <Link
-          href="/"
+          href={MARKETING_BASE_URL}
           className="flex items-center gap-3 group w-fit"
           onClick={() => onNavClick?.("/")}
         >
@@ -338,7 +339,7 @@ export default function DashboardLayout({
           boxShadow: "var(--dashboard-topbar-shadow)",
         }}
       >
-        <Link href="/" className="flex items-center gap-2.5 group">
+        <Link href={MARKETING_BASE_URL} className="flex items-center gap-2.5 group">
           <BrandMark size="sm" />
           <span
             className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]"

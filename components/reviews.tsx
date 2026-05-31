@@ -5,6 +5,7 @@ const reviews = [
   {
     name: "Rajesh K.",
     location: "Mumbai",
+    tone: "from-emerald-200 via-slate-100 to-emerald-900/45",
     rating: 5,
     text: "Been using Airdrop Mania for 6 months now. Settlement is always on time, usually within 20 minutes. The rates are competitive and support is very responsive on Telegram.",
     amount: "\u20B92.5L+ converted",
@@ -12,6 +13,7 @@ const reviews = [
   {
     name: "Priya S.",
     location: "Bangalore",
+    tone: "from-emerald-100 via-white to-emerald-800/45",
     rating: 5,
     text: "Finally found a reliable OTC service. No hidden fees, transparent process. I appreciate that they verify everything manually - makes me feel secure about my funds.",
     amount: "\u20B91.8L+ converted",
@@ -19,6 +21,7 @@ const reviews = [
   {
     name: "Amit D.",
     location: "Delhi",
+    tone: "from-amber-100 via-slate-50 to-emerald-800/45",
     rating: 5,
     text: "Quick and professional. Support team resolved issues within an hour. Now I'm a regular customer.",
     amount: "\u20B94L+ converted",
@@ -26,6 +29,7 @@ const reviews = [
   {
     name: "Sneha R.",
     location: "Hyderabad",
+    tone: "from-sky-100 via-white to-emerald-900/45",
     rating: 5,
     text: "The calculator feature is great - I know exactly what I receive before sending USDT. No surprises. Highly recommend for anyone looking for a trustworthy service.",
     amount: "\u20B975K+ converted",
@@ -57,9 +61,13 @@ export function Reviews() {
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-accent/20 to-blue-100 flex items-center justify-center ring-4 ring-white shadow-sm">
-                    <span className="font-semibold text-accent">{review.name.charAt(0)}</span>
-                    <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-accent ring-2 ring-white">
+                  <div className="relative grid h-14 w-14 place-items-center rounded-full bg-white/85 p-1 shadow-[0_16px_36px_rgba(0,0,0,0.16)] ring-1 ring-white/70 dark:bg-white/10 dark:ring-white/15">
+                    <div className={`absolute inset-1 rounded-full bg-gradient-to-br ${review.tone}`} />
+                    <div className="absolute inset-1 rounded-full bg-[radial-gradient(circle_at_32%_24%,rgba(255,255,255,0.95),rgba(255,255,255,0.22)_38%,rgba(255,255,255,0)_62%)]" />
+                    <span className="relative text-base font-semibold text-accent drop-shadow-sm">
+                      {review.name.charAt(0)}
+                    </span>
+                    <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-accent shadow-sm ring-2 ring-background">
                       <BadgeCheck className="h-2.5 w-2.5 text-white" />
                     </span>
                   </div>

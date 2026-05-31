@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import { useRate } from "@/components/rate-provider";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { APP_ROUTES } from "@/lib/domain";
 
 const navItems = [
   { label: "Home", href: "/#home" },
   { label: "Features", href: "/#features" },
-  { label: "Transactions", href: "/dashboard/transactions" },
+  { label: "Transactions", href: APP_ROUTES.transactions },
   { label: "Calculator", href: "/#sell-usdt" },
   { label: "Support", href: "/#support" },
   { label: "FAQ", href: "/#faq" },
@@ -83,7 +84,7 @@ export function Navbar() {
                 </span>
               )}
             </div>
-            <Link href="/login?next=%2Fdashboard%2Fcreate-order">
+            <Link href={APP_ROUTES.dashboard}>
               <Button size="sm" className="h-11 rounded-2xl bg-[#5142f4] px-6 text-base font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20">
                 Open App
                 <ArrowRight className="h-4 w-4" />
@@ -104,7 +105,7 @@ export function Navbar() {
               )}
             </div>
             <ThemeToggle />
-            <Link href="/login?next=%2Fdashboard%2Fcreate-order">
+            <Link href={APP_ROUTES.dashboard}>
               <Button
                 size="sm"
                 className="h-9 rounded-full bg-[#5142f4] px-3 text-sm font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20"
@@ -164,7 +165,7 @@ export function Navbar() {
 
             <div className="mx-auto max-w-sm pt-8">
               <Link
-                href="/login?next=%2Fdashboard%2Fcreate-order"
+                href={APP_ROUTES.dashboard}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 <Button className="h-14 w-full rounded-2xl bg-[#5142f4] text-lg font-extrabold shadow-xl shadow-[#5142f4]/20 hover:bg-[#4435e8]">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mail, MessageCircle, Phone, Shield } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { APP_ROUTES } from "@/lib/domain";
 
 function XIcon({ className }: { className?: string }) {
   return (
@@ -72,7 +73,7 @@ export function Footer() {
             <ul className="space-y-3">
               <li>
                 <Link
-                  href="/login"
+                  href={APP_ROUTES.login}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Login
@@ -80,7 +81,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/signup"
+                  href={APP_ROUTES.register}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Sign Up

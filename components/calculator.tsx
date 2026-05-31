@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRate } from "@/components/rate-provider";
+import { APP_ROUTES } from "@/lib/domain";
 
 const chains = [
   { id: "trc20", name: "TRC20 (Tron)", fee: "0 USDT" },
@@ -162,7 +163,7 @@ export function Calculator() {
               </div>
             </div>
 
-            <Link href="/login?next=%2Fdashboard%2Fcreate-order" className="block">
+            <Link href={APP_ROUTES.createOrder} className="block">
               <Button
                 size="lg"
                 className="w-full h-14 text-lg rounded-xl bg-primary hover:bg-primary/90"

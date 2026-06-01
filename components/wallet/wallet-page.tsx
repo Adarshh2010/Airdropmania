@@ -150,7 +150,7 @@ function formatRelativeTime(value: string) {
   return formatDateTime(value);
 }
 
-function activityTone(type: string) {
+function activityTone(type: string, metadata?: Record<string, unknown>) {
   if (type === "deposit") {
     return {
       icon: ArrowDownCircle,
@@ -168,6 +168,14 @@ function activityTone(type: string) {
   }
 
   if (type === "admin_adjustment") {
+    if (metadata?.source === "referral_claim") {
+      return {
+        icon: BadgeCheck,
+        label: "Referral Reward",
+        className: "bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
+      };
+    }
+
     return {
       icon: BadgeCheck,
       label: "Wallet Adjustment",
@@ -489,16 +497,22 @@ export function WalletPage() {
               </div>
 
               <div className="mt-3 grid items-start gap-4 sm:mt-5 lg:grid-cols-[minmax(180px,240px)_1fr]">
-                <div className="relative mx-auto w-full max-w-[154px] rounded-[1.35rem] bg-slate-50/90 p-2.5 shadow-[0_18px_45px_-38px_rgba(12,40,24,0.55)] ring-1 ring-slate-200/80 dark:bg-[radial-gradient(circle_at_50%_35%,rgba(16,185,129,0.13),rgba(255,255,255,0.045)_46%,rgba(0,0,0,0.22)_100%)] dark:ring-emerald-300/15 dark:shadow-[0_28px_70px_-48px_rgba(16,185,129,0.55)] sm:max-w-[240px] sm:rounded-[1.75rem] sm:p-4 lg:mx-0">
-                  <div className="pointer-events-none absolute inset-2 rounded-[1.15rem] bg-emerald-200/10 blur-xl dark:bg-emerald-300/10" />
-                  <div className="relative aspect-square overflow-hidden rounded-[1.1rem] bg-white p-2 ring-1 ring-black/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.92),0_14px_34px_-30px_rgba(15,23,42,0.9)] dark:ring-white/70">
+                <div className="relative mx-auto w-full max-w-[158px] rounded-[1.5rem] bg-[linear-gradient(145deg,rgba(255,255,255,0.96),rgba(236,246,240,0.88))] p-[1px] shadow-[0_22px_54px_-42px_rgba(12,40,24,0.75)] ring-1 ring-emerald-900/5 dark:bg-[linear-gradient(145deg,rgba(187,247,208,0.22),rgba(255,255,255,0.06)_42%,rgba(2,6,4,0.24))] dark:shadow-[0_34px_84px_-54px_rgba(16,185,129,0.75)] dark:ring-emerald-300/18 sm:max-w-[228px] sm:rounded-[1.9rem] lg:mx-0">
+                  <div className="pointer-events-none absolute -inset-5 rounded-[2rem] bg-emerald-300/10 blur-3xl dark:bg-emerald-400/16" />
+                  <div className="relative rounded-[1.45rem] bg-white p-2.5 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.05),0_1px_0_rgba(255,255,255,0.9)] dark:bg-white sm:rounded-[1.8rem] sm:p-3">
+                    <div className="pointer-events-none absolute inset-2 rounded-[1.15rem] border border-slate-950/5 dark:border-slate-950/10 sm:inset-2.5 sm:rounded-[1.45rem]" />
+                    <div className="relative aspect-square overflow-hidden rounded-[1rem] bg-white p-1.5 sm:rounded-[1.25rem] sm:p-2">
+                      <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 h-6 w-6 rounded-tl-[0.9rem] border-l-2 border-t-2 border-emerald-600/45 sm:left-2 sm:top-2" />
+                      <span className="pointer-events-none absolute right-1.5 top-1.5 z-10 h-6 w-6 rounded-tr-[0.9rem] border-r-2 border-t-2 border-emerald-600/45 sm:right-2 sm:top-2" />
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 h-6 w-6 rounded-bl-[0.9rem] border-b-2 border-l-2 border-emerald-600/45 sm:bottom-2 sm:left-2" />
+                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 z-10 h-6 w-6 rounded-br-[0.9rem] border-b-2 border-r-2 border-emerald-600/45 sm:bottom-2 sm:right-2" />
                     {activeQr ? (
                       <Image
                         src={activeQr}
                         alt={`${activeNetwork.label} deposit QR`}
                         fill
-                        sizes="(max-width: 768px) 220px, 240px"
-                        className="object-contain p-2"
+                        sizes="(max-width: 768px) 158px, 228px"
+                        className="object-contain p-1.5"
                         priority
                       />
                     ) : (
@@ -506,6 +520,7 @@ export function WalletPage() {
                         QR not configured
                       </div>
                     )}
+                    </div>
                   </div>
                 </div>
 
@@ -758,9 +773,14 @@ export function WalletPage() {
               ) : overview.transactions.length ? (
                 <div className="relative space-y-3">
                   {overview.transactions.map((entry) => {
-                    const meta = activityTone(entry.transaction_type);
+                    const meta = activityTone(entry.transaction_type, entry.metadata);
                     const Icon = meta.icon;
                     const positive = Number(entry.amount) > 0;
+                    const transactionLabel =
+                      entry.transaction_type === "admin_adjustment" &&
+                      entry.metadata?.source === "referral_claim"
+                        ? "Referral claim"
+                        : walletTransactionLabel(entry.transaction_type);
                     return (
                       <div
                         key={entry.id}
@@ -777,7 +797,7 @@ export function WalletPage() {
                                   {meta.label}
                                 </p>
                                 <p className="mt-1 text-xs text-sidebar-foreground/50">
-                                  {walletTransactionLabel(entry.transaction_type)}
+                                  {transactionLabel}
                                   {entry.tx_hash ? ` · ${truncateHash(entry.tx_hash)}` : ""}
                                 </p>
                               </div>

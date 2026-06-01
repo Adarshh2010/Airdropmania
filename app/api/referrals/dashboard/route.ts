@@ -156,7 +156,11 @@ export async function GET() {
   })
 
   const availableBalance = rewards
-    .filter((reward) => reward.status === 'pending' && !reward.payout_request_id)
+    .filter(
+      (reward) =>
+        (reward.status === 'pending' || reward.status === 'approved') &&
+        !reward.payout_request_id,
+    )
     .reduce((sum, reward) => sum + Number(reward.reward_amount), 0)
   const reservedBalance = rewards
     .filter((reward) => reward.payout_request_id && reward.status !== 'claimed')

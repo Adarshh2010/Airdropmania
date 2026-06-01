@@ -194,7 +194,11 @@ export async function fetchReferralDashboard(
   })
 
   const availableBalance = rewards
-    .filter((reward) => reward.status === 'pending' && !reward.payout_request_id)
+    .filter(
+      (reward) =>
+        (reward.status === 'pending' || reward.status === 'approved') &&
+        !reward.payout_request_id,
+    )
     .reduce((sum, reward) => sum + Number(reward.reward_amount), 0)
   const reservedBalance = rewards
     .filter((reward) => reward.payout_request_id && reward.status !== 'claimed')
@@ -216,18 +220,16 @@ export async function fetchReferralDashboard(
   }
 }
 
-export async function requestReferralPayout(input: {
-  upiId: string
-  accountHolderName: string
-}) {
+export async function claimReferralRewardsToWallet() {
   const supabase = createClient()
-  const { data, error } = await supabase.rpc('request_referral_payout', {
-    payout_upi_id: input.upiId,
-    payout_account_holder_name: input.accountHolderName,
-  })
+  const { data, error } = await supabase.rpc('claim_referral_rewards_to_wallet')
 
   if (error) throw error
-  return data as ReferralPayoutRequestRow
+  return data as {
+    amount: number
+    balance_after: number
+    payout_request_id: string
+  }
 }
 
 export async function attachReferralCodeForCurrentUser(referralCode: string) {

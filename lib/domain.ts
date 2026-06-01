@@ -18,6 +18,7 @@ export const APP_ROUTES = {
   login: appUrl("/login"),
   register: appUrl("/register"),
   dashboard: appUrl("/dashboard"),
+  wallet: appUrl("/wallet"),
   createOrder: appUrl("/create-order"),
   transactions: appUrl("/transactions"),
   referrals: appUrl("/referrals"),

@@ -1,4 +1,10 @@
 import { createClient } from '@/lib/supabase/client'
+import {
+  parseWalletDepositConfig,
+  walletConfigToAddressMap,
+  type WalletDepositConfig,
+  type WalletAddressMap,
+} from '@/lib/wallet/deposit-config'
 
 export const DEFAULT_USD_INR_RATE = 83.25
 export const DEFAULT_RATE_SPREAD = 1
@@ -13,12 +19,6 @@ export type ExchangeRateSettings = {
 }
 
 const RATE_CACHE_KEY = 'airdrop-mania-rate'
-
-const DEFAULT_WALLETS = {
-  trc20: 'TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF',
-  bep20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
-  erc20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
-}
 
 export const DEFAULT_RATE_SETTINGS: ExchangeRateSettings = {
   mode: 'default',
@@ -176,7 +176,7 @@ export async function saveExchangeRateSettings(settings: ExchangeRateSettings) {
   return parseRateSettings(settings)
 }
 
-export async function fetchWalletAddresses() {
+export async function fetchWalletDepositConfig(): Promise<WalletDepositConfig> {
   const supabase = createClient()
   const { data, error } = await supabase
     .from('platform_settings')
@@ -184,12 +184,17 @@ export async function fetchWalletAddresses() {
     .eq('key', 'wallets')
     .maybeSingle()
 
-  if (error || !data?.value) return DEFAULT_WALLETS
-
-  const wallets = data.value as Record<string, string>
-  return {
-    trc20: wallets.trc20 ?? DEFAULT_WALLETS.trc20,
-    bep20: wallets.bep20 ?? DEFAULT_WALLETS.bep20,
-    erc20: wallets.erc20 ?? DEFAULT_WALLETS.erc20,
+  if (error) {
+    throw new Error('Could not load deposit wallet settings.')
   }
+
+  if (!data?.value) {
+    throw new Error('Deposit wallet settings are missing.')
+  }
+
+  return parseWalletDepositConfig(data.value)
+}
+
+export async function fetchWalletAddresses(): Promise<WalletAddressMap> {
+  return walletConfigToAddressMap(await fetchWalletDepositConfig())
 }

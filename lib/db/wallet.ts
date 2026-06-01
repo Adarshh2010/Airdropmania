@@ -1,0 +1,141 @@
+import type {
+  DepositRequestRow,
+  OrderRow,
+  PaymentSnapshot,
+  WalletBalanceRow,
+  WalletTransactionRow,
+} from '@/lib/db/types'
+
+export type WalletOverview = {
+  balance: number
+  transactions: WalletTransactionRow[]
+  deposits: DepositRequestRow[]
+}
+
+export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20'
+
+export const WALLET_ASSET = 'USDT' as const
+
+export function normalizeWalletNetwork(value: string): WalletDepositNetwork {
+  const network = value.trim().toLowerCase()
+  if (network !== 'trc20' && network !== 'bep20' && network !== 'erc20') {
+    throw new Error('Unsupported network')
+  }
+  return network
+}
+
+export function normalizeWalletTxHash(value: string) {
+  const txHash = value.trim()
+  if (txHash.length < 64) throw new Error('Invalid TX hash')
+  if (txHash.length > 128) {
+    throw new Error('Invalid TX hash')
+  }
+  if (!/^[A-Za-z0-9]+$/.test(txHash)) {
+    throw new Error('Invalid TX hash')
+  }
+  return txHash
+}
+
+export async function fetchWalletOverview(): Promise<WalletOverview> {
+  const response = await fetch('/api/wallet/overview', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  const data = (await response.json().catch(() => null)) as
+    | (WalletOverview & { error?: string })
+    | null
+
+  if (!response.ok) {
+    throw new Error(data?.error ?? 'Could not load wallet balance.')
+  }
+
+  return {
+    balance: Number(data?.balance ?? 0),
+    transactions: data?.transactions ?? [],
+    deposits: data?.deposits ?? [],
+  }
+}
+
+export async function submitWalletDeposit(input: {
+  network: WalletDepositNetwork
+  txHash: string
+}) {
+  const response = await fetch('/api/wallet/deposits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(input),
+  })
+
+  const data = (await response.json().catch(() => null)) as
+    | { deposit?: DepositRequestRow; balance?: number; error?: string }
+    | null
+
+  if (!response.ok || !data?.deposit) {
+    throw new Error(data?.error ?? 'Deposit verification failed.')
+  }
+
+  return {
+    deposit: data.deposit,
+    balance: Number(data.balance ?? 0),
+  }
+}
+
+export async function createWalletOrder(input: {
+  usdtAmount: number
+  inrAmount: number
+  rate: number
+  paymentMode: string
+  paymentSnapshot: PaymentSnapshot
+}) {
+  const response = await fetch('/api/wallet/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(input),
+  })
+
+  const data = (await response.json().catch(() => null)) as
+    | { order?: OrderRow; balance?: number; error?: string }
+    | null
+
+  if (!response.ok || !data?.order) {
+    throw new Error(data?.error ?? 'Could not create wallet order.')
+  }
+
+  return {
+    order: data.order,
+    balance: Number(data.balance ?? 0),
+  }
+}
+
+export function formatWalletUsdt(amount: number) {
+  return amount.toLocaleString('en-IN', {
+    maximumFractionDigits: 4,
+    minimumFractionDigits: 2,
+  })
+}
+
+export function walletTransactionLabel(type: WalletTransactionRow['transaction_type']) {
+  if (type === 'deposit') return 'Deposit'
+  if (type === 'order_debit') return 'Order'
+  if (type === 'order_refund') return 'Refund'
+  return 'Adjustment'
+}
+
+export type WalletAdminBalanceRow = WalletBalanceRow & {
+  profiles?: {
+    email: string | null
+    full_name: string | null
+    phone: string | null
+  } | null
+}
+
+export type WalletAdminDepositRow = DepositRequestRow & {
+  profiles?: {
+    email: string | null
+    full_name: string | null
+  } | null
+}

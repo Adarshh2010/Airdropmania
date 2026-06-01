@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useRate } from "@/components/rate-provider";
+import { fetchWalletAddresses } from "@/lib/db/settings";
+import type { WalletDepositNetwork } from "@/lib/db/wallet";
 
 const chains = [
   { id: "trc20", name: "TRC20 (Tron)", enabled: true, fee: "1" },
@@ -50,6 +52,7 @@ export default function AdminSettingsPage() {
   const [maxAmount, setMaxAmount] = useState("50000");
   const [chainSettings, setChainSettings] = useState(chains);
   const [paymentSettings, setPaymentSettings] = useState(paymentMethods);
+  const [walletAddresses, setWalletAddresses] = useState<Partial<Record<WalletDepositNetwork, string>>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
 
@@ -58,6 +61,12 @@ export default function AdminSettingsPage() {
     setRateMode(mode);
     setRateInput(customRate.toFixed(2));
   }, [customRate, isSaving, mode, rateSaving]);
+
+  useEffect(() => {
+    fetchWalletAddresses()
+      .then(setWalletAddresses)
+      .catch(() => setWalletAddresses({}));
+  }, []);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -341,13 +350,8 @@ export default function AdminSettingsPage() {
                   <Input
                     placeholder={`Enter ${chain.name} wallet address`}
                     className="mt-2 bg-sidebar border-sidebar-border text-sidebar-foreground font-mono"
-                    defaultValue={
-                      chain.id === "trc20"
-                        ? "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF"
-                        : chain.id === "bep20"
-                        ? "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42"
-                        : "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42"
-                    }
+                    value={walletAddresses[chain.id as WalletDepositNetwork] ?? ""}
+                    readOnly
                   />
                 </div>
               ))}

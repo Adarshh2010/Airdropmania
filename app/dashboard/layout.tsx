@@ -14,6 +14,7 @@ import {
   User,
   Headphones,
   Gift,
+  Wallet,
   LogOut,
   Menu,
   X,
@@ -27,6 +28,7 @@ import { MARKETING_BASE_URL } from "@/lib/domain";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard },
+  { name: "Wallet",          href: "/wallet",           icon: Wallet          },
   { name: "Create Order",    href: "/create-order",     icon: PlusCircle      },
   { name: "Transactions",    href: "/transactions",     icon: History         },
   { name: "Referrals",       href: "/referrals",        icon: Gift            },

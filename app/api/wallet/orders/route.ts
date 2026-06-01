@@ -1,0 +1,133 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import type { PaymentSnapshot } from '@/lib/db/types'
+
+const UPI_MIN_INR = 3000
+const STANDARD_PAYOUT_MIN_INR = 10000
+const KYC_UNVERIFIED_DAILY_INR_LIMIT = 100_000
+const KYC_VERIFIED_DAILY_INR_LIMIT = 10_000_000
+
+function validatePaymentSnapshot(value: unknown): PaymentSnapshot {
+  if (!value || typeof value !== 'object') {
+    throw new Error('Select a valid payment method before submitting.')
+  }
+
+  const snapshot = value as PaymentSnapshot
+  if (!snapshot.method) {
+    throw new Error('Select a valid payment method before submitting.')
+  }
+
+  return snapshot
+}
+
+function startOfTodayUtc() {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
+
+export async function POST(request: Request) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  try {
+    const body = (await request.json()) as {
+      usdtAmount?: number
+      inrAmount?: number
+      rate?: number
+      paymentMode?: string
+      paymentSnapshot?: unknown
+    }
+
+    const usdtAmount = Number(body.usdtAmount)
+    const inrAmount = Number(body.inrAmount)
+    const rate = Number(body.rate)
+    const paymentMode = String(body.paymentMode ?? '').trim()
+    const paymentSnapshot = validatePaymentSnapshot(body.paymentSnapshot)
+
+    if (!Number.isFinite(usdtAmount) || usdtAmount <= 0) {
+      throw new Error('Enter a valid USDT amount.')
+    }
+    if (!Number.isFinite(inrAmount) || inrAmount <= 0 || !Number.isFinite(rate) || rate <= 0) {
+      throw new Error('Enter a valid order amount.')
+    }
+    if (paymentMode === 'upi' && inrAmount < UPI_MIN_INR) {
+      throw new Error('Minimum UPI order is ₹3,000.')
+    }
+    if (
+      (paymentMode === 'cdm' || paymentMode === 'bank') &&
+      inrAmount < STANDARD_PAYOUT_MIN_INR
+    ) {
+      throw new Error('Minimum ₹10,000 required.')
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('kyc_status')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    const { data: todaysOrders, error: volumeError } = await supabase
+      .from('orders')
+      .select('inr_amount')
+      .eq('user_id', user.id)
+      .gte('created_at', startOfTodayUtc())
+      .neq('status', 'rejected')
+
+    if (volumeError) throw volumeError
+
+    const usedToday = (todaysOrders ?? []).reduce(
+      (sum, order) => sum + Number(order.inr_amount ?? 0),
+      0,
+    )
+    const kycApproved = profile?.kyc_status === 'approved'
+    const limit = kycApproved
+      ? KYC_VERIFIED_DAILY_INR_LIMIT
+      : KYC_UNVERIFIED_DAILY_INR_LIMIT
+
+    if (usedToday + inrAmount > limit) {
+      const remaining = Math.max(0, limit - usedToday)
+      throw new Error(
+        kycApproved
+          ? `Daily limit exceeded. Remaining today: ₹${remaining.toLocaleString('en-IN')}.`
+          : `Daily limit is ₹${limit.toLocaleString('en-IN')} without KYC approval. Remaining today: ₹${remaining.toLocaleString('en-IN')}. Complete KYC to unlock higher limits.`,
+      )
+    }
+
+    const { data: order, error } = await supabase.rpc('create_wallet_order', {
+      input_usdt_amount: usdtAmount,
+      input_inr_amount: inrAmount,
+      input_rate: rate,
+      input_payment_mode: paymentMode,
+      input_payment_snapshot: paymentSnapshot,
+    })
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
+
+    const { data: balance } = await supabase
+      .from('wallet_balances')
+      .select('available_balance')
+      .eq('user_id', user.id)
+      .eq('asset', 'USDT')
+      .maybeSingle()
+
+    return NextResponse.json({
+      order,
+      balance: Number(balance?.available_balance ?? 0),
+    })
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Could not create wallet order.' },
+      { status: 400 },
+    )
+  }
+}

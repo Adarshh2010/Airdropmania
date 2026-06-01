@@ -96,7 +96,7 @@ const depositSteps = [
   },
   {
     title: "Wait for confirmations",
-    text: "Let the blockchain finalize the transfer.",
+    text: "Double check the transaction details.",
     icon: Activity,
   },
   {
@@ -106,7 +106,7 @@ const depositSteps = [
   },
   {
     title: "Funds credited",
-    text: "Verified funds appear in your wallet balance.",
+    text: "Verified funds appear in your wallet balance instantly.",
     icon: CheckCircle2,
   },
 ];
@@ -470,7 +470,7 @@ export function WalletPage() {
               <div className="flex items-start justify-between gap-3 sm:items-center">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sidebar-primary">
-                    Deposit Address
+                    Your Deposit Address
                   </p>
                   <h2 className="mt-1.5 text-lg font-semibold text-sidebar-foreground sm:mt-2 sm:text-xl">
                     Send USDT on {activeNetwork.label}

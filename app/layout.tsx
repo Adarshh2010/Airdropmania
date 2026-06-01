@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
 import { ReferralCapture } from "@/components/referral-capture";
 import Script from "next/script";
 import "./globals.css";
@@ -115,13 +116,22 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const savedTheme = cookieStore.get("amotcx-theme")?.value;
+  const initialTheme: AppTheme = savedTheme === "light" ? "light" : "dark";
+
   return (
-    <html lang="en" suppressHydrationWarning className={`${manrope.variable} bg-background`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${manrope.variable} ${initialTheme === "dark" ? "dark" : ""} bg-background`}
+      style={{ colorScheme: initialTheme }}
+    >
       <body
         suppressHydrationWarning
         className="font-sans antialiased bg-background"
@@ -150,7 +160,7 @@ export default function RootLayout({
       }),
     }}
   />
-        <ThemeProvider>
+        <ThemeProvider initialTheme={initialTheme}>
           <RateProvider>
             <ReferralCapture />
             {children}

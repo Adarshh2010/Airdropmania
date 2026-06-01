@@ -4,6 +4,7 @@ const NETWORK_LABELS: Record<string, string> = {
   trc20: 'TRC20',
   bep20: 'BEP20',
   erc20: 'ERC20',
+  wallet: 'AMOTCX Wallet',
 }
 
 const PAYMENT_LABELS: Record<string, string> = {

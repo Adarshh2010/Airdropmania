@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { fetchUserOrders, computeDashboardStats } from "@/lib/db/orders";
+import { fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
 import {
   formatInr,
   formatDate,
@@ -93,14 +94,21 @@ export default function DashboardPage() {
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
 
   useEffect(() => {
     if (!user.id) return;
     let cancelled = false;
     async function load() {
       try {
-        const orderRows = await fetchUserOrders(user.id);
-        if (!cancelled) setOrders(orderRows);
+        const [orderRows, wallet] = await Promise.all([
+          fetchUserOrders(user.id),
+          fetchWalletOverview().catch(() => ({ balance: 0, transactions: [], deposits: [] })),
+        ]);
+        if (!cancelled) {
+          setOrders(orderRows);
+          setWalletBalance(wallet.balance);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -127,9 +135,6 @@ export default function DashboardPage() {
     const totalPoints = orders
       .filter((order) => order.status === "completed")
       .reduce((sum, order) => sum + Math.floor(Number(order.usdt_amount)), 0);
-    const walletBalance = orders
-      .filter((order) => order.status === "usdt_received")
-      .reduce((sum, order) => sum + Number(order.usdt_amount), 0);
     const tierSize = 5000;
     const tierProgress = totalPoints % tierSize;
     const tier = Math.floor(totalPoints / tierSize) + 1;
@@ -142,7 +147,7 @@ export default function DashboardPage() {
       tierProgress,
       tierPercent: Math.min(100, (tierProgress / tierSize) * 100),
     };
-  }, [orders]);
+  }, [orders, walletBalance]);
 
   const recentTransactions = useMemo(() =>
     orders.slice(0, 5).map((order) => {
@@ -202,7 +207,7 @@ export default function DashboardPage() {
             >
               <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span className="min-w-0 truncate">
-                ${loading ? "..." : <AnimatedNumber value={rewards.walletBalance} decimals={2} />}
+                {loading ? "..." : `${formatWalletUsdt(rewards.walletBalance)} USDT`}
               </span>
             </button>
           </div>
@@ -216,19 +221,19 @@ export default function DashboardPage() {
                   Deposited USDT
                 </p>
                 <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-sidebar-foreground">
-                  ${loading ? "..." : <AnimatedNumber value={rewards.walletBalance} decimals={2} />}
+                  {loading ? "..." : `${formatWalletUsdt(rewards.walletBalance)} USDT`}
                 </p>
                 <p className="mt-1.5 text-xs leading-5 text-sidebar-foreground/60">
-                  USDT received and awaiting INR settlement.
+                  Available wallet balance ready for OTC settlement.
                 </p>
               </div>
               <Link
-                href="/create-order"
+                href="/wallet"
                 onClick={() => setWalletOpen(false)}
                 className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985]"
               >
                 <PlusCircle className="h-4 w-4" />
-                Deposit USDT
+                Add Funds
               </Link>
             </div>
           )}

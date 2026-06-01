@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import {
@@ -16,25 +16,20 @@ import {
   BadgeIndianRupee,
   Check,
   CheckCircle2,
-  Clock3,
-  Copy,
-  ImagePlus,
   Landmark,
-  QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Wallet,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
-import { createOrder, describeOrderSubmitError } from "@/lib/db/orders";
+import { describeOrderSubmitError } from "@/lib/db/orders";
+import { createWalletOrder, fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
 import { upsertProfileFromAuth } from "@/lib/db/profiles";
-import { uploadOrderProofSafe } from "@/lib/db/storage";
 import { formatDateTime, formatUsdt } from "@/lib/db/format";
 import {
   fetchPaymentMethodsForCheckout,
@@ -43,48 +38,15 @@ import {
   type PaymentMethod,
   type UpiPaymentMethod,
 } from "@/lib/db/payment-methods";
-import { fetchWalletAddresses } from "@/lib/db/settings";
 import { formatOrderId } from "@/lib/db/format";
 import type { OrderRow, PaymentSnapshot } from "@/lib/db/types";
 import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
-const CHAIN_META = [
-  { id: "trc20", name: "TRC20", network: "Tron", fee: "0 USDT", speed: "Fastest", disabled: false },
-  { id: "bep20", name: "BEP20", network: "BNB Smart Chain", fee: "0 USDT", speed: "Low gas", disabled: false },
-  { id: "erc20", name: "ERC20", network: "Ethereum", fee: "0 USDT", speed: "Ethereum", disabled: false },
-  { id: "sol", name: "SOL", network: "Solana", fee: "Coming soon", speed: "Coming soon", disabled: true },
-] as const;
-
-const STEPS = ["Network", "Amount", "Payment", "Success"] as const;
-const PAYMENT_TIMER_SEC = 15 * 60;
+const STEPS = ["Wallet", "Amount", "Review", "Success"] as const;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
-const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/;
-const TRC20_USDT_ADDRESS = "TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF";
-const TRC20_USDT_QR_SRC = "/payment-qr-trc20.jpg";
-const EVM_USDT_ADDRESS = "0xb02d8dab9a25e116a87b0b3c579d30be93c61d42";
-const EVM_USDT_QR_SRC = "/payment-qr-erc20-bep20.jpg";
-
-const qrCells = [
-  1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1,
-  1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1,
-  1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0,
-  0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1,
-  1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1,
-  0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0,
-  1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1,
-  1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0,
-  0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1,
-  1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0,
-  1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1,
-  0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1,
-  1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1,
-  1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-  0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1,
-  1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1,
-];
 
 const slideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? 48 : -48, opacity: 0 }),
@@ -106,26 +68,10 @@ function formatInr(value: string) {
   })}`;
 }
 
-function formatTimer(seconds: number) {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 function PaymentIcon({ type }: { type: string }) {
   if (type === "cdm") return <BadgeIndianRupee className="h-5 w-5" />;
   if (type === "upi") return <Smartphone className="h-5 w-5" />;
   return <Landmark className="h-5 w-5" />;
-}
-
-function validateTxHash(value: string) {
-  const trimmed = value.trim();
-  if (trimmed.length < 64) return "Enter correct tx. hash";
-  if (trimmed.length > 128) return "Transaction hash must be 128 characters or less.";
-  if (!TX_HASH_PATTERN.test(trimmed)) {
-    return "Transaction hash can contain letters and numbers only.";
-  }
-  return null;
 }
 
 function AnimatedInr({ value }: { value: string }) {
@@ -283,13 +229,10 @@ export function CheckoutFlow() {
   const { rate: exchangeRate, loading: rateLoading } = useRate();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
-  const [wallets, setWallets] = useState({
-    trc20: TRC20_USDT_ADDRESS,
-    bep20: EVM_USDT_ADDRESS,
-    erc20: EVM_USDT_ADDRESS,
-  });
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [selectedChain, setSelectedChain] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletLoading, setWalletLoading] = useState(true);
+  const selectedChain = "wallet";
   const [selectedPayout, setSelectedPayout] = useState("cdm");
   const [selectedCdmId, setSelectedCdmId] = useState("");
   const [selectedBankId, setSelectedBankId] = useState("");
@@ -297,18 +240,12 @@ export function CheckoutFlow() {
   const [usdtAmount, setUsdtAmount] = useState("500");
   const [inrAmount, setInrAmount] = useState("");
   const [lastEditedAmount, setLastEditedAmount] = useState<"usdt" | "inr">("usdt");
-  const [txHash, setTxHash] = useState("");
-  const [screenshot, setScreenshot] = useState<File | null>(null);
-  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<OrderRow | null>(null);
-  const [timerSec, setTimerSec] = useState(PAYMENT_TIMER_SEC);
   const [lockedRate, setLockedRate] = useState<number | null>(null);
   const [rateLockRemaining, setRateLockRemaining] = useState(0);
   const [rateRefreshing, setRateRefreshing] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const rateLockExpiresAtRef = useRef<number | null>(null);
   const latestRateRef = useRef(exchangeRate);
   const lockedChainRef = useRef<string | null>(null);
@@ -323,13 +260,14 @@ export function CheckoutFlow() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const [walletAddresses, methods] = await Promise.all([
-        fetchWalletAddresses(),
+      const [wallet, methods] = await Promise.all([
+        fetchWalletOverview().catch(() => ({ balance: 0, transactions: [], deposits: [] })),
         user.id ? fetchPaymentMethodsForCheckout(user.id) : Promise.resolve([]),
       ]);
       if (cancelled) return;
-      setWallets(walletAddresses);
+      setWalletBalance(wallet.balance);
       setSavedPaymentMethods(methods);
+      setWalletLoading(false);
     }
     load();
     return () => { cancelled = true; };
@@ -380,15 +318,6 @@ export function CheckoutFlow() {
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (step !== 3) return;
-    setTimerSec(PAYMENT_TIMER_SEC);
-    const id = window.setInterval(() => {
-      setTimerSec((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [step]);
-
   const effectiveRate = lockedRate && rateLockRemaining > 0 ? lockedRate : exchangeRate;
 
   const lockCurrentRate = useCallback((chainId = selectedChain) => {
@@ -417,20 +346,6 @@ export function CheckoutFlow() {
     setRateLockRemaining(0);
     lockCurrentRate(selectedChain);
   }, [lockCurrentRate, rateLoading, selectedChain]);
-
-  const chains = useMemo(
-    () =>
-      CHAIN_META.map((item) => ({
-        ...item,
-        walletAddress:
-          item.id === "trc20"
-            ? TRC20_USDT_ADDRESS
-            : item.id === "sol"
-              ? ""
-            : EVM_USDT_ADDRESS,
-      })),
-    [wallets],
-  );
 
   const bankMethods = useMemo(
     () =>
@@ -567,36 +482,39 @@ export function CheckoutFlow() {
     ];
   }, [amountInr, selectedBank, selectedCdm, selectedUpi]);
 
-  const chain = useMemo(
-    () => chains.find((c) => c.id === selectedChain) ?? chains[0],
-    [chains, selectedChain],
-  );
+  const chain = { id: "wallet", name: "AMOTCX Wallet", network: "Internal balance" };
 
   const payout = useMemo(
     () => payoutMethods.find((m) => m.id === selectedPayout) ?? payoutMethods[0],
     [payoutMethods, selectedPayout],
   );
 
-  const txHashError = txHash.trim() ? validateTxHash(txHash) : null;
   const selectedPayoutEligible = !payout.disabledReason && Boolean(payout.snapshot);
   const validAmount = amountInr >= UPI_MIN_INR;
-  const canContinueStep1 = Boolean(selectedChain);
-  const orderExpired = step === 3 && timerSec <= 0;
+  const usdtValue = Number.parseFloat(usdtAmount);
+  const validUsdtAmount = Number.isFinite(usdtValue) && usdtValue > 0;
+  const insufficientBalance = validUsdtAmount && usdtValue > walletBalance;
+  const remainingBalance = validUsdtAmount
+    ? Math.max(0, walletBalance - usdtValue)
+    : walletBalance;
+  const canContinueStep1 = !walletLoading;
   const rateLockExpired = Boolean(lockedRate) && rateLockRemaining <= 0;
   const canContinueStep2 =
+    !walletLoading &&
     !rateLoading &&
     !rateRefreshing &&
     !rateLockExpired &&
+    validUsdtAmount &&
+    !insufficientBalance &&
     validAmount &&
     selectedPayoutEligible &&
     Boolean(selectedPayout);
   const canSubmit =
-    !orderExpired &&
+    !insufficientBalance &&
+    validUsdtAmount &&
     selectedPayoutEligible &&
-    Boolean(txHash.trim()) &&
-    !txHashError &&
     Boolean(user.id) &&
-    Boolean(selectedChain);
+    selectedChain === "wallet";
 
   useEffect(() => {
     const current = payoutMethods.find((method) => method.id === selectedPayout);
@@ -632,30 +550,13 @@ export function CheckoutFlow() {
     if (Number.isFinite(usdt)) setInrAmount(formatAmount(usdt * latestRateRef.current));
   };
 
-  const copyAddress = async () => {
-    await navigator.clipboard.writeText(chain.walletAddress);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
-
-  const onScreenshotChange = (file: File | null) => {
-    setScreenshot(file);
-    if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
-    setScreenshotPreview(file ? URL.createObjectURL(file) : null);
-  };
-
   const handleSubmitPayment = async () => {
     if (user.loading) {
       setSubmitError("Loading your account. Please wait a moment and try again.");
       return;
     }
-    if (orderExpired) {
-      setSubmitError("This order window has expired. Refresh the order to continue.");
-      return;
-    }
-    const hashError = validateTxHash(txHash);
-    if (hashError) {
-      setSubmitError(hashError);
+    if (insufficientBalance) {
+      setSubmitError("Insufficient Balance");
       return;
     }
     if (!payout.snapshot) {
@@ -676,23 +577,14 @@ export function CheckoutFlow() {
         user.phone,
       );
 
-      const screenshotUrl = screenshot
-        ? await uploadOrderProofSafe(user.id, screenshot)
-        : undefined;
-
-      const order = await createOrder({
-        userId: user.id,
+      const { order, balance } = await createWalletOrder({
         usdtAmount: Number.parseFloat(usdtAmount),
         inrAmount: Number.parseFloat(inrAmount),
         rate: effectiveRate,
         paymentMode: payoutMode,
-        network: selectedChain,
-        transactionHash: txHash.trim(),
-        screenshotUrl,
-        kycStatus: user.profile?.kyc_status ?? "none",
-        expiresAt: new Date(Date.now() + PAYMENT_TIMER_SEC * 1000).toISOString(),
         paymentSnapshot: payout.snapshot,
       });
+      setWalletBalance(Number(balance ?? 0));
 
       void fetch("/api/notifications/telegram", {
         method: "POST",
@@ -702,9 +594,9 @@ export function CheckoutFlow() {
           orderId: formatOrderId(order.id, order.created_at),
           amount: `${usdtAmount} USDT`,
           inr: formatInr(inrAmount),
-          network: selectedChain,
-          txHash: txHash.trim(),
-          status: "Payment submitted",
+          network: "wallet",
+          txHash: "Wallet balance order",
+          status: "Wallet order created",
         }),
       });
 
@@ -771,66 +663,34 @@ export function CheckoutFlow() {
                   Step 1
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
-                  Select network
+                  Wallet balance
                 </h2>
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Choose where you will send USDT. Wrong network may delay settlement.
+                  Sell directly from your AMOTCX wallet. Add funds once, then place orders without a new tx hash.
                 </p>
-                <div className="mt-5 space-y-3">
-                  {chains.map((item) => {
-                    const selected = selectedChain === item.id;
-                    const disabled = Boolean(item.disabled);
-                    return (
-                      <m.button
-                        key={item.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => {
-                          if (!disabled) setSelectedChain(item.id);
-                        }}
-                        whileTap={disabled ? undefined : { scale: 0.98 }}
-                        className={`relative w-full overflow-hidden rounded-2xl border p-5 text-left transition-all ${
-                          disabled
-                            ? "cursor-not-allowed border-sidebar-border bg-white/70 opacity-55 dark:bg-white/[0.03]"
-                            : selected
-                            ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_0_0_1px_rgba(12,94,55,0.35),0_18px_45px_rgba(12,94,55,0.14)]"
-                            : "border-sidebar-border bg-white hover:border-sidebar-primary/30 hover:bg-emerald-50/30"
-                        }`}
-                      >
-                        {selected && (
-                          <m.div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-sidebar-primary/10 via-transparent to-transparent" />
-                        )}
-                        <m.div className="relative flex items-start justify-between gap-3">
-                          <div>
-                            <p className="text-lg font-semibold text-sidebar-foreground">
-                              {item.name}
-                            </p>
-                            <p className="mt-1 text-sm text-sidebar-foreground/55">
-                              {item.network}
-                            </p>
-                            <p
-                              className={`mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium ring-1 ${
-                                disabled
-                                  ? "text-sidebar-foreground/45 ring-sidebar-border"
-                                  : "text-emerald-700 ring-emerald-100"
-                              }`}
-                            >
-                              {disabled ? "Coming soon" : `${item.speed} · Fee ${item.fee}`}
-                            </p>
-                          </div>
-                          {disabled ? (
-                            <span className="shrink-0 rounded-full bg-sidebar-foreground/5 px-3 py-1 text-xs font-semibold text-sidebar-foreground/45 ring-1 ring-sidebar-border">
-                              Soon
-                            </span>
-                          ) : selected ? (
-                            <CheckCircle2 className="h-6 w-6 shrink-0 text-sidebar-primary" />
-                          ) : (
-                            <Wallet className="h-6 w-6 shrink-0 text-sidebar-foreground/25" />
-                          )}
-                        </m.div>
-                      </m.button>
-                    );
-                  })}
+                <div className="mt-5 rounded-2xl border border-emerald-950/10 bg-white/80 p-5 shadow-sm dark:border-emerald-400/20 dark:bg-black/20">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                    Available Balance
+                  </p>
+                  {walletLoading ? (
+                    <Skeleton className="mt-2 h-10 w-44 rounded-xl" />
+                  ) : (
+                    <p className="mt-1 text-3xl font-bold tracking-tight text-sidebar-foreground">
+                      {formatWalletUsdt(walletBalance)} USDT
+                    </p>
+                  )}
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <Link
+                      href="/wallet"
+                      className="inline-flex h-11 items-center justify-center rounded-xl border border-sidebar-border bg-white px-4 text-sm font-semibold text-sidebar-primary transition hover:bg-emerald-50 dark:bg-black/15"
+                    >
+                      Add Funds
+                    </Link>
+                    <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-100 dark:ring-emerald-400/20">
+                      <ShieldCheck className="h-4 w-4" />
+                      Balance is deducted only when you create an order.
+                    </span>
+                  </div>
                 </div>
               </div>
               <StickyCta
@@ -927,6 +787,28 @@ export function CheckoutFlow() {
                         USDT
                       </span>
                     </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-sidebar-foreground/55">
+                        Available: {formatWalletUsdt(walletBalance)} USDT
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          insufficientBalance ? "text-rose-600" : "text-sidebar-primary"
+                        }`}
+                      >
+                        {insufficientBalance
+                          ? "Insufficient Balance"
+                          : `Remaining: ${formatWalletUsdt(remainingBalance)} USDT`}
+                      </span>
+                    </div>
+                    {insufficientBalance && (
+                      <Link
+                        href="/wallet"
+                        className="mt-3 inline-flex rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100"
+                      >
+                        Add Funds
+                      </Link>
+                    )}
                     <CheckoutIncentiveBar amount={usdtAmount} />
                   </div>
                   <div>
@@ -1060,7 +942,7 @@ export function CheckoutFlow() {
               </div>
 
               <StickyCta
-                label="Continue to payment"
+                label="Review order"
                 disabled={!canContinueStep2}
                 onClick={() => goTo(3)}
               />
@@ -1088,172 +970,51 @@ export function CheckoutFlow() {
               </button>
 
               <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
-                <div className="flex items-center justify-between border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                      Step 3 · Payment
-                    </p>
-                    <h2 className="text-lg font-semibold text-sidebar-foreground">
-                      Send {usdtAmount} USDT
-                    </h2>
-                  </div>
-                  <div className="text-right">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-sidebar-primary/10 px-2.5 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-sidebar-primary/15">
-                      {chain.name}
-                    </span>
-                    <p className="mt-2 flex items-center justify-end gap-1 text-xs font-medium text-amber-700">
-                      <Clock3 className="h-3.5 w-3.5" />
-                      Order expires in {formatTimer(timerSec)}
-                    </p>
-                  </div>
+                <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+                    Step 3 · Review
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
+                    Create wallet-funded order
+                  </h2>
+                  <p className="mt-1 text-sm text-sidebar-foreground/55">
+                    No blockchain transfer is required. AMOTCX will debit your wallet balance and process INR payout.
+                  </p>
                 </div>
 
-                <div className="p-5 sm:p-6">
-                  <m.div
-                    initial={{ scale: 0.96, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="mx-auto max-w-[220px] rounded-2xl bg-white p-4 ring-1 ring-slate-200"
-                  >
-                    {chain.id === "trc20" || chain.id === "bep20" || chain.id === "erc20" ? (
-                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white p-2 ring-1 ring-slate-100">
-                        <Image
-                          src={chain.id === "trc20" ? TRC20_USDT_QR_SRC : EVM_USDT_QR_SRC}
-                          alt={`${chain.name} deposit QR`}
-                          fill
-                          sizes="220px"
-                          className="object-contain p-2"
-                          priority
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        className="grid aspect-square w-full gap-0.5 rounded-xl bg-white p-2 ring-1 ring-slate-100"
-                        style={{ gridTemplateColumns: "repeat(16, minmax(0, 1fr))" }}
-                      >
-                        {qrCells.map((cell, i) => (
-                          <span
-                            key={i}
-                            className={cell ? "rounded-[1px] bg-slate-950" : "bg-transparent"}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    <p className="mt-3 flex items-center justify-center gap-1 text-center text-xs font-medium text-sidebar-foreground/55">
-                      <QrCode className="h-3.5 w-3.5" />
-                      {chain.name} deposit QR
-                    </p>
-                  </m.div>
-
-                  <div className="mt-5 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
-                    <p className="text-sm font-semibold text-amber-900">
-                      {orderExpired
-                        ? "This order window has expired"
-                        : `Send exactly ${usdtAmount} USDT on ${chain.name}`}
-                    </p>
-                    <p className="mt-1 text-sm text-amber-800/75">
-                      {orderExpired
-                        ? "Go back and refresh the rate before submitting payment."
-                        : `You receive ${formatInr(inrAmount)} via ${payout.name}`}
-                    </p>
-                  </div>
-
-                  <div className="mt-4">
-                    <Label className="text-sm text-sidebar-foreground/70">Wallet address</Label>
-                    <div className="relative mt-2">
-                      <Input
-                        readOnly
-                        value={chain.walletAddress}
-                        className="h-12 min-w-0 truncate rounded-2xl pr-14 font-mono text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={copyAddress}
-                        aria-label="Copy wallet address"
-                        className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-emerald-50/95 text-sidebar-primary shadow-sm ring-1 ring-emerald-100 transition-all hover:bg-emerald-100 active:scale-95"
-                      >
-                        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      </button>
-                      <AnimatePresence>
-                        {copied ? (
-                          <m.span
-                            initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                            transition={{ duration: 0.18 }}
-                            className="absolute right-0 top-full mt-2 rounded-full border border-emerald-100 bg-white/95 px-3 py-1 text-xs font-semibold text-sidebar-primary shadow-lg shadow-emerald-950/5 backdrop-blur"
-                          >
-                            Address copied
-                          </m.span>
-                        ) : null}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-
-                  <m.div className="mt-6 space-y-4 border-t border-sidebar-border/50 pt-6">
-                    <div>
-                      <Label className="text-sm text-sidebar-foreground/70">
-                        Transaction hash
-                      </Label>
-                      <Input
-                        value={txHash}
-                        onChange={(e) => setTxHash(e.target.value)}
-                        onBlur={() => setTxHash((value) => value.trim())}
-                        placeholder="Paste blockchain transaction hash"
-                        className="mt-2 h-12 rounded-2xl"
-                      />
-                      {txHash.trim() && txHashError && (
-                        <p className="mt-2 text-xs font-semibold text-rose-600">
-                          {txHashError}
+                <div className="space-y-4 p-5 sm:p-6">
+                  <div className="rounded-2xl bg-emerald-50/80 p-4 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                          Wallet debit
                         </p>
-                      )}
+                        <p className="mt-1 text-2xl font-bold text-sidebar-foreground">
+                          {formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT
+                        </p>
+                      </div>
+                      <div className="text-left sm:text-right">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                          Remaining Balance
+                        </p>
+                        <p className="mt-1 text-lg font-semibold text-sidebar-primary">
+                          {formatWalletUsdt(remainingBalance)} USDT
+                        </p>
+                      </div>
                     </div>
+                  </div>
 
-                    <div>
-                      <Label className="text-sm text-sidebar-foreground/70">
-                        Payment screenshot
-                      </Label>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          onScreenshotChange(e.target.files?.[0] ?? null)
-                        }
-                      />
-                      {screenshotPreview ? (
-                        <div className="relative mt-2 overflow-hidden rounded-2xl ring-1 ring-slate-200">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={screenshotPreview}
-                            alt="Payment proof"
-                            className="max-h-48 w-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => onScreenshotChange(null)}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-sidebar-border bg-white py-8 transition hover:border-sidebar-primary/40 hover:bg-emerald-50/30"
-                        >
-                          <ImagePlus className="h-8 w-8 text-sidebar-primary" />
-                          <span className="text-sm font-medium text-sidebar-foreground">
-                            Tap to upload screenshot
-                          </span>
-                          <span className="text-xs text-sidebar-foreground/45">
-                            JPG or PNG
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </m.div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <ReceiptTile label="You sell" value={`${formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT`} highlight />
+                    <ReceiptTile label="You receive" value={formatInr(inrAmount)} highlight />
+                  </div>
+
+                  <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+                    <SummaryRow label="Source" value="AMOTCX Wallet" />
+                    <SummaryRow label="Payout" value={payout.name} />
+                    <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
+                    <SummaryRow label="Payment details" value={payout.details} />
+                  </div>
                 </div>
               </div>
 
@@ -1264,7 +1025,7 @@ export function CheckoutFlow() {
                 </p>
               )}
               <StickyCta
-                label="I Have Sent Payment"
+                label="Create Order"
                 disabled={!canSubmit}
                 loading={isSubmitting}
                 onClick={handleSubmitPayment}
@@ -1276,8 +1037,6 @@ export function CheckoutFlow() {
             <SuccessReceipt
               order={createdOrder}
               orderDisplayId={orderDisplayId}
-              chainLabel={chain.name}
-              txHash={txHash.trim()}
               onDone={() => router.push("/transactions")}
             />
           )}
@@ -1321,14 +1080,10 @@ export function CheckoutFlow() {
 function SuccessReceipt({
   order,
   orderDisplayId,
-  chainLabel,
-  txHash,
   onDone,
 }: {
   order: OrderRow;
   orderDisplayId: string;
-  chainLabel: string;
-  txHash: string;
   onDone: () => void;
 }) {
   const usdt = formatUsdt(Number(order.usdt_amount));
@@ -1362,7 +1117,7 @@ function SuccessReceipt({
             transition={{ delay: 0.2 }}
             className="text-2xl font-semibold tracking-tight text-sidebar-foreground"
           >
-            Payment submitted
+            Order created
           </m.h2>
           <m.p
             initial={{ opacity: 0 }}
@@ -1370,7 +1125,7 @@ function SuccessReceipt({
             transition={{ delay: 0.3 }}
             className="mx-auto mt-2 max-w-xs text-sm leading-6 text-sidebar-foreground/60"
           >
-            Verification usually completes within a few moments.
+            Your wallet balance was debited. INR settlement is now queued for admin review.
           </m.p>
         </div>
 
@@ -1380,10 +1135,10 @@ function SuccessReceipt({
           transition={{ delay: 0.35 }}
           className="space-y-4 px-5 pb-6 pt-2 sm:px-6"
         >
-          <m.div className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-100">
-            <span className="text-sm font-medium text-amber-900/80">Status</span>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-amber-800 shadow-sm ring-1 ring-amber-100">
-              Awaiting Verification
+          <m.div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
+            <span className="text-sm font-medium text-emerald-900/80 dark:text-emerald-100/80">Status</span>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-800 shadow-sm ring-1 ring-emerald-100 dark:bg-black/25 dark:text-emerald-100 dark:ring-emerald-400/20">
+              USDT Received
             </span>
           </m.div>
 
@@ -1395,8 +1150,8 @@ function SuccessReceipt({
           <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
-            <ReceiptRow label="Network" value={chainLabel} />
-            <ReceiptRow label="TX hash" value={txHash} mono />
+            <ReceiptRow label="Source" value="AMOTCX Wallet" />
+            <ReceiptRow label="Settlement" value="INR payout pending" />
           </div>
         </m.div>
 

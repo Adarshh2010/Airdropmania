@@ -16,12 +16,14 @@ import {
   Loader2,
   FileCheck,
   Gift,
+  Wallet,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
 import { useAdminAccess } from '@/lib/hooks/use-admin-access'
 import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/brand-mark'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 const navItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
@@ -31,6 +33,7 @@ const navItems = [
   { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'KYC Review', href: '/admin/kyc', icon: FileCheck },
   { name: 'Referrals', href: '/admin/referrals', icon: Gift },
+  { name: 'Wallets', href: '/admin/wallet', icon: Wallet },
 ]
 
 function NavLink({
@@ -102,8 +105,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4]">
-        <div className="flex items-center gap-3 rounded-2xl border border-sidebar-border bg-white px-6 py-4 shadow-sm">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4] dark:bg-[#020806]">
+        <div className="flex items-center gap-3 rounded-2xl border border-sidebar-border bg-white px-6 py-4 shadow-sm dark:border-white/10 dark:bg-white/5">
           <Loader2 className="h-5 w-5 animate-spin text-sidebar-primary" />
           <span className="text-sm font-medium text-sidebar-foreground">
             Verifying admin access…
@@ -115,8 +118,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (denied) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4] p-6">
-        <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-lg">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f7f4] p-6 dark:bg-[#020806]">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-lg dark:border-amber-300/20 dark:bg-white/5">
           <ShieldCheck className="mx-auto h-10 w-10 text-amber-600" />
           <h1 className="mt-4 text-xl font-semibold text-sidebar-foreground">
             Admin access required
@@ -163,7 +166,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className="border-t border-sidebar-border/80 p-3">
-        <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/80 px-3 py-2.5 ring-1 ring-sidebar-border/60">
+        <div className="mb-2 flex items-center justify-between rounded-xl bg-white/80 px-3 py-2 ring-1 ring-sidebar-border/60 dark:bg-white/5 dark:ring-white/10">
+          <span className="text-xs font-medium text-sidebar-foreground/60">Appearance</span>
+          <ThemeToggle />
+        </div>
+        <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/80 px-3 py-2.5 ring-1 ring-sidebar-border/60 dark:bg-white/5 dark:ring-white/10">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary/15 text-xs font-semibold text-sidebar-primary">
             {initials}
           </div>
@@ -185,25 +192,28 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <div className="min-h-screen bg-[#f0f4f1]">
+    <div className="min-h-screen bg-[#f0f4f1] dark:bg-[#020806]">
       <div
         className={cn(
           'fixed left-0 right-0 top-0 z-[70] h-0.5 origin-left bg-sidebar-primary transition-transform duration-300',
           navigatingHref ? 'scale-x-100' : 'scale-x-0',
         )}
       />
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-sidebar-border/80 bg-[linear-gradient(180deg,#fafcf9,#f3f6f2)] shadow-[12px_0_40px_-32px_rgba(12,40,24,0.25)] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-sidebar-border/80 bg-[linear-gradient(180deg,#fafcf9,#f3f6f2)] shadow-[12px_0_40px_-32px_rgba(12,40,24,0.25)] dark:bg-[linear-gradient(180deg,#07110c,#020806)] dark:shadow-[12px_0_40px_-32px_rgba(0,0,0,0.7)] lg:flex">
         {sidebar}
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sidebar-border/80 bg-white/90 px-4 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sidebar-border/80 bg-white/90 px-4 backdrop-blur-md dark:bg-[#07110c]/90 lg:hidden">
         <Link href="/admin" className="flex items-center gap-2">
           <BrandMark size="sm" />
           <span className="font-semibold text-sidebar-foreground">OTC Admin</span>
         </Link>
-        <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
-          <Menu className="h-5 w-5" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
+            <Menu className="h-5 w-5" />
+          </Button>
+        </div>
       </header>
 
       {mobileOpen && (
@@ -214,7 +224,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 z-40 bg-black/40 lg:hidden"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#f7faf7] shadow-2xl lg:hidden">
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#f7faf7] shadow-2xl dark:bg-[#07110c] lg:hidden">
             <div className="flex h-14 items-center justify-end px-3">
               <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
                 <X className="h-5 w-5" />

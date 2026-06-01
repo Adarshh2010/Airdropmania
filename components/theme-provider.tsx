@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-type AppTheme = "light" | "dark";
+export type AppTheme = "light" | "dark";
 
 type ThemeContextValue = {
   resolvedTheme: AppTheme;
@@ -18,6 +18,7 @@ type ThemeContextValue = {
 };
 
 const STORAGE_KEY = "amotcx-theme";
+const DEFAULT_THEME: AppTheme = "dark";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyTheme(theme: AppTheme) {
@@ -26,20 +27,55 @@ function applyTheme(theme: AppTheme) {
   root.style.colorScheme = theme;
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [resolvedTheme, setResolvedTheme] = useState<AppTheme>("light");
+function readCookieTheme() {
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${STORAGE_KEY}=`));
+  const value = match?.split("=")[1];
+  return value === "light" || value === "dark" ? value : null;
+}
+
+function readStoredTheme(fallback: AppTheme) {
+  const cookieTheme = readCookieTheme();
+  if (cookieTheme) return cookieTheme;
+
+  const storedTheme = window.localStorage.getItem(STORAGE_KEY);
+  if (storedTheme === "light" || storedTheme === "dark") return storedTheme;
+
+  return fallback;
+}
+
+function sharedCookieDomain() {
+  const hostname = window.location.hostname;
+  return hostname === "amotcx.com" || hostname.endsWith(".amotcx.com")
+    ? " Domain=.amotcx.com;"
+    : "";
+}
+
+function persistTheme(theme: AppTheme) {
+  window.localStorage.setItem(STORAGE_KEY, theme);
+  const secure = window.location.protocol === "https:" ? " Secure;" : "";
+  document.cookie = `${STORAGE_KEY}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax;${sharedCookieDomain()}${secure}`;
+}
+
+export function ThemeProvider({
+  children,
+  initialTheme = DEFAULT_THEME,
+}: {
+  children: ReactNode;
+  initialTheme?: AppTheme;
+}) {
+  const [resolvedTheme, setResolvedTheme] = useState<AppTheme>(initialTheme);
 
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem(STORAGE_KEY);
-    const initialTheme =
-      storedTheme === "light" || storedTheme === "dark" ? storedTheme : "light";
-
-    setResolvedTheme(initialTheme);
-    applyTheme(initialTheme);
-  }, []);
+    const theme = readStoredTheme(initialTheme);
+    setResolvedTheme(theme);
+    applyTheme(theme);
+    persistTheme(theme);
+  }, [initialTheme]);
 
   const setTheme = useCallback((theme: AppTheme) => {
-    window.localStorage.setItem(STORAGE_KEY, theme);
+    persistTheme(theme);
     setResolvedTheme(theme);
     applyTheme(theme);
   }, []);

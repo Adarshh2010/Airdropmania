@@ -49,6 +49,53 @@ export type OrderRow = {
   payment_snapshot?: PaymentSnapshot | null
 }
 
+export type WalletBalanceRow = {
+  id: string
+  user_id: string
+  asset: 'USDT'
+  available_balance: number
+  created_at: string
+  updated_at: string
+}
+
+export type WalletTransactionType =
+  | 'deposit'
+  | 'order_debit'
+  | 'order_refund'
+  | 'admin_adjustment'
+
+export type WalletTransactionRow = {
+  id: string
+  user_id: string
+  asset: 'USDT'
+  network: string | null
+  transaction_type: WalletTransactionType
+  amount: number
+  balance_after: number
+  order_id: string | null
+  deposit_request_id: string | null
+  tx_hash: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export type DepositRequestStatus = 'pending' | 'verified' | 'rejected'
+
+export type DepositRequestRow = {
+  id: string
+  user_id: string
+  asset: 'USDT'
+  network: 'trc20' | 'bep20' | 'erc20'
+  tx_hash: string
+  amount: number
+  status: DepositRequestStatus
+  verification: Record<string, unknown>
+  rejection_reason: string | null
+  created_at: string
+  verified_at: string | null
+  rejected_at: string | null
+}
+
 export type PaymentSnapshot = {
   method: 'cdm' | 'bank' | 'upi' | string
   bank_name?: string | null

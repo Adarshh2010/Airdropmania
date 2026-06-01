@@ -489,9 +489,9 @@ export function WalletPage() {
               </div>
 
               <div className="mt-3 grid items-start gap-4 sm:mt-5 lg:grid-cols-[minmax(180px,240px)_1fr]">
-                <div className="relative mx-auto w-full max-w-[154px] rounded-[1.35rem] bg-white p-2.5 shadow-[0_18px_45px_-38px_rgba(12,40,24,0.55)] ring-1 ring-slate-200 dark:bg-white dark:ring-white/10 sm:max-w-[240px] sm:rounded-[1.75rem] sm:p-4 lg:mx-0">
-                  <div className="pointer-events-none absolute inset-2 rounded-[1.15rem] bg-emerald-200/10 blur-xl" />
-                  <div className="relative aspect-square overflow-hidden rounded-2xl bg-white p-2 ring-1 ring-slate-100">
+                <div className="relative mx-auto w-full max-w-[154px] rounded-[1.35rem] bg-slate-50/90 p-2.5 shadow-[0_18px_45px_-38px_rgba(12,40,24,0.55)] ring-1 ring-slate-200/80 dark:bg-[radial-gradient(circle_at_50%_35%,rgba(16,185,129,0.13),rgba(255,255,255,0.045)_46%,rgba(0,0,0,0.22)_100%)] dark:ring-emerald-300/15 dark:shadow-[0_28px_70px_-48px_rgba(16,185,129,0.55)] sm:max-w-[240px] sm:rounded-[1.75rem] sm:p-4 lg:mx-0">
+                  <div className="pointer-events-none absolute inset-2 rounded-[1.15rem] bg-emerald-200/10 blur-xl dark:bg-emerald-300/10" />
+                  <div className="relative aspect-square overflow-hidden rounded-[1.1rem] bg-white p-2 ring-1 ring-black/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.92),0_14px_34px_-30px_rgba(15,23,42,0.9)] dark:ring-white/70">
                     {activeQr ? (
                       <Image
                         src={activeQr}
@@ -502,7 +502,7 @@ export function WalletPage() {
                         priority
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center rounded-xl bg-sidebar-accent text-center text-xs font-semibold text-sidebar-foreground/55">
+                      <div className="flex h-full w-full items-center justify-center rounded-xl bg-sidebar-accent text-center text-xs font-semibold text-sidebar-foreground/55 dark:bg-slate-950/10 dark:text-slate-500">
                         QR not configured
                       </div>
                     )}

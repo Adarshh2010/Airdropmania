@@ -382,7 +382,7 @@ export function WalletPage() {
                 Deposit Network
               </p>
               <h2 className="mt-1.5 text-base font-semibold text-sidebar-foreground sm:mt-2 sm:text-xl">
-                Choose where you will send USDT
+                Choose where you will deposit USDT
               </h2>
             </div>
             <p className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20 sm:block">
@@ -473,7 +473,7 @@ export function WalletPage() {
                     Your Deposit Address
                   </p>
                   <h2 className="mt-1.5 text-lg font-semibold text-sidebar-foreground sm:mt-2 sm:text-xl">
-                    Send USDT on {activeNetwork.label}
+                    Add USDT on {activeNetwork.label}
                   </h2>
                 </div>
                 <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20 sm:px-3">

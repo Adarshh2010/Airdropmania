@@ -177,7 +177,7 @@ async function verifyEvmTransfer(input: VerificationInput) {
   })
 
   if (!transferLog?.data) {
-    throw new Error('No matching USDT transfer to AMOTCX wallet was found.')
+    throw new Error('No matching transfer to wallet was found.')
   }
 
   const latestBlockHex = (await evmRpc(rpcUrl, 'eth_blockNumber', [])) as string

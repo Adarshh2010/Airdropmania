@@ -40,6 +40,11 @@ const faqs = [
       "You can reach our support team 24/7 via Telegram or WhatsApp. We typically respond within 5 minutes during business hours and within 30 minutes during off-hours.",
   },
   {
+    question: "How do referral rewards work?",
+    answer:
+      "Referral rewards are based on successful settlement volume. Once your available rewards reach $22 equivalent, you can claim them directly into your AMOTCX wallet as USDT balance and use that balance for future sell orders.",
+  },
+  {
     question: "What is the minimum transaction size?",
     answer:
       "UPI orders start from ₹3,000. CDM cash deposit and bank transfer orders require a minimum of ₹10,000. There is no maximum limit, but transactions above 10L INR may require additional KYC verification.",

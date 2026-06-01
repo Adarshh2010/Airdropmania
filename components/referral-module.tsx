@@ -17,13 +17,12 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import {
+  claimReferralRewardsToWallet,
   fetchReferralDashboard,
   referralConfig,
-  requestReferralPayout,
   type ReferralDashboardData,
 } from "@/lib/db/referrals";
 import { formatUsd } from "@/lib/db/format";
@@ -48,9 +47,9 @@ const faqs = [
       "Rewards are reflected shortly after successful settlement completion.",
   },
   {
-    question: "How long do reward payouts take?",
+    question: "How do reward claims work?",
     answer:
-      "Reward claims are typically reviewed within 30-120 minutes.",
+      "Once rewards reach the minimum threshold, they are credited instantly into your AMOTCX wallet as USDT balance. Your claim progress resets and the credited balance can be used for sell orders.",
   },
 ];
 
@@ -79,11 +78,8 @@ export function ReferralModule() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [claimOpen, setClaimOpen] = useState(false);
-  const [upiId, setUpiId] = useState("");
-  const [accountHolderName, setAccountHolderName] = useState("");
   const [claiming, setClaiming] = useState(false);
-  const [claimStatus, setClaimStatus] = useState<"idle" | "sent">("idle");
+  const [claimStatus, setClaimStatus] = useState<"idle" | "credited">("idle");
 
   const load = useCallback(async () => {
     if (!user.id) return;
@@ -165,18 +161,12 @@ export function ReferralModule() {
     setClaiming(true);
     setError(null);
     try {
-      await requestReferralPayout({
-        upiId,
-        accountHolderName,
-      });
-      setClaimStatus("sent");
-      setClaimOpen(false);
-      setUpiId("");
-      setAccountHolderName("");
+      await claimReferralRewardsToWallet();
+      setClaimStatus("credited");
       await load();
       window.setTimeout(() => setClaimStatus("idle"), 2500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Claim request failed.");
+      setError(err instanceof Error ? err.message : "Claim failed.");
     } finally {
       setClaiming(false);
     }
@@ -208,16 +198,21 @@ export function ReferralModule() {
             <Button
               type="button"
               disabled={!canClaim}
-              onClick={() => setClaimOpen((open) => !open)}
+              onClick={() => void submitClaim()}
               className="hidden h-10 rounded-xl border border-sidebar-primary/20 bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.14)] hover:bg-sidebar-primary/90 disabled:border-sidebar-border disabled:bg-[var(--dashboard-card-surface)] disabled:text-sidebar-foreground/55 disabled:shadow-none dark:border-emerald-400/25 dark:text-[#06120c] dark:disabled:border-emerald-400/15 dark:disabled:bg-black/25 dark:disabled:text-emerald-50/55 sm:inline-flex"
             >
-              {claimStatus === "sent" ? (
+              {claiming ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Crediting...
+                </span>
+              ) : claimStatus === "credited" ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4" />
-                  Request sent
+                  Credited to wallet
                 </span>
               ) : canClaim ? (
-                "Claim Rewards"
+                "Claim to Wallet"
               ) : (
                 "Claim"
               )}
@@ -338,44 +333,25 @@ export function ReferralModule() {
             <Button
               type="button"
               disabled={!canClaim}
-              onClick={() => setClaimOpen((open) => !open)}
+              onClick={() => void submitClaim()}
               className="mt-4 inline-flex h-11 w-full rounded-xl border border-sidebar-primary/20 bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.14)] hover:bg-sidebar-primary/90 disabled:border-sidebar-border disabled:bg-[var(--dashboard-card-surface)] disabled:text-sidebar-foreground/60 disabled:shadow-none dark:border-emerald-400/25 dark:text-[#06120c] dark:disabled:border-emerald-400/15 dark:disabled:bg-black/25 dark:disabled:text-emerald-50/60 sm:hidden"
             >
-              {claimStatus === "sent" ? (
+              {claiming ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Crediting...
+                </span>
+              ) : claimStatus === "credited" ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4" />
-                  Request sent
+                  Credited to wallet
                 </span>
               ) : canClaim ? (
-                "Claim Rewards"
+                "Claim to Wallet"
               ) : (
                 "Claim"
               )}
             </Button>
-            {claimOpen && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                <Input
-                  value={upiId}
-                  onChange={(event) => setUpiId(event.target.value)}
-                  placeholder="UPI ID"
-                  className="h-10 rounded-xl border-sidebar-border bg-white dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50 dark:placeholder:text-emerald-50/35"
-                />
-                <Input
-                  value={accountHolderName}
-                  onChange={(event) => setAccountHolderName(event.target.value)}
-                  placeholder="Account holder name"
-                  className="h-10 rounded-xl border-sidebar-border bg-white dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50 dark:placeholder:text-emerald-50/35"
-                />
-                <Button
-                  type="button"
-                  onClick={() => void submitClaim()}
-                  disabled={claiming || !upiId.trim() || !accountHolderName.trim()}
-                  className="h-10 rounded-xl bg-sidebar-primary px-5 hover:bg-sidebar-primary/90"
-                >
-                  {claiming ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit"}
-                </Button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -490,7 +466,9 @@ export function ReferralModule() {
                       </p>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold capitalize text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-                      {request.status}
+                      {request.upi_id === "AMOTCX Wallet"
+                        ? "Wallet credited"
+                        : request.status}
                     </span>
                   </div>
                 ))}
@@ -502,7 +480,7 @@ export function ReferralModule() {
                   No reward claims yet
                 </p>
                 <p className="mt-1 text-xs text-sidebar-foreground/55">
-                  Paid reward requests move here after admin settlement.
+                  Wallet reward credits appear here after claiming.
                 </p>
               </div>
             )}

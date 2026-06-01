@@ -96,6 +96,23 @@ function cacheRateSettings(settings: ExchangeRateSettings) {
 }
 
 export async function fetchExchangeRateSettings() {
+  if (typeof window !== 'undefined') {
+    try {
+      const response = await fetch('/api/rate', { cache: 'no-store' })
+      const data = (await response.json().catch(() => null)) as {
+        settings?: ExchangeRateSettings
+      } | null
+
+      if (response.ok && data?.settings) {
+        const parsed = parseRateSettings(data.settings)
+        cacheRateSettings(parsed)
+        return parsed
+      }
+    } catch {
+      // Fall back to the Supabase client path below for authenticated app pages.
+    }
+  }
+
   const supabase = createClient()
   const { data, error } = await supabase
     .from('platform_settings')

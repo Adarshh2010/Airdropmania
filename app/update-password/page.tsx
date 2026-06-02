@@ -25,6 +25,16 @@ import { createClient } from "@/lib/supabase/client";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const expiredResetLinkMessage =
+  "This reset link has expired. Request a new password reset email.";
+
+const sensitiveRecoveryParams = new Set([
+  "access_token",
+  "refresh_token",
+  "token",
+  "token_hash",
+  "code",
+]);
 
 function AuthBackground() {
   return (
@@ -59,6 +69,10 @@ function passwordChecks(password: string) {
 }
 
 function friendlyRecoveryError(message?: string) {
+  if (message === expiredResetLinkMessage) {
+    return expiredResetLinkMessage;
+  }
+
   const raw = message?.toLowerCase() ?? "";
   if (raw.includes("expired") || raw.includes("invalid") || raw.includes("otp")) {
     return "This reset link is invalid or has expired. Request a new password reset link.";
@@ -67,6 +81,60 @@ function friendlyRecoveryError(message?: string) {
     return "Your password reset session is missing. Open the latest reset link from your email.";
   }
   return "We could not verify this reset link. Request a new password reset link and try again.";
+}
+
+function redactRecoveryValue(key: string, value: string) {
+  if (!sensitiveRecoveryParams.has(key)) return value;
+  return value ? `[redacted:${value.length}]` : "";
+}
+
+function paramsToDebugObject(params: URLSearchParams) {
+  return Array.from(params.entries()).reduce<Record<string, string>>(
+    (debugParams, [key, value]) => {
+      debugParams[key] = redactRecoveryValue(key, value);
+      return debugParams;
+    },
+    {},
+  );
+}
+
+function redactedRecoveryUrl() {
+  const url = new URL(window.location.href);
+  sensitiveRecoveryParams.forEach((key) => {
+    if (url.searchParams.has(key)) {
+      url.searchParams.set(key, "[redacted]");
+    }
+  });
+
+  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ""));
+  let changedHash = false;
+  sensitiveRecoveryParams.forEach((key) => {
+    if (hashParams.has(key)) {
+      hashParams.set(key, "[redacted]");
+      changedHash = true;
+    }
+  });
+
+  if (changedHash) {
+    url.hash = hashParams.toString();
+  }
+
+  return url.toString();
+}
+
+function recoveryErrorFromUrl(params: URLSearchParams) {
+  const error = params.get("error");
+  const errorCode = params.get("error_code");
+
+  if (error === "access_denied" && errorCode === "otp_expired") {
+    return expiredResetLinkMessage;
+  }
+
+  if (error || errorCode) {
+    return friendlyRecoveryError(`${error ?? ""} ${errorCode ?? ""}`);
+  }
+
+  return null;
 }
 
 export default function UpdatePasswordPage() {
@@ -110,32 +178,82 @@ export default function UpdatePasswordPage() {
         const params = new URLSearchParams(window.location.search);
         const code = params.get("code");
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const urlError = recoveryErrorFromUrl(params);
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
         const isRecoveryHash = hashParams.get("type") === "recovery";
-        const hasRecoveryLinkParams = Boolean(code || isRecoveryHash || hashParams.get("access_token"));
+        const detectedRecoveryType = urlError
+          ? "url-error"
+          : code
+            ? "query-code"
+            : accessToken && refreshToken
+              ? "hash-token"
+              : isRecoveryHash
+                ? "recovery-hash-without-session"
+                : "missing";
 
-        if (!hasRecoveryLinkParams) {
-          throw new Error("Password reset session missing.");
+        console.groupCollapsed("[AMOTCX password recovery]");
+        console.info("full URL", redactedRecoveryUrl());
+        console.info("query params", paramsToDebugObject(params));
+        console.info("hash params", paramsToDebugObject(hashParams));
+        console.info("detected recovery type", detectedRecoveryType);
+
+        if (urlError) {
+          console.info("auth session result", {
+            ok: false,
+            error: urlError,
+            hasSession: false,
+          });
+          throw new Error(urlError);
         }
 
         if (code) {
-          const { error } = await exchangePasswordResetCode(code);
-          if (error) {
-            throw error;
-          }
-          window.history.replaceState(null, "", window.location.pathname);
-        }
+          const result = await exchangePasswordResetCode(code);
+          console.info("exchangeCodeForSession result", {
+            ok: !result.error,
+            error: result.error?.message ?? null,
+            hasSession: Boolean(result.data.session),
+          });
 
-        await new Promise((resolve) => window.setTimeout(resolve, 150));
+          if (result.error) {
+            throw result.error;
+          }
+        } else if (accessToken && refreshToken) {
+          const result = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          console.info("setSession result", {
+            ok: !result.error,
+            error: result.error?.message ?? null,
+            hasSession: Boolean(result.data.session),
+          });
+
+          if (result.error) {
+            throw result.error;
+          }
+        } else {
+          throw new Error("Password reset session missing.");
+        }
 
         const {
           data: { session },
           error,
         } = await supabase.auth.getSession();
 
+        console.info("auth session result", {
+          ok: !error,
+          error: error?.message ?? null,
+          hasSession: Boolean(session),
+          userId: session?.user.id ?? null,
+        });
+
         if (error) throw error;
         if (!session) {
           throw new Error("Password reset session missing.");
         }
+
+        window.history.replaceState(null, "", window.location.pathname);
 
         if (active) {
           setSessionReady(true);
@@ -149,6 +267,7 @@ export default function UpdatePasswordPage() {
           );
         }
       } finally {
+        console.groupEnd();
         if (active) setCheckingSession(false);
       }
     }

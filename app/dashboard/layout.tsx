@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { signOut } from "@/lib/auth";
-import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
+import {
+  DashboardUserProvider,
+  useDashboardUser,
+} from "@/lib/hooks/use-dashboard-user";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -285,11 +288,12 @@ export default function DashboardLayout({
   };
 
   return (
-    <div
-      className="min-h-screen flex overflow-x-hidden"
-      style={{ background: "var(--dashboard-bg)" }}
-    >
-      <ReferralSync />
+    <DashboardUserProvider>
+      <div
+        className="min-h-screen flex overflow-x-hidden"
+        style={{ background: "var(--dashboard-bg)" }}
+      >
+        <ReferralSync />
 
       {/* Progress bar */}
       <div
@@ -414,6 +418,7 @@ export default function DashboardLayout({
           </AnimatePresence>
         </div>
       </main>
-    </div>
+      </div>
+    </DashboardUserProvider>
   );
 }

@@ -11,6 +11,8 @@ import type {
 const TX_HASH_PATTERN = /^[A-Za-z0-9]+$/
 const UPI_MIN_INR = 3000
 const STANDARD_PAYOUT_MIN_INR = 10000
+const ORDER_LIST_COLUMNS =
+  'id, user_id, network, usdt_amount, inr_amount, rate, payment_mode, transaction_hash, screenshot_url, status, created_at, updated_at, completed_at, rejected_at, expires_at, admin_notes, payment_snapshot'
 
 function normalizeTransactionHash(value: string) {
   const trimmed = value.trim()
@@ -57,18 +59,22 @@ export function describeOrderSubmitError(err: unknown): string {
   return 'Could not save your order. Check your connection and try again.'
 }
 
-export async function fetchUserOrders(userId: string) {
+export async function fetchUserOrders(userId: string, options?: { limit?: number }) {
   const supabase = createClient()
   try {
     await supabase.rpc('expire_stale_orders')
   } catch {
     // Older databases may not have the launch hardening RPC yet.
   }
-  const { data, error } = await supabase
+  let query = supabase
     .from('orders')
-    .select('*')
+    .select(ORDER_LIST_COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
+
+  if (options?.limit) query = query.limit(options.limit)
+
+  const { data, error } = await query
 
   if (error) throw error
   return (data ?? []) as OrderRow[]

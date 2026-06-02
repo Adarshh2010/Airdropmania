@@ -1,6 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import {
+  createElement,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { fetchProfile, upsertProfileFromAuth } from '@/lib/db/profiles'
 import type { Profile } from '@/lib/db/types'
@@ -17,16 +24,22 @@ export type DashboardUser = {
   refresh: () => Promise<void>
 }
 
-export function useDashboardUser(): DashboardUser {
+const initialDashboardUser: DashboardUser = {
+  id: '',
+  email: '',
+  name: '',
+  phone: '',
+  initials: '',
+  profile: null,
+  loading: true,
+  refresh: async () => {},
+}
+
+const DashboardUserContext = createContext<DashboardUser | null>(null)
+
+function useDashboardUserLoader(): DashboardUser {
   const [state, setState] = useState<DashboardUser>({
-    id: '',
-    email: '',
-    name: '',
-    phone: '',
-    initials: '',
-    profile: null,
-    loading: true,
-    refresh: async () => {},
+    ...initialDashboardUser,
   })
 
   const load = useCallback(async () => {
@@ -88,4 +101,20 @@ export function useDashboardUser(): DashboardUser {
   }, [load])
 
   return state
+}
+
+export function DashboardUserProvider({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const user = useDashboardUserLoader()
+
+  return createElement(DashboardUserContext.Provider, { value: user }, children)
+}
+
+export function useDashboardUser(): DashboardUser {
+  const context = useContext(DashboardUserContext)
+
+  return context ?? initialDashboardUser
 }

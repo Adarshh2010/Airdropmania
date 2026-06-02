@@ -22,7 +22,7 @@ const faqs = [
   {
     question: "Which networks are supported?",
     answer:
-      "We support TRC20 (Tron), BEP20 (Binance Smart Chain), and ERC20 (Ethereum) networks. There is no transaction fee from our side; only use round figures for a smoother settlement experience.",
+      "We support TRC20 (Tron), BEP20 (Binance Smart Chain), ERC20 (Ethereum), and SOL (Solana) networks. There is no transaction fee from our side; only use round figures for a smoother settlement experience.",
   },
   {
     question: "Is manual verification required?",

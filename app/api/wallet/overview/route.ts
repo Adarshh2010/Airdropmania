@@ -15,19 +15,19 @@ export async function GET() {
   const [balanceRes, transactionsRes, depositsRes] = await Promise.all([
     supabase
       .from('wallet_balances')
-      .select('*')
+      .select('available_balance')
       .eq('user_id', user.id)
       .eq('asset', 'USDT')
       .maybeSingle(),
     supabase
       .from('wallet_transactions')
-      .select('*')
+      .select('id, user_id, asset, network, transaction_type, amount, balance_after, order_id, deposit_request_id, tx_hash, metadata, created_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(25),
     supabase
       .from('deposit_requests')
-      .select('*')
+      .select('id, user_id, asset, network, tx_hash, amount, status, verification, rejection_reason, created_at, verified_at, rejected_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(10),

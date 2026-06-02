@@ -2,6 +2,9 @@ import { createClient } from '@/lib/supabase/client'
 import type { PaymentMethodRow } from '@/lib/db/types'
 import { maskAccountNumber } from '@/lib/db/format'
 
+const PAYMENT_METHOD_COLUMNS =
+  'id, user_id, type, bank_name, account_number, ifsc, upi_id, account_holder, created_at'
+
 export type BankPaymentMethod = {
   id: string
   type: 'bank'
@@ -84,7 +87,7 @@ export async function fetchPaymentMethods(
   const supabase = createClient()
   const { data, error } = await supabase
     .from('payment_methods')
-    .select('*')
+    .select(PAYMENT_METHOD_COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
 

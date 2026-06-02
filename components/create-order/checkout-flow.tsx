@@ -28,7 +28,12 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { describeOrderSubmitError } from "@/lib/db/orders";
-import { createWalletOrder, fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
+import {
+  clearWalletOverviewCache,
+  createWalletOrder,
+  fetchWalletOverview,
+  formatWalletUsdt,
+} from "@/lib/db/wallet";
 import { upsertProfileFromAuth } from "@/lib/db/profiles";
 import { formatDateTime, formatUsdt } from "@/lib/db/format";
 import {
@@ -584,6 +589,7 @@ export function CheckoutFlow() {
         paymentMode: payoutMode,
         paymentSnapshot: payout.snapshot,
       });
+      clearWalletOverviewCache();
       setWalletBalance(Number(balance ?? 0));
 
       void fetch("/api/notifications/telegram", {

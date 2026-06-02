@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 
-const chains = ["TRC20", "BEP20", "ERC20"];
+const chains = ["TRC20", "BEP20", "ERC20", "SOL"];
 const avatars = ["R", "P", "A", "S", "K", "M", "V", "N"];
 
 type Settlement = {

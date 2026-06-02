@@ -16,6 +16,10 @@ values (
     "erc20": {
       "address": "0xeC73fe6d33a2646C668ff68AACA3754b89b8f5d0",
       "qr": "/wallet/qr-erc20.png"
+    },
+    "sol": {
+      "address": "",
+      "qr": ""
     }
   }'::jsonb
 )

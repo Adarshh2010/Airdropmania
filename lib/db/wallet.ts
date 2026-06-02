@@ -15,6 +15,14 @@ export type WalletOverview = {
 export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20' | 'sol'
 
 export const WALLET_ASSET = 'USDT' as const
+const WALLET_OVERVIEW_CACHE_MS = 15_000
+
+let walletOverviewCache:
+  | {
+      expiresAt: number
+      data: WalletOverview
+    }
+  | null = null
 
 export function normalizeWalletNetwork(value: string): WalletDepositNetwork {
   const network = value.trim().toLowerCase()
@@ -36,7 +44,15 @@ export function normalizeWalletTxHash(value: string) {
   return txHash
 }
 
-export async function fetchWalletOverview(): Promise<WalletOverview> {
+export async function fetchWalletOverview(options?: { force?: boolean }): Promise<WalletOverview> {
+  if (
+    !options?.force &&
+    walletOverviewCache &&
+    walletOverviewCache.expiresAt > Date.now()
+  ) {
+    return walletOverviewCache.data
+  }
+
   const response = await fetch('/api/wallet/overview', {
     method: 'GET',
     credentials: 'include',
@@ -51,11 +67,18 @@ export async function fetchWalletOverview(): Promise<WalletOverview> {
     throw new Error(data?.error ?? 'Could not load wallet balance.')
   }
 
-  return {
+  const overview = {
     balance: Number(data?.balance ?? 0),
     transactions: data?.transactions ?? [],
     deposits: data?.deposits ?? [],
   }
+
+  walletOverviewCache = {
+    data: overview,
+    expiresAt: Date.now() + WALLET_OVERVIEW_CACHE_MS,
+  }
+
+  return overview
 }
 
 export async function submitWalletDeposit(input: {
@@ -109,6 +132,10 @@ export async function createWalletOrder(input: {
     order: data.order,
     balance: Number(data.balance ?? 0),
   }
+}
+
+export function clearWalletOverviewCache() {
+  walletOverviewCache = null
 }
 
 export function formatWalletUsdt(amount: number) {

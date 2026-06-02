@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Activity,
   AlertCircle,
@@ -372,23 +373,22 @@ export function WalletPage() {
                   </div>
                 </div>
 
-                <div className="hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
                   <button
                     type="button"
                     onClick={() => setActiveView("deposit")}
-                    className="flex min-h-12 items-center justify-between rounded-2xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_18px_38px_-28px_rgba(12,94,55,0.9)] transition-all duration-200 hover:scale-[1.015] active:scale-[0.985]"
+                    className="flex min-h-12 items-center justify-between rounded-2xl bg-sidebar-primary px-3 text-sm font-semibold text-white shadow-[0_18px_38px_-28px_rgba(12,94,55,0.9)] transition-all duration-200 hover:scale-[1.015] active:scale-[0.985] sm:px-4"
                   >
-                    Deposit USDT
+                    <span className="truncate">Deposit USDT</span>
                     <ArrowDownCircle className="h-4 w-4" />
                   </button>
-                  <button
-                    type="button"
-                    disabled
-                    className="flex min-h-12 cursor-not-allowed items-center justify-between rounded-2xl border border-sidebar-border bg-white/62 px-4 text-sm font-semibold text-sidebar-foreground/42 shadow-sm dark:bg-white/[0.04]"
+                  <Link
+                    href="/create-order"
+                    className="flex min-h-12 items-center justify-between rounded-2xl border border-sidebar-border bg-white/72 px-3 text-sm font-semibold text-sidebar-foreground/70 shadow-sm transition-all duration-200 hover:scale-[1.015] hover:border-sidebar-primary/35 hover:text-sidebar-primary active:scale-[0.985] dark:border-white/10 dark:bg-white/[0.04] dark:text-sidebar-foreground/72 dark:hover:border-emerald-400/35 dark:hover:text-emerald-200 sm:px-4"
                   >
-                    Withdraw
+                    <span className="truncate">Withdraw</span>
                     <ArrowRight className="h-4 w-4" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>

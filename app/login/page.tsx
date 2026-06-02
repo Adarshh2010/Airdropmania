@@ -468,7 +468,7 @@ export default function LoginPage() {
                       href="/forgot-password"
                       className="text-xs font-semibold text-[#5142f4] dark:text-[#8b7ff8] hover:underline"
                     >
-                      Forgot password?
+                      Forgot Password?
                     </Link>
                   </motion.div>
 

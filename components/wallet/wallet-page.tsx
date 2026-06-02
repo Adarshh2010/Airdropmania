@@ -543,19 +543,19 @@ export function WalletPage() {
                       initial={prefersReducedMotion ? false : { opacity: 0.75, scale: 0.985 }}
                       animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
                       transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="relative mx-auto w-full max-w-[210px] rounded-[1.8rem] bg-[linear-gradient(145deg,rgba(255,255,255,0.98),rgba(235,247,240,0.92))] p-[1px] shadow-[0_24px_70px_-48px_rgba(12,40,24,0.75)] ring-1 ring-emerald-900/5 dark:bg-[linear-gradient(145deg,rgba(220,252,231,0.2),rgba(255,255,255,0.09)_45%,rgba(2,6,4,0.3))] dark:shadow-[0_34px_90px_-58px_rgba(16,185,129,0.75)] dark:ring-emerald-300/20 sm:max-w-[240px] lg:mx-0"
+                      className="relative mx-auto w-full max-w-[190px] rounded-[1.65rem] bg-[linear-gradient(145deg,rgba(255,255,255,0.98),rgba(245,249,246,0.94))] p-[1px] shadow-[0_20px_54px_-42px_rgba(12,40,24,0.64)] ring-1 ring-slate-950/5 dark:bg-[linear-gradient(145deg,rgba(255,255,255,0.16),rgba(255,255,255,0.07)_48%,rgba(255,255,255,0.03))] dark:shadow-[0_24px_70px_-52px_rgba(0,0,0,0.85)] dark:ring-white/10 sm:max-w-[218px] lg:mx-0"
                     >
-                      <div className="pointer-events-none absolute -inset-6 rounded-[2.4rem] bg-emerald-300/10 blur-3xl dark:bg-emerald-400/18" />
-                      <div className="relative rounded-[1.75rem] bg-white p-3 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.05),0_1px_0_rgba(255,255,255,0.9)] dark:bg-white">
-                        <div className="pointer-events-none absolute inset-2.5 rounded-[1.45rem] border border-slate-950/5 dark:border-slate-950/10" />
-                        <div className="relative aspect-square overflow-hidden rounded-[1.35rem] bg-white p-2">
+                      <div className="pointer-events-none absolute -inset-5 rounded-[2.2rem] bg-slate-950/5 blur-2xl dark:bg-white/5" />
+                      <div className="relative rounded-[1.6rem] bg-white p-2.5 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06),0_1px_0_rgba(255,255,255,0.9)] dark:bg-white dark:shadow-[inset_0_0_0_1px_rgba(15,23,42,0.08),0_18px_42px_-30px_rgba(0,0,0,0.9)]">
+                        <div className="pointer-events-none absolute inset-2 rounded-[1.3rem] border border-slate-950/5" />
+                        <div className="relative aspect-square overflow-hidden rounded-[1.2rem] bg-white p-3">
                           {activeQr ? (
                             <Image
                               src={activeQr}
                               alt={`${activeNetwork.label} deposit QR`}
                               fill
                               sizes="(max-width: 768px) 210px, 240px"
-                              className="object-contain p-1"
+                              className="object-contain p-1.5"
                               priority
                             />
                           ) : (

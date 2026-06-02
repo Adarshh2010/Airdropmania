@@ -56,8 +56,9 @@ const itemUp = {
 
 const shake: Variants = {
   shake: {
+    opacity: 1,
     x: [0, -8, 8, -6, 6, -3, 3, 0],
-    transition: { duration: 4, ease },
+    transition: { duration: 0.45, ease },
   },
 };
 

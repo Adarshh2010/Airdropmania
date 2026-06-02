@@ -35,6 +35,7 @@ type RateContextValue = {
 const RateContext = createContext<RateContextValue | null>(null);
 const CHANNEL_NAME = "airdrop-mania-rate";
 const RATE_DISPLAY_RESET_MS = 7000;
+const LIVE_RATE_TIMEOUT_MS = 1200;
 const LIVE_RATE_URLS = [
   "https://open.er-api.com/v6/latest/USD",
   "https://api.frankfurter.app/latest?from=USD&to=INR",
@@ -97,6 +98,21 @@ async function fetchLiveUsdInr(signal: AbortSignal) {
   throw new Error("Unable to fetch live USD/INR rate");
 }
 
+async function fetchLiveUsdInrWithTimeout(parentSignal?: AbortSignal) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), LIVE_RATE_TIMEOUT_MS);
+
+  const abort = () => controller.abort();
+  parentSignal?.addEventListener("abort", abort, { once: true });
+
+  try {
+    return await fetchLiveUsdInr(controller.signal);
+  } finally {
+    window.clearTimeout(timeoutId);
+    parentSignal?.removeEventListener("abort", abort);
+  }
+}
+
 export function RateProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<ExchangeRateSettings>(() => {
     return readCachedRate() ?? DEFAULT_RATE_SETTINGS;
@@ -146,20 +162,22 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
         const savedSettings = hasSupabasePublicEnv()
           ? await fetchExchangeRateSettings()
           : DEFAULT_RATE_SETTINGS;
-        if (savedSettings.mode === "default") {
-          const liveUsdInr = await fetchLiveUsdInr(new AbortController().signal);
-          if (!cancelled) {
-            applySettings({ ...savedSettings, baseUsdInr: liveUsdInr });
-          }
-        } else if (!cancelled) {
-          applySettings(savedSettings);
-        }
         if (!cancelled) {
+          applySettings(savedSettings);
           bootstrappedRef.current = true;
           setLoading(false);
         }
+
+        if (savedSettings.mode === "default") {
+          const liveUsdInr = await fetchLiveUsdInrWithTimeout();
+          if (!cancelled) {
+            applySettings({ ...savedSettings, baseUsdInr: liveUsdInr });
+          }
+        }
       } catch {
         if (!cancelled) {
+          bootstrappedRef.current = true;
+          setLoading(false);
           retryId = setTimeout(bootstrapRate, 5000);
         }
       }
@@ -223,7 +241,7 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
       if (!bootstrappedRef.current) return;
       if (settingsRef.current.mode !== "default") return;
       try {
-        const liveUsdInr = await fetchLiveUsdInr(controller.signal);
+        const liveUsdInr = await fetchLiveUsdInrWithTimeout(controller.signal);
         applySettings({ ...settingsRef.current, baseUsdInr: liveUsdInr });
       } catch {
         applySettings({

@@ -31,6 +31,7 @@ import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
   fetchWalletOverview,
   formatWalletUsdt,
+  clearWalletOverviewCache,
   normalizeWalletTxHash,
   submitWalletDeposit,
   walletTransactionLabel,
@@ -247,13 +248,13 @@ export function WalletPage() {
   const motionEnter = prefersReducedMotion ? undefined : { opacity: 1, y: 0 };
   const motionExit = prefersReducedMotion ? undefined : { opacity: 0, y: 8 };
 
-  async function load() {
+  async function load(options?: { force?: boolean }) {
     setLoading(true);
     setError(null);
     try {
       const [config, wallet] = await Promise.all([
         fetchWalletDepositConfig(),
-        fetchWalletOverview(),
+        fetchWalletOverview(options),
       ]);
       setDepositConfig(config);
       setOverview(wallet);
@@ -307,7 +308,8 @@ export function WalletPage() {
           Number(result.deposit?.amount ?? 0),
         )} USDT credited.`,
       );
-      await load();
+      clearWalletOverviewCache();
+      await load({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Deposit verification failed.");
     } finally {

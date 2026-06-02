@@ -1,5 +1,3 @@
-create extension if not exists "pgcrypto";
-
 alter table public.profiles
   add column if not exists email text,
   add column if not exists full_name text,
@@ -31,7 +29,7 @@ declare
   attempts integer := 0;
 begin
   loop
-    candidate := 'AMX' || upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+    candidate := 'AMX' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
     attempts := attempts + 1;
 
     exit when not exists (
@@ -41,7 +39,7 @@ begin
     );
 
     if attempts >= 25 then
-      candidate := 'AMX' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+      candidate := 'AMX' || upper(substr(md5(random()::text || clock_timestamp()::text || attempts::text), 1, 10));
       exit;
     end if;
   end loop;

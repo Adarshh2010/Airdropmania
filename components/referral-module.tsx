@@ -100,11 +100,13 @@ export function ReferralModule() {
     void load();
   }, [load]);
 
-  const referralCode = data?.profile.referral_code ?? "—";
+  const immediateReferralCode =
+    data?.profile.referral_code ?? user.profile?.referral_code ?? "";
+  const referralCode = immediateReferralCode || "—";
   const referralLink = useMemo(() => {
-    if (!data?.profile.referral_code) return "";
-    return `${referralConfig.REFERRAL_BASE_URL}?ref=${data.profile.referral_code}`;
-  }, [data?.profile.referral_code]);
+    if (!immediateReferralCode) return "";
+    return `${referralConfig.REFERRAL_BASE_URL}?ref=${immediateReferralCode}`;
+  }, [immediateReferralCode]);
 
   const progressPercent = data
     ? Math.min(100, (data.activeReferrals / MAX_REWARD_SLOTS) * 100)
@@ -267,7 +269,7 @@ export function ReferralModule() {
                   Referral link
                 </p>
                 <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl bg-white/70 p-2 ring-1 ring-emerald-950/8 dark:bg-black/25 dark:ring-emerald-400/15">
-                  {loading ? (
+                  {loading && !referralLink ? (
                     <Skeleton className="h-8 flex-1 rounded-lg" />
                   ) : (
                     <span className="min-w-0 flex-1 truncate px-2 text-xs font-semibold text-sidebar-foreground sm:text-sm">

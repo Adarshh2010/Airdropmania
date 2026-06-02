@@ -20,7 +20,13 @@ async function getWalletAddress(
   if (error) throw new Error('Could not load deposit wallet settings.')
 
   const config = parseWalletDepositConfig(data?.value)
-  return config[network].address
+  const address = config[network].address
+
+  if (!address) {
+    throw new Error(`${network.toUpperCase()} deposit address is missing.`)
+  }
+
+  return address
 }
 
 export async function POST(request: Request) {

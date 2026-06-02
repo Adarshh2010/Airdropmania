@@ -57,14 +57,15 @@ export async function GET() {
       .single(),
     db
       .from('referral_rewards')
-      .select('*')
+      .select('id, referrer_id, referred_user_id, transaction_id, reward_amount, status, payout_request_id, created_at')
       .eq('referrer_id', user.id)
       .order('created_at', { ascending: false }),
     db
       .from('referral_payout_requests')
-      .select('*')
+      .select('id, user_id, amount, upi_id, account_holder_name, status, created_at, updated_at')
       .eq('user_id', user.id)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(5),
     db
       .from('profiles')
       .select('id, email, full_name, created_at')
@@ -106,6 +107,7 @@ export async function GET() {
       .select('user_id, usdt_amount, created_at, status')
       .in('user_id', referredIds)
       .in('status', ['inr_sent', 'completed'])
+      .order('created_at', { ascending: false })
 
     if (ordersRes.error) {
       return NextResponse.json({ error: ordersRes.error.message }, { status: 500 })
@@ -122,33 +124,44 @@ export async function GET() {
     )
   }
 
+  const ordersByUser = new Map<
+    string,
+    { volume: number; count: number; lastActivity: string | null }
+  >()
+  for (const order of orderRows) {
+    const current = ordersByUser.get(order.user_id) ?? {
+      volume: 0,
+      count: 0,
+      lastActivity: null,
+    }
+    current.volume += Number(order.usdt_amount)
+    current.count += 1
+    if (!current.lastActivity || order.created_at > current.lastActivity) {
+      current.lastActivity = order.created_at
+    }
+    ordersByUser.set(order.user_id, current)
+  }
+
   const signupReferralCount = Math.max(
     Number(profile.total_referrals ?? 0),
     referrals.length,
   )
 
   const referredUsers = referrals.map((referral) => {
-    const completed = orderRows.filter((order) => order.user_id === referral.id)
-    const directVolume = completed.reduce(
-      (sum, order) => sum + Number(order.usdt_amount),
-      0,
-    )
+    const orderSummary = ordersByUser.get(referral.id)
+    const directVolume = orderSummary?.volume ?? 0
     const generatedRewards = rewardsByUser.get(referral.id) ?? 0
     const referredVolume =
       directVolume > 0
         ? directVolume
         : inferredVolumeFromRewards(generatedRewards, signupReferralCount)
-    const lastActivity =
-      completed
-        .map((order) => order.created_at)
-        .sort()
-        .at(-1) ?? null
+    const lastActivity = orderSummary?.lastActivity ?? null
 
     return {
       id: referral.id,
       displayName: displayName(referral),
       referredVolume,
-      rewardStatus: completed.length ? 'Active' : 'Signup tracked',
+      rewardStatus: orderSummary?.count ? 'Active' : 'Signup tracked',
       lastActivity,
       generatedRewards,
       joinedAt: referral.created_at,

@@ -12,13 +12,13 @@ export type WalletOverview = {
   deposits: DepositRequestRow[]
 }
 
-export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20'
+export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20' | 'sol'
 
 export const WALLET_ASSET = 'USDT' as const
 
 export function normalizeWalletNetwork(value: string): WalletDepositNetwork {
   const network = value.trim().toLowerCase()
-  if (network !== 'trc20' && network !== 'bep20' && network !== 'erc20') {
+  if (network !== 'trc20' && network !== 'bep20' && network !== 'erc20' && network !== 'sol') {
     throw new Error('Unsupported network')
   }
   return network

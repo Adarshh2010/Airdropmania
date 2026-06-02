@@ -1,5 +1,4 @@
 -- Add Solana as a supported wallet deposit network.
--- SOL remains disabled for verification until a production address and RPC env are configured.
 
 insert into public.platform_settings (key, value)
 values (
@@ -18,8 +17,8 @@ values (
       "qr": "/wallet/qr-erc20.png"
     },
     "sol": {
-      "address": "",
-      "qr": ""
+      "address": "6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ",
+      "qr": "/wallet/qr-sol.png"
     }
   }'::jsonb
 )
@@ -30,7 +29,7 @@ set
       then jsonb_set(
         platform_settings.value,
         '{sol}',
-        coalesce(platform_settings.value->'sol', '{"address":"","qr":""}'::jsonb),
+        coalesce(platform_settings.value->'sol', '{"address":"6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ","qr":"/wallet/qr-sol.png"}'::jsonb),
         true
       )
     else excluded.value

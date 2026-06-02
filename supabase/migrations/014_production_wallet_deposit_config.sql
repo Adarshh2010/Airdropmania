@@ -18,8 +18,8 @@ values (
       "qr": "/wallet/qr-erc20.png"
     },
     "sol": {
-      "address": "",
-      "qr": ""
+      "address": "6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ",
+      "qr": "/wallet/qr-sol.png"
     }
   }'::jsonb
 )

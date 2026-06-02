@@ -16,7 +16,7 @@ const QR_PATHS: Record<WalletDepositNetwork, string> = {
   trc20: '/wallet/qr-trc20.png',
   bep20: '/wallet/qr-bep20.png',
   erc20: '/wallet/qr-erc20.png',
-  sol: '',
+  sol: '/wallet/qr-sol.png',
 }
 
 export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
@@ -33,7 +33,7 @@ export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
     qr: QR_PATHS.erc20,
   },
   sol: {
-    address: '',
+    address: '6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ',
     qr: QR_PATHS.sol,
   },
 }
@@ -42,7 +42,7 @@ const LEGACY_WALLET_ADDRESSES: Record<WalletDepositNetwork, string> = {
   trc20: 'TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF',
   bep20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
   erc20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
-  sol: '',
+  sol: '6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ',
 }
 
 function readConfigEntry(value: unknown, network: WalletDepositNetwork) {

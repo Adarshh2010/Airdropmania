@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import {
-  exchangePasswordResetCode,
   signOutEverywhere,
   updateCurrentUserPassword,
 } from "@/lib/auth";
@@ -98,6 +97,14 @@ function paramsToDebugObject(params: URLSearchParams) {
   );
 }
 
+function getRecoveryParam(
+  queryParams: URLSearchParams,
+  hashParams: URLSearchParams,
+  key: string,
+) {
+  return queryParams.get(key) ?? hashParams.get(key);
+}
+
 function redactedRecoveryUrl() {
   const url = new URL(window.location.href);
   sensitiveRecoveryParams.forEach((key) => {
@@ -162,6 +169,12 @@ export default function UpdatePasswordPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      console.info("[AMOTCX password recovery] auth event", {
+        event,
+        hasSession: Boolean(session),
+        userId: session?.user.id ?? null,
+      });
+
       if (!active) return;
       if (event === "PASSWORD_RECOVERY" && session) {
         setSessionReady(true);
@@ -173,30 +186,37 @@ export default function UpdatePasswordPage() {
     async function prepareRecoverySession() {
       setCheckingSession(true);
       setSessionError(null);
+      let logGroupOpen = false;
 
       try {
         const params = new URLSearchParams(window.location.search);
-        const code = params.get("code");
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
         const urlError = recoveryErrorFromUrl(params);
-        const accessToken = hashParams.get("access_token");
-        const refreshToken = hashParams.get("refresh_token");
-        const isRecoveryHash = hashParams.get("type") === "recovery";
+        const code = getRecoveryParam(params, hashParams, "code");
+        const tokenHash = getRecoveryParam(params, hashParams, "token_hash");
+        const accessToken = getRecoveryParam(params, hashParams, "access_token");
+        const refreshToken = getRecoveryParam(params, hashParams, "refresh_token");
+        const recoveryType = getRecoveryParam(params, hashParams, "type");
+        const isRecovery = recoveryType === "recovery";
         const detectedRecoveryType = urlError
           ? "url-error"
           : code
             ? "query-code"
-            : accessToken && refreshToken
-              ? "hash-token"
-              : isRecoveryHash
-                ? "recovery-hash-without-session"
-                : "missing";
+            : tokenHash && isRecovery
+              ? "token-hash"
+              : accessToken && refreshToken
+                ? "access-refresh-token"
+                : isRecovery
+                  ? "recovery-without-session-token"
+                  : "missing";
 
         console.groupCollapsed("[AMOTCX password recovery]");
+        logGroupOpen = true;
         console.info("full URL", redactedRecoveryUrl());
         console.info("query params", paramsToDebugObject(params));
         console.info("hash params", paramsToDebugObject(hashParams));
         console.info("detected recovery type", detectedRecoveryType);
+        console.info("detected code", code ? `[redacted:${code.length}]` : null);
 
         if (urlError) {
           console.info("auth session result", {
@@ -208,8 +228,22 @@ export default function UpdatePasswordPage() {
         }
 
         if (code) {
-          const result = await exchangePasswordResetCode(code);
+          const result = await supabase.auth.exchangeCodeForSession(code);
           console.info("exchangeCodeForSession result", {
+            ok: !result.error,
+            error: result.error?.message ?? null,
+            hasSession: Boolean(result.data.session),
+          });
+
+          if (result.error) {
+            throw result.error;
+          }
+        } else if (tokenHash && isRecovery) {
+          const result = await supabase.auth.verifyOtp({
+            type: "recovery",
+            token_hash: tokenHash,
+          });
+          console.info("verifyOtp token_hash result", {
             ok: !result.error,
             error: result.error?.message ?? null,
             hasSession: Boolean(result.data.session),
@@ -267,7 +301,9 @@ export default function UpdatePasswordPage() {
           );
         }
       } finally {
-        console.groupEnd();
+        if (logGroupOpen) {
+          console.groupEnd();
+        }
         if (active) setCheckingSession(false);
       }
     }

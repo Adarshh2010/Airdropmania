@@ -376,16 +376,21 @@ async function verifySolanaTransfer(input: VerificationInput) {
   }
 
   const rpcUrl = env('SOLANA_RPC_URL')
-  const expectedReceiver = env('SOLANA_DEPOSIT_ADDRESS')
   const configuredReceiver = input.receiverWallet.trim()
+  const envReceiver = process.env.SOLANA_DEPOSIT_ADDRESS?.trim() ?? ''
+  const expectedReceiver = configuredReceiver || envReceiver
   const usdtMint = (process.env.SOLANA_USDT_MINT ?? SOLANA_USDT_MINT).trim()
   const defaultDecimals = Number.parseInt(process.env.SOLANA_USDT_DECIMALS ?? '6', 10)
 
-  if (configuredReceiver && configuredReceiver !== expectedReceiver) {
+  if (!expectedReceiver) {
+    throw new Error('SOL deposit address is missing.')
+  }
+
+  if (envReceiver && configuredReceiver && configuredReceiver !== envReceiver) {
     console.warn('[wallet:sol] platform wallet differs from SOLANA_DEPOSIT_ADDRESS', {
       txHash: input.txHash,
       platformWallet: configuredReceiver,
-      solanaDepositAddress: expectedReceiver,
+      solanaDepositAddress: envReceiver,
     })
   }
 

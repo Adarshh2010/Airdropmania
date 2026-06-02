@@ -633,7 +633,7 @@ export function CheckoutFlow() {
           className="dashboard-hero-panel mb-5 rounded-[1.75rem] p-4 sm:p-5"
         >
           <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-            <Sparkles className="h-3.5 w-3.5" />
+            <h2 className="h-3.5 w-3.5" />
              OTC checkout
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground sm:text-2xl">
@@ -672,7 +672,7 @@ export function CheckoutFlow() {
                   Wallet balance
                 </h2>
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Sell directly from your AMOTCX wallet. Add funds once, then place orders without a new tx hash.
+                  Sell directly from your AMOTCX wallet
                 </p>
                 <div className="mt-5 rounded-2xl border border-emerald-950/10 bg-white/80 p-5 shadow-sm dark:border-emerald-400/20 dark:bg-black/20">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">

@@ -18,6 +18,7 @@ const chains = [
   { id: "trc20", name: "TRC20 (Tron)", fee: "0 USDT" },
   { id: "bep20", name: "BEP20 (BSC)", fee: "0 USDT" },
   { id: "erc20", name: "ERC20 (Ethereum)", fee: "0 USDT" },
+  { id: "sol", name: "SOL (Solana)", fee: "0 USDT" },
 ];
 
 function formatAmount(value: number, decimals = 2) {

@@ -144,6 +144,30 @@ function recoveryErrorFromUrl(params: URLSearchParams) {
   return null;
 }
 
+async function waitForRecoverySession(supabase: ReturnType<typeof createClient>) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
+    if (error) {
+      console.info("[AMOTCX password recovery] fallback getSession error", {
+        attempt,
+        error: error.message,
+      });
+    }
+
+    if (session) {
+      return session;
+    }
+
+    await new Promise((resolve) => window.setTimeout(resolve, 150));
+  }
+
+  return null;
+}
+
 export default function UpdatePasswordPage() {
   const router = useRouter();
   const [checkingSession, setCheckingSession] = useState(true);
@@ -164,6 +188,8 @@ export default function UpdatePasswordPage() {
 
   useEffect(() => {
     let active = true;
+    const initialSearch = window.location.search;
+    const initialHash = window.location.hash;
     const supabase = createClient();
 
     const {
@@ -176,21 +202,29 @@ export default function UpdatePasswordPage() {
       });
 
       if (!active) return;
-      if (event === "PASSWORD_RECOVERY" && session) {
+      if (
+        (event === "PASSWORD_RECOVERY" ||
+          event === "SIGNED_IN" ||
+          event === "INITIAL_SESSION") &&
+        session
+      ) {
         setSessionReady(true);
         setSessionError(null);
         setCheckingSession(false);
       }
     });
 
-    async function prepareRecoverySession() {
+    async function prepareRecoverySession(
+      recoverySearch: string,
+      recoveryHash: string,
+    ) {
       setCheckingSession(true);
       setSessionError(null);
       let logGroupOpen = false;
 
       try {
-        const params = new URLSearchParams(window.location.search);
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const params = new URLSearchParams(recoverySearch);
+        const hashParams = new URLSearchParams(recoveryHash.replace(/^#/, ""));
         const urlError = recoveryErrorFromUrl(params);
         const code = getRecoveryParam(params, hashParams, "code");
         const tokenHash = getRecoveryParam(params, hashParams, "token_hash");
@@ -209,10 +243,17 @@ export default function UpdatePasswordPage() {
                 : isRecovery
                   ? "recovery-without-session-token"
                   : "missing";
+        const hadRecoveryCredential = Boolean(
+          code || tokenHash || accessToken || refreshToken || isRecovery,
+        );
 
         console.groupCollapsed("[AMOTCX password recovery]");
         logGroupOpen = true;
         console.info("full URL", redactedRecoveryUrl());
+        console.info("captured initial URL", {
+          searchPresent: Boolean(recoverySearch),
+          hashPresent: Boolean(recoveryHash),
+        });
         console.info("query params", paramsToDebugObject(params));
         console.info("hash params", paramsToDebugObject(hashParams));
         console.info("detected recovery type", detectedRecoveryType);
@@ -236,7 +277,15 @@ export default function UpdatePasswordPage() {
           });
 
           if (result.error) {
-            throw result.error;
+            const existingSession = await waitForRecoverySession(supabase);
+            console.info("post-exchange fallback session result", {
+              ok: Boolean(existingSession),
+              hasSession: Boolean(existingSession),
+              userId: existingSession?.user.id ?? null,
+            });
+            if (!existingSession) {
+              throw result.error;
+            }
           }
         } else if (tokenHash && isRecovery) {
           const result = await supabase.auth.verifyOtp({
@@ -267,7 +316,16 @@ export default function UpdatePasswordPage() {
             throw result.error;
           }
         } else {
-          throw new Error("Password reset session missing.");
+          const existingSession = await waitForRecoverySession(supabase);
+          console.info("existing recovery session fallback result", {
+            ok: Boolean(existingSession),
+            hasSession: Boolean(existingSession),
+            userId: existingSession?.user.id ?? null,
+            hadRecoveryCredential,
+          });
+          if (!existingSession) {
+            throw new Error("Password reset session missing.");
+          }
         }
 
         const {
@@ -308,7 +366,7 @@ export default function UpdatePasswordPage() {
       }
     }
 
-    void prepareRecoverySession();
+    void prepareRecoverySession(initialSearch, initialHash);
 
     return () => {
       active = false;

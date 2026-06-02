@@ -89,6 +89,17 @@ const networks: NetworkCard[] = [
     logo: "/chains/eth.png",
     iconClassName: "bg-slate-50 text-slate-700 ring-slate-100 dark:bg-white/10 dark:text-slate-100 dark:ring-white/10",
   },
+  {
+    id: "sol",
+    label: "SOL",
+    description: "Solana Network",
+    token: "USDT",
+    status: "Active",
+    fee: "Low fee",
+    speed: "Fast",
+    logo: "/chains/sol.png",
+    iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
+  },
 ];
 
 const depositSteps = [
@@ -404,11 +415,11 @@ export function WalletPage() {
                 </h2>
               </div>
               <p className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20 sm:block">
-                3 supported
+                4 supported
               </p>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto rounded-2xl bg-sidebar-accent/60 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-black/18 sm:grid sm:grid-cols-3 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2 overflow-x-auto rounded-2xl bg-sidebar-accent/60 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-black/18 sm:grid sm:grid-cols-4 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
               {networks.map((item) => {
                 const selected = network === item.id;
                 return (

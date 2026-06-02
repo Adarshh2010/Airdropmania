@@ -20,6 +20,8 @@ const TRANSFER_TOPIC =
 const TRONGRID_BASE_URL = 'https://api.trongrid.io'
 const TRON_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRON_TX_HASH_PATTERN = /^[A-Fa-f0-9]{64}$/
+const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4PhZq9wGub7RDNhTUsSS'
+const SOLANA_SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/
 const ZERO_BIGINT = BigInt(0)
 const ONE_BIGINT = BigInt(1)
 const TEN_BIGINT = BigInt(10)
@@ -138,6 +140,26 @@ async function evmRpc(url: string, method: string, params: unknown[]) {
     error?: { message?: string }
   }
   if (data.error) throw new Error(data.error.message ?? 'Blockchain API error.')
+  return data.result
+}
+
+async function solanaRpc(url: string, method: string, params: unknown[]) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    throw new Error(`Solana RPC failed with ${response.status}.`)
+  }
+
+  const data = (await response.json()) as {
+    result?: unknown
+    error?: { message?: string }
+  }
+  if (data.error) throw new Error(data.error.message ?? 'Solana RPC error.')
   return data.result
 }
 
@@ -324,7 +346,138 @@ async function verifyTronTransfer(input: VerificationInput) {
   }
 }
 
+type SolanaTokenBalance = {
+  accountIndex: number
+  mint?: string
+  owner?: string
+  uiTokenAmount?: {
+    amount?: string
+    decimals?: number
+  }
+}
+
+type SolanaTransaction = {
+  slot?: number
+  meta?: {
+    err?: unknown
+    preTokenBalances?: SolanaTokenBalance[]
+    postTokenBalances?: SolanaTokenBalance[]
+  } | null
+}
+
+function solanaTokenAmount(balance: SolanaTokenBalance | undefined) {
+  if (!balance?.uiTokenAmount?.amount) return ZERO_BIGINT
+  return BigInt(balance.uiTokenAmount.amount)
+}
+
+async function verifySolanaTransfer(input: VerificationInput) {
+  if (!SOLANA_SIGNATURE_PATTERN.test(input.txHash)) {
+    throw new Error('Invalid TX hash')
+  }
+
+  const rpcUrl = env('SOLANA_RPC_URL')
+  const expectedReceiver = env('SOLANA_DEPOSIT_ADDRESS')
+  const configuredReceiver = input.receiverWallet.trim()
+  const usdtMint = (process.env.SOLANA_USDT_MINT ?? SOLANA_USDT_MINT).trim()
+  const defaultDecimals = Number.parseInt(process.env.SOLANA_USDT_DECIMALS ?? '6', 10)
+
+  if (configuredReceiver && configuredReceiver !== expectedReceiver) {
+    console.warn('[wallet:sol] platform wallet differs from SOLANA_DEPOSIT_ADDRESS', {
+      txHash: input.txHash,
+      platformWallet: configuredReceiver,
+      solanaDepositAddress: expectedReceiver,
+    })
+  }
+
+  console.info('[wallet:sol] verifying deposit with Solana RPC', {
+    txHash: input.txHash,
+    expectedReceiver,
+    mint: usdtMint,
+  })
+
+  try {
+    const transaction = (await solanaRpc(rpcUrl, 'getTransaction', [
+      input.txHash,
+      {
+        encoding: 'jsonParsed',
+        commitment: 'confirmed',
+        maxSupportedTransactionVersion: 0,
+      },
+    ])) as SolanaTransaction | null
+
+    if (!transaction) {
+      throw new Error('Transaction not found')
+    }
+
+    if (!transaction.meta || transaction.meta.err) {
+      throw new Error('Transaction not confirmed')
+    }
+
+    const preBalances = new Map<number, SolanaTokenBalance>()
+    for (const balance of transaction.meta.preTokenBalances ?? []) {
+      preBalances.set(balance.accountIndex, balance)
+    }
+
+    let sawUsdt = false
+    let amountRaw = ZERO_BIGINT
+    let decimals = defaultDecimals
+
+    for (const postBalance of transaction.meta.postTokenBalances ?? []) {
+      if (postBalance.mint !== usdtMint) continue
+
+      sawUsdt = true
+      const preBalance = preBalances.get(postBalance.accountIndex)
+      const postAmount = solanaTokenAmount(postBalance)
+      const preAmount = preBalance?.mint === usdtMint ? solanaTokenAmount(preBalance) : ZERO_BIGINT
+      const delta = postAmount - preAmount
+
+      if (delta <= ZERO_BIGINT) continue
+      if (postBalance.owner !== expectedReceiver) continue
+
+      amountRaw += delta
+      decimals = postBalance.uiTokenAmount?.decimals ?? defaultDecimals
+    }
+
+    if (amountRaw <= ZERO_BIGINT) {
+      if (sawUsdt) throw new Error('Wrong deposit address')
+      throw new Error('Wrong token')
+    }
+
+    const latestSlot = (await solanaRpc(rpcUrl, 'getSlot', [
+      { commitment: 'confirmed' },
+    ])) as number | null
+    const confirmations =
+      typeof latestSlot === 'number' && typeof transaction.slot === 'number'
+        ? Math.max(1, latestSlot - transaction.slot + 1)
+        : 1
+    const amount = parseUnits(amountRaw, decimals)
+
+    console.info('[wallet:sol] deposit verified', {
+      txHash: input.txHash,
+      amount,
+      slot: transaction.slot,
+      confirmations,
+    })
+
+    return {
+      network: input.network,
+      txHash: input.txHash,
+      amount,
+      receiverWallet: expectedReceiver,
+      confirmations,
+      raw: transaction as unknown as Record<string, unknown>,
+    } satisfies DepositVerificationResult
+  } catch (error) {
+    console.error('[wallet:sol] verification failed', {
+      txHash: input.txHash,
+      error: error instanceof Error ? error.message : 'Unknown verification error',
+    })
+    throw error
+  }
+}
+
 export async function verifyWalletDeposit(input: VerificationInput) {
   if (input.network === 'trc20') return verifyTronTransfer(input)
+  if (input.network === 'sol') return verifySolanaTransfer(input)
   return verifyEvmTransfer(input)
 }

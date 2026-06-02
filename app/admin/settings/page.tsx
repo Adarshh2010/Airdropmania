@@ -25,6 +25,7 @@ const chains = [
   { id: "trc20", name: "TRC20 (Tron)", enabled: true, fee: "1" },
   { id: "bep20", name: "BEP20 (BSC)", enabled: true, fee: "0.5" },
   { id: "erc20", name: "ERC20 (Ethereum)", enabled: true, fee: "5" },
+  { id: "sol", name: "SOL (Solana)", enabled: true, fee: "0.5" },
 ];
 
 const paymentMethods = [

@@ -167,7 +167,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
-          {["Encrypted reset link", "No account disclosure", "Supabase secured"].map((text) => (
+          {["Encrypted reset link", "No account disclosure", "Reset password"].map((text) => (
             <span key={text} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <BadgeCheck className="h-3.5 w-3.5 text-[#5142f4] dark:text-[#8b7ff8]" />
               {text}

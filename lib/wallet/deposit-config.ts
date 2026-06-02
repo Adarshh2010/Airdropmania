@@ -9,12 +9,14 @@ export type WalletDepositConfig = Record<WalletDepositNetwork, WalletDepositConf
 
 export type WalletAddressMap = Record<WalletDepositNetwork, string>
 
-const NETWORKS: WalletDepositNetwork[] = ['trc20', 'bep20', 'erc20']
+const NETWORKS: WalletDepositNetwork[] = ['trc20', 'bep20', 'erc20', 'sol']
 const EVM_ADDRESS_PATTERN = /^0x[a-fA-F0-9]{40}$/
+const SOLANA_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const QR_PATHS: Record<WalletDepositNetwork, string> = {
   trc20: '/wallet/qr-trc20.png',
   bep20: '/wallet/qr-bep20.png',
   erc20: '/wallet/qr-erc20.png',
+  sol: '',
 }
 
 export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
@@ -30,12 +32,17 @@ export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
     address: '0xeC73fe6d33a2646C668ff68AACA3754b89b8f5d0',
     qr: QR_PATHS.erc20,
   },
+  sol: {
+    address: '',
+    qr: QR_PATHS.sol,
+  },
 }
 
 const LEGACY_WALLET_ADDRESSES: Record<WalletDepositNetwork, string> = {
   trc20: 'TNh3BcwDfRPSvR9QSrApXqkVHWcEgqimCF',
   bep20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
   erc20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
+  sol: '',
 }
 
 function readConfigEntry(value: unknown, network: WalletDepositNetwork) {
@@ -64,7 +71,10 @@ function readConfigEntry(value: unknown, network: WalletDepositNetwork) {
   const entry = rawEntry as Partial<WalletDepositConfigEntry>
   return {
     address: typeof entry.address === 'string' ? entry.address.trim() : '',
-    qr: typeof entry.qr === 'string' && entry.qr.trim() ? entry.qr.trim() : QR_PATHS[network],
+    qr:
+      typeof entry.qr === 'string' && entry.qr.trim()
+        ? entry.qr.trim()
+        : QR_PATHS[network],
   }
 }
 
@@ -76,6 +86,13 @@ export function validateWalletAddress(network: WalletDepositNetwork, address: st
   if (network === 'trc20') {
     if (!address.startsWith('T')) {
       throw new Error('TRC20 deposit address must start with T.')
+    }
+    return address
+  }
+
+  if (network === 'sol') {
+    if (!SOLANA_ADDRESS_PATTERN.test(address)) {
+      throw new Error('SOL deposit address must be a valid Solana address.')
     }
     return address
   }
@@ -92,9 +109,9 @@ export function parseWalletDepositConfig(value: unknown): WalletDepositConfig {
 
   for (const network of NETWORKS) {
     const entry = readConfigEntry(value, network)
-    const address = validateWalletAddress(network, entry.address)
+    const address = entry.address ? validateWalletAddress(network, entry.address) : ''
 
-    if (!entry.qr) {
+    if (address && !entry.qr) {
       throw new Error(`${network.toUpperCase()} deposit QR is missing.`)
     }
 
@@ -112,5 +129,6 @@ export function walletConfigToAddressMap(config: WalletDepositConfig): WalletAdd
     trc20: config.trc20.address,
     bep20: config.bep20.address,
     erc20: config.erc20.address,
+    sol: config.sol.address,
   }
 }

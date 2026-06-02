@@ -85,7 +85,7 @@ export type DepositRequestRow = {
   id: string
   user_id: string
   asset: 'USDT'
-  network: 'trc20' | 'bep20' | 'erc20'
+  network: 'trc20' | 'bep20' | 'erc20' | 'sol'
   tx_hash: string
   amount: number
   status: DepositRequestStatus

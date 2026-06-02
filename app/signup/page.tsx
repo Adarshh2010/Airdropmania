@@ -577,33 +577,32 @@ export default function SignupPage() {
         return;
       }
 
-      if (data.session) {
+      if (data.user) {
         if (normalizedReferral) {
           await attachReferralCodeForCurrentUser(normalizedReferral).catch(() => null);
         }
 
-        const destination = await Promise.race([
-          resolvePostAuthRedirectClient(nextPath),
-          new Promise<string>((resolve) => {
-            window.setTimeout(() => resolve(nextPath.startsWith("/") ? nextPath : "/dashboard"), 1200);
-          }),
-        ]);
+        const fallbackDestination = nextPath.startsWith("/") ? nextPath : "/dashboard";
+        const destination = data.session
+          ? await Promise.race([
+              resolvePostAuthRedirectClient(nextPath),
+              new Promise<string>((resolve) => {
+                window.setTimeout(() => resolve(fallbackDestination), 1200);
+              }),
+            ])
+          : fallbackDestination;
+        const safeDestination =
+          destination === "/login" || destination.startsWith("/login?")
+            ? "/dashboard"
+            : destination;
 
-        if (destination === "/login" || destination.startsWith("/login?")) {
-          submitLockedRef.current = false;
-          setIsLoading(false);
-          setAuthError("Session could not be verified. Please sign in to continue.");
-          setShakeKey((k) => k + 1);
-          return;
-        }
-
-        router.prefetch(destination);
+        router.prefetch(safeDestination);
         startTransition(() => {
-          router.replace(destination);
+          router.replace(safeDestination);
           router.refresh();
         });
         window.setTimeout(() => {
-          window.location.assign(destination);
+          window.location.assign(safeDestination);
         }, 900);
         return;
       }

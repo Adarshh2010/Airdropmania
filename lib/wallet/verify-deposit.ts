@@ -356,8 +356,32 @@ type SolanaTokenBalance = {
   }
 }
 
+type SolanaAccountKey =
+  | string
+  | {
+      pubkey?: string
+    }
+
+type SolanaTokenAccountInfo = {
+  value?: {
+    data?: {
+      parsed?: {
+        info?: {
+          mint?: string
+          owner?: string
+        }
+      }
+    }
+  } | null
+}
+
 type SolanaTransaction = {
   slot?: number
+  transaction?: {
+    message?: {
+      accountKeys?: SolanaAccountKey[]
+    }
+  }
   meta?: {
     err?: unknown
     preTokenBalances?: SolanaTokenBalance[]
@@ -368,6 +392,30 @@ type SolanaTransaction = {
 function solanaTokenAmount(balance: SolanaTokenBalance | undefined) {
   if (!balance?.uiTokenAmount?.amount) return ZERO_BIGINT
   return BigInt(balance.uiTokenAmount.amount)
+}
+
+function solanaAccountPubkey(accountKey: SolanaAccountKey | undefined) {
+  if (!accountKey) return ''
+  if (typeof accountKey === 'string') return accountKey
+  return accountKey.pubkey ?? ''
+}
+
+async function readSolanaTokenAccount(
+  rpcUrl: string,
+  tokenAccount: string,
+): Promise<{ mint: string; owner: string }> {
+  const account = (await solanaRpc(rpcUrl, 'getAccountInfo', [
+    tokenAccount,
+    {
+      encoding: 'jsonParsed',
+      commitment: 'confirmed',
+    },
+  ])) as SolanaTokenAccountInfo | null
+
+  return {
+    mint: account?.value?.data?.parsed?.info?.mint ?? '',
+    owner: account?.value?.data?.parsed?.info?.owner ?? '',
+  }
 }
 
 async function verifySolanaTransfer(input: VerificationInput) {
@@ -423,6 +471,31 @@ async function verifySolanaTransfer(input: VerificationInput) {
       preBalances.set(balance.accountIndex, balance)
     }
 
+    const accountKeys = transaction.transaction?.message?.accountKeys ?? []
+    const detectedMints = Array.from(
+      new Set(
+        [
+          ...(transaction.meta.preTokenBalances ?? []),
+          ...(transaction.meta.postTokenBalances ?? []),
+        ]
+          .map((balance) => balance.mint)
+          .filter((mint): mint is string => Boolean(mint)),
+      ),
+    )
+    const positiveUsdtCandidates: Array<{
+      tokenAccount: string
+      owner: string
+      mint: string
+      amount: number
+    }> = []
+
+    console.info('[wallet:sol] transaction token mints detected', {
+      txHash: input.txHash,
+      expectedMint: usdtMint,
+      detectedMints,
+      expectedReceiver,
+    })
+
     let sawUsdt = false
     let amountRaw = ZERO_BIGINT
     let decimals = defaultDecimals
@@ -437,13 +510,41 @@ async function verifySolanaTransfer(input: VerificationInput) {
       const delta = postAmount - preAmount
 
       if (delta <= ZERO_BIGINT) continue
-      if (postBalance.owner !== expectedReceiver) continue
+
+      const balanceDecimals = postBalance.uiTokenAmount?.decimals ?? defaultDecimals
+      const tokenAccount = solanaAccountPubkey(accountKeys[postBalance.accountIndex])
+      let tokenOwner = postBalance.owner ?? ''
+      let tokenMint = postBalance.mint ?? ''
+      let isExpectedReceiver = tokenOwner === expectedReceiver
+
+      if (!isExpectedReceiver && tokenAccount) {
+        const tokenAccountInfo = await readSolanaTokenAccount(rpcUrl, tokenAccount)
+        tokenOwner = tokenAccountInfo.owner || tokenOwner
+        tokenMint = tokenAccountInfo.mint || tokenMint
+        isExpectedReceiver = tokenOwner === expectedReceiver && tokenMint === usdtMint
+      }
+
+      positiveUsdtCandidates.push({
+        tokenAccount,
+        owner: tokenOwner,
+        mint: tokenMint,
+        amount: parseUnits(delta, balanceDecimals),
+      })
+
+      if (!isExpectedReceiver) continue
 
       amountRaw += delta
-      decimals = postBalance.uiTokenAmount?.decimals ?? defaultDecimals
+      decimals = balanceDecimals
     }
 
     if (amountRaw <= ZERO_BIGINT) {
+      console.warn('[wallet:sol] no matching USDT deposit found', {
+        txHash: input.txHash,
+        expectedMint: usdtMint,
+        detectedMints,
+        expectedReceiver,
+        positiveUsdtCandidates,
+      })
       if (sawUsdt) throw new Error('Wrong deposit address')
       throw new Error('Wrong token')
     }

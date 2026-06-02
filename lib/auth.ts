@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client'
+import { appUrl } from '@/lib/domain'
 
 export async function signInWithEmail(email: string, password: string) {
   const supabase = createClient()
@@ -27,4 +28,26 @@ export async function signUpWithEmail(
 export async function signOut() {
   const supabase = createClient()
   return supabase.auth.signOut()
+}
+
+export async function sendPasswordResetEmail(email: string) {
+  const supabase = createClient()
+  return supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: appUrl('/update-password'),
+  })
+}
+
+export async function exchangePasswordResetCode(code: string) {
+  const supabase = createClient()
+  return supabase.auth.exchangeCodeForSession(code)
+}
+
+export async function updateCurrentUserPassword(password: string) {
+  const supabase = createClient()
+  return supabase.auth.updateUser({ password })
+}
+
+export async function signOutEverywhere() {
+  const supabase = createClient()
+  return supabase.auth.signOut({ scope: 'global' })
 }

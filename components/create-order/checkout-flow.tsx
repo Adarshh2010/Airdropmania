@@ -1049,30 +1049,6 @@ export function CheckoutFlow() {
         </AnimatePresence>
 
         {step < 4 && (
-          <m.aside
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-6 hidden rounded-[1.35rem] border border-emerald-950/10 bg-white/85 p-5 shadow-[0_16px_50px_rgba(16,24,40,0.08)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/88 dark:shadow-[0_22px_70px_rgba(0,0,0,0.5)] lg:block"
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-              Live summary
-            </p>
-            <div className="mt-4 space-y-2 text-sm">
-              <SummaryRow label="Network" value={selectedChain ? chain.name : "—"} />
-              <SummaryRow label="You sell" value={`${usdtAmount || "0"} USDT`} />
-              <SummaryRow label="You receive" value={formatInr(inrAmount)} highlight />
-              <SummaryRow
-                label="Payout"
-                value={step >= 2 ? `${payout.name}` : "—"}
-              />
-            </div>
-            <m.div className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50/80 p-3 text-xs text-emerald-800 ring-1 ring-emerald-100 dark:bg-[linear-gradient(135deg,rgba(14,38,28,0.94),rgba(6,16,11,0.98))] dark:text-emerald-200 dark:ring-emerald-400/20">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-              Manual verification · Zero fee · Full refund support if needed
-            </m.div>
-          </m.aside>
-        )}
-        {step < 4 && (
           <div className="mt-4 lg:hidden">
             <LiquidityConfidence compact />
           </div>

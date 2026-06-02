@@ -23,6 +23,8 @@ function isAppPath(pathname: string) {
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/signup' ||
+    pathname === '/forgot-password' ||
+    pathname === '/update-password' ||
     pathname === '/dashboard' ||
     pathname.startsWith('/dashboard/') ||
     pathname === '/create-order' ||
@@ -96,7 +98,10 @@ export async function updateSession(request: NextRequest) {
   const isDashboard = isProtectedAppPath(pathname)
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
   const isAuthPage =
-    pathname === '/login' || pathname === '/register' || pathname === '/signup'
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/signup' ||
+    pathname === '/forgot-password'
 
   if (legacyPath) {
     const url = request.nextUrl.clone()

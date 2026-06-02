@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
+import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
 import { MARKETING_BASE_URL } from "@/lib/domain";
@@ -282,6 +283,8 @@ export default function LoginPage() {
         setShakeKey((k) => k + 1);
         return;
       }
+
+      await activateCurrentAuthSession(data.session.access_token);
 
       const destination = await Promise.race([
         resolvePostAuthRedirectClient(nextPath),

@@ -6,6 +6,7 @@ import { getSupabasePublicEnv, hasSupabasePublicEnv } from '@/lib/supabase/env'
 
 const MARKETING_HOSTS = new Set(['amotcx.com', 'www.amotcx.com'])
 const APP_HOST = 'app.amotcx.com'
+const encoder = new TextEncoder()
 
 const LEGACY_APP_PATHS: Record<string, string> = {
   '/signup': '/register',
@@ -54,6 +55,22 @@ function isProtectedAppPath(pathname: string) {
   )
 }
 
+function isProtectedApiPath(pathname: string) {
+  return (
+    pathname.startsWith('/api/admin/') ||
+    pathname.startsWith('/api/wallet/') ||
+    pathname.startsWith('/api/referrals/') ||
+    pathname.startsWith('/api/notifications/')
+  )
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value))
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
 function redirectWithSessionToUrl(
   sessionResponse: NextResponse,
   url: URL,
@@ -97,6 +114,7 @@ export async function updateSession(request: NextRequest) {
   const legacyPath = LEGACY_APP_PATHS[pathname]
   const isDashboard = isProtectedAppPath(pathname)
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
+  const isProtectedApi = isProtectedApiPath(pathname)
   const isAuthPage =
     pathname === '/login' ||
     pathname === '/register' ||
@@ -171,6 +189,57 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+
+  if (user && (isDashboard || isAdmin || isProtectedApi || isAuthPage)) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+    const sessionFingerprint = session?.access_token
+      ? await sha256Hex(session.access_token)
+      : null
+
+    const { data: isCurrentSession, error: sessionError } = sessionFingerprint
+      ? await supabase.rpc('is_current_auth_session', {
+          input_session_fingerprint: sessionFingerprint,
+        })
+      : { data: false, error: null }
+
+    if (sessionError || !isCurrentSession) {
+      if (sessionFingerprint) {
+        await supabase.rpc('record_auth_session_rejected', {
+          input_session_fingerprint: sessionFingerprint,
+          input_user_agent: request.headers.get('user-agent'),
+          input_device_info: {
+            source: 'middleware',
+            path: pathname,
+            secChUa: request.headers.get('sec-ch-ua'),
+            secChUaPlatform: request.headers.get('sec-ch-ua-platform'),
+          },
+        })
+      }
+
+      await supabase.auth.signOut()
+
+      if (isProtectedApi) {
+        const jsonResponse = NextResponse.json(
+          { error: 'This session has been signed out because your account was opened on another device.' },
+          { status: 401 },
+        )
+        supabaseResponse.cookies.getAll().forEach((cookie) => {
+          jsonResponse.cookies.set(cookie)
+        })
+        return jsonResponse
+      }
+
+      if (isAuthPage) {
+        return supabaseResponse
+      }
+
+      return redirectWithSession(request, supabaseResponse, '/login', {
+        next: pathname,
+      })
+    }
+  }
 
   if (isAdmin) {
     if (!user) {

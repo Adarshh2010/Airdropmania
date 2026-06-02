@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
+import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
@@ -584,6 +585,9 @@ export default function SignupPage() {
         }
 
         const fallbackDestination = nextPath.startsWith("/") ? nextPath : "/dashboard";
+        if (data.session) {
+          await activateCurrentAuthSession(data.session.access_token);
+        }
         const destination = data.session
           ? await Promise.race([
               resolvePostAuthRedirectClient(nextPath),

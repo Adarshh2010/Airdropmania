@@ -168,6 +168,34 @@ async function waitForRecoverySession(supabase: ReturnType<typeof createClient>)
   return null;
 }
 
+async function markClientRecoverySession() {
+  const response = await fetch("/api/auth/recovery-session", {
+    method: "POST",
+    cache: "no-store",
+  });
+  return response.ok;
+}
+
+async function clearClientRecoverySession() {
+  await fetch("/api/auth/recovery-session", {
+    method: "DELETE",
+    cache: "no-store",
+  }).catch(() => null);
+}
+
+async function hasServerRecoverySession() {
+  const response = await fetch("/api/auth/recovery-session", {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    return false;
+  }
+
+  const data = (await response.json()) as { recovery?: boolean };
+  return data.recovery === true;
+}
+
 export default function UpdatePasswordPage() {
   const router = useRouter();
   const [checkingSession, setCheckingSession] = useState(true);
@@ -202,15 +230,8 @@ export default function UpdatePasswordPage() {
       });
 
       if (!active) return;
-      if (
-        (event === "PASSWORD_RECOVERY" ||
-          event === "SIGNED_IN" ||
-          event === "INITIAL_SESSION") &&
-        session
-      ) {
-        setSessionReady(true);
-        setSessionError(null);
-        setCheckingSession(false);
+      if (event === "PASSWORD_RECOVERY" && session) {
+        void markClientRecoverySession();
       }
     });
 
@@ -287,6 +308,7 @@ export default function UpdatePasswordPage() {
               throw result.error;
             }
           }
+          await markClientRecoverySession();
         } else if (tokenHash && isRecovery) {
           const result = await supabase.auth.verifyOtp({
             type: "recovery",
@@ -301,6 +323,7 @@ export default function UpdatePasswordPage() {
           if (result.error) {
             throw result.error;
           }
+          await markClientRecoverySession();
         } else if (accessToken && refreshToken) {
           const result = await supabase.auth.setSession({
             access_token: accessToken,
@@ -315,6 +338,7 @@ export default function UpdatePasswordPage() {
           if (result.error) {
             throw result.error;
           }
+          await markClientRecoverySession();
         } else {
           const existingSession = await waitForRecoverySession(supabase);
           console.info("existing recovery session fallback result", {
@@ -342,6 +366,15 @@ export default function UpdatePasswordPage() {
 
         if (error) throw error;
         if (!session) {
+          throw new Error("Password reset session missing.");
+        }
+
+        const recoverySession = await hasServerRecoverySession();
+        console.info("server recovery marker result", {
+          ok: recoverySession,
+        });
+
+        if (!recoverySession) {
           throw new Error("Password reset session missing.");
         }
 
@@ -385,6 +418,7 @@ export default function UpdatePasswordPage() {
       const { error } = await updateCurrentUserPassword(password);
       if (error) throw error;
 
+      await clearClientRecoverySession();
       await signOutEverywhere().catch(() => null);
       setSuccess(true);
       window.setTimeout(() => {

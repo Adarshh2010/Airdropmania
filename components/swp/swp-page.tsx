@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
-  Ban,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
@@ -22,9 +21,14 @@ import {
   Check,
   AlertCircle,
   Wallet,
+  Trash2,
+  Landmark,
+  Smartphone,
+  LockKeyhole,
+  Info,
+  History,
+  CircleDollarSign,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { formatInr } from "@/lib/db/format";
@@ -38,6 +42,7 @@ import {
   formatSwpShortDate,
   setSwpPlanStatus,
   updateSwpPlan,
+  type SwpExecutionLog,
   type SwpPlan,
   type SwpOverview,
 } from "@/lib/db/swp";
@@ -58,6 +63,13 @@ type FormState = {
 };
 
 type FormStep = "amount" | "date" | "destination" | "review";
+
+type EditPolicy = {
+  used: number;
+  remaining: number;
+  resetsInDays: number;
+  limitReached: boolean;
+};
 
 const STEPS: { id: FormStep; label: string; short: string }[] = [
   { id: "amount",      label: "Amount",      short: "₹" },
@@ -104,8 +116,95 @@ function minimumFor(m?: PaymentMethod) {
   return m.type === "upi" ? 3000 : 10000;
 }
 
+const EDIT_LIMIT = 2;
+const EDIT_WINDOW_DAYS = 15;
+const DAY_MS = 86_400_000;
+
+function editStorageKey(planId: string) {
+  return `amotcx:swp:plan-edits:${planId}`;
+}
+
+function readEditTimestamps(planId: string) {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(editStorageKey(planId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - EDIT_WINDOW_DAYS * DAY_MS;
+    const recent = parsed
+      .map((value) => Number(value))
+      .filter((value) => Number.isFinite(value) && value >= cutoff)
+      .sort((a, b) => a - b);
+    window.localStorage.setItem(editStorageKey(planId), JSON.stringify(recent));
+    return recent;
+  } catch {
+    return [];
+  }
+}
+
+function getEditPolicy(planId: string): EditPolicy {
+  const timestamps = readEditTimestamps(planId);
+  const used = Math.min(EDIT_LIMIT, timestamps.length);
+  const oldest = timestamps[0];
+  const resetsInDays = oldest
+    ? Math.max(1, Math.ceil((oldest + EDIT_WINDOW_DAYS * DAY_MS - Date.now()) / DAY_MS))
+    : 0;
+
+  return {
+    used,
+    remaining: Math.max(0, EDIT_LIMIT - used),
+    resetsInDays,
+    limitReached: used >= EDIT_LIMIT,
+  };
+}
+
+function recordPlanEdit(planId: string) {
+  if (typeof window === "undefined") return getEditPolicy(planId);
+  const timestamps = [...readEditTimestamps(planId), Date.now()];
+  window.localStorage.setItem(editStorageKey(planId), JSON.stringify(timestamps));
+  return getEditPolicy(planId);
+}
+
+function formatPlanLimitMessage(policy: EditPolicy) {
+  if (!policy.limitReached) {
+    return `Changes used: ${policy.used} / ${EDIT_LIMIT}${policy.used ? ` · Resets in ${policy.resetsInDays} days` : ""}`;
+  }
+  return `Plan changes limit reached. You can modify this plan again in ${policy.resetsInDays} days.`;
+}
+
+function formatUpdatedDate(value: string | null | undefined) {
+  if (!value) return "Not available";
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function destinationDetails(method: SwpPlan["paymentMethod"] | null) {
+  if (!method) {
+    return {
+      label: "Destination",
+      value: "Not selected",
+      icon: <Wallet className="h-4 w-4" />,
+    };
+  }
+  if (method.type === "upi" || method.upi_id) {
+    return {
+      label: "UPI",
+      value: method.upi_id ?? "Saved UPI",
+      icon: <Smartphone className="h-4 w-4" />,
+    };
+  }
+  return {
+    label: method.bank_name || "Bank Account",
+    value: method.account_number ? maskAccountNumber(method.account_number) : "Saved account",
+    icon: <Landmark className="h-4 w-4" />,
+  };
+}
+
 /* Status pill — inline styles so theme-independent */
-type StatusKey = "active"|"paused"|"processing"|"scheduled"|"completed"|"cancelled"|"failed";
+type StatusKey = "active"|"paused"|"processing"|"scheduled"|"completed"|"cancelled"|"failed"|"skipped";
 
 const STATUS_META: Record<StatusKey, { label: string; bg: string; color: string; border: string }> = {
   active:     { label: "Active",     bg: "rgba(16,185,129,0.10)", color: "#059669", border: "rgba(16,185,129,0.25)" },
@@ -115,6 +214,7 @@ const STATUS_META: Record<StatusKey, { label: string; bg: string; color: string;
   scheduled:  { label: "Scheduled",  bg: "rgba(59,130,246,0.10)", color: "#2563eb", border: "rgba(59,130,246,0.25)" },
   cancelled:  { label: "Cancelled",  bg: "rgba(239,68,68,0.10)",  color: "#dc2626", border: "rgba(239,68,68,0.25)"  },
   failed:     { label: "Failed",     bg: "rgba(239,68,68,0.10)",  color: "#dc2626", border: "rgba(239,68,68,0.25)"  },
+  skipped:    { label: "Skipped",    bg: "rgba(245,158,11,0.10)", color: "#d97706", border: "rgba(245,158,11,0.25)" },
 };
 
 function formatStatusLabel(status: string) {
@@ -218,6 +318,9 @@ export function SwpPage() {
   const [formOpen,    setFormOpen]    = useState(false);
   const [editingPlan, setEditingPlan] = useState<SwpPlan | null>(null);
   const [successPlan, setSuccessPlan] = useState<SwpPlan | null>(null);
+  const [deletePlan,  setDeletePlan]  = useState<SwpPlan | null>(null);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [editPolicy, setEditPolicy] = useState<EditPolicy | null>(null);
   const [form,        setForm]        = useState<FormState>({
     amount: "", executionDay: "5", paymentMethodId: "",
   });
@@ -268,15 +371,27 @@ export function SwpPage() {
 
   const daysLeft   = activePlan ? (daysUntilSwp(activePlan.next_execution_date) ?? 0) : 0;
 
+  useEffect(() => {
+    setEditPolicy(activePlan ? getEditPolicy(activePlan.id) : null);
+  }, [activePlan]);
+
   /* ── handlers ── */
   const openCreate = () => {
     setEditingPlan(null);
+    setConsentChecked(false);
     setForm({ amount: "", executionDay: "5", paymentMethodId: methods[0]?.id || "" });
     setFormOpen(true);
   };
 
   const openEdit = (plan: SwpPlan) => {
+    const policy = getEditPolicy(plan.id);
+    setEditPolicy(policy);
+    if (policy.limitReached) {
+      setError(formatPlanLimitMessage(policy));
+      return;
+    }
     setEditingPlan(plan);
+    setConsentChecked(true);
     setForm({
       amount:          String(plan.amount),
       executionDay:    String(plan.execution_day),
@@ -286,7 +401,15 @@ export function SwpPage() {
   };
 
   const submitPlan = async () => {
-    if (!user.id || !formValid) return;
+    if (!user.id || !formValid || (!editingPlan && !consentChecked)) return;
+    if (editingPlan) {
+      const policy = getEditPolicy(editingPlan.id);
+      setEditPolicy(policy);
+      if (policy.limitReached) {
+        setError(formatPlanLimitMessage(policy));
+        return;
+      }
+    }
     setSaving(true); setError(null);
     try {
       if (editingPlan) {
@@ -295,6 +418,7 @@ export function SwpPage() {
           executionDay: Number(form.executionDay),
           paymentMethodId: form.paymentMethodId,
         });
+        setEditPolicy(recordPlanEdit(editingPlan.id));
       } else {
         await createSwpPlan(user.id, {
           amount: amountNum,
@@ -372,11 +496,11 @@ export function SwpPage() {
         .swp-btn-danger {
           display: inline-flex; align-items: center; justify-content: center; gap: 6px;
           height: 40px; padding: 0 16px; border-radius: 12px;
-          background: rgba(239,68,68,0.08); color: #dc2626;
-          border: 1px solid rgba(239,68,68,0.20); font-size: 13px; font-weight: 600;
+          background: transparent; color: #dc2626;
+          border: 1px solid rgba(239,68,68,0.18); font-size: 13px; font-weight: 600;
           cursor: pointer; transition: background 0.15s, transform 0.12s;
         }
-        .swp-btn-danger:hover  { background: rgba(239,68,68,0.14); }
+        .swp-btn-danger:hover  { background: rgba(239,68,68,0.08); }
         .swp-btn-danger:active { transform: scale(0.985); }
         .swp-btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -478,6 +602,17 @@ export function SwpPage() {
           transition: width 0.6s cubic-bezier(0.22,1,0.36,1);
         }
 
+        .swp-trust-grid {
+          display: grid; grid-template-columns: 1fr; gap: 8px;
+        }
+        @media (min-width: 640px) { .swp-trust-grid { grid-template-columns: repeat(3, 1fr); } }
+
+        .swp-soft-panel {
+          border: 1px solid var(--dashboard-panel-border);
+          background: color-mix(in oklab, var(--dashboard-chip-bg) 86%, transparent);
+          border-radius: 16px;
+        }
+
         /* review row */
         .swp-review-row {
           display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -545,10 +680,11 @@ export function SwpPage() {
               plan={activePlan}
               daysLeft={daysLeft}
               saving={saving}
+              editPolicy={editPolicy}
               onEdit={() => openEdit(activePlan)}
               onPause={() => changeStatus(activePlan, "paused")}
               onResume={() => changeStatus(activePlan, "active")}
-              onCancel={() => changeStatus(activePlan, "cancelled")}
+              onCancel={() => setDeletePlan(activePlan)}
             />
           ) : (
             <EmptyHero onCreateClick={openCreate} />
@@ -654,13 +790,18 @@ export function SwpPage() {
           className="swp-section"
         >
           <Card noPad>
-            <div className="px-5 py-4 sm:px-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
-                Transaction History
-              </p>
-              <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
-                Past withdrawals
-              </h2>
+            <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+                  History
+                </p>
+                <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
+                  Withdrawal activity
+                </h2>
+              </div>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/45">
+                <History className="h-4 w-4" />
+              </span>
             </div>
 
             <Divider />
@@ -668,26 +809,20 @@ export function SwpPage() {
             {loading ? (
               <div className="p-5"><SkeletonRows n={3} h="h-14" /></div>
             ) : overview.logs.length === 0 ? (
-              <div className="py-10 text-center text-sm text-sidebar-foreground/45">
-                Your withdrawal history will appear here.
+              <div className="flex flex-col items-center px-5 py-10 text-center sm:px-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/40">
+                  <CircleDollarSign className="h-6 w-6" />
+                </div>
+                <p className="mt-4 text-sm font-semibold text-sidebar-foreground">No withdrawals yet</p>
+                <p className="mt-1 max-w-xs text-xs leading-5 text-sidebar-foreground/45">
+                  Completed, processing, failed, and skipped withdrawals will appear here after your first scheduled payout runs.
+                </p>
               </div>
             ) : (
               <ul>
                 {overview.logs.map((log, i) => (
                   <li key={log.id}>
-                    <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
-                      <div className="min-w-0">
-                        <p className="font-semibold tracking-[-0.01em] text-sidebar-foreground">
-                          {formatInr(log.amount)}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-sidebar-foreground/45">
-                          {formatSwpDate(log.scheduled_for)}
-                          {log.order_id  ? ` · ${log.order_id.slice(0, 8).toUpperCase()}` : ""}
-                          {log.failure_reason ? ` · ${log.failure_reason}` : ""}
-                        </p>
-                      </div>
-                      <StatusPill status={log.status} />
-                    </div>
+                    <HistoryRow log={log} />
                     {i < overview.logs.length - 1 && <Divider className="mx-5" />}
                   </li>
                 ))}
@@ -711,6 +846,9 @@ export function SwpPage() {
             formValid={formValid}
             editing={Boolean(editingPlan)}
             saving={saving}
+            consentChecked={consentChecked}
+            setConsentChecked={setConsentChecked}
+            editPolicy={editingPlan ? editPolicy : null}
             error={error}
             onClose={() => setFormOpen(false)}
             onSubmit={submitPlan}
@@ -723,6 +861,20 @@ export function SwpPage() {
           <SuccessModal plan={successPlan} onClose={() => setSuccessPlan(null)} />
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {deletePlan && (
+          <DeleteConfirmModal
+            plan={deletePlan}
+            saving={saving}
+            onClose={() => setDeletePlan(null)}
+            onConfirm={async () => {
+              await changeStatus(deletePlan, "cancelled");
+              setDeletePlan(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -732,23 +884,28 @@ export function SwpPage() {
 ──────────────────────────────────────────────────────────── */
 
 function HeroCard({
-  plan, daysLeft, saving, onEdit, onPause, onResume, onCancel,
+  plan, daysLeft, saving, editPolicy, onEdit, onPause, onResume, onCancel,
 }: {
-  plan: SwpPlan; daysLeft: number; saving: boolean;
+  plan: SwpPlan; daysLeft: number; saving: boolean; editPolicy: EditPolicy | null;
   onEdit: () => void; onPause: () => void;
   onResume: () => void; onCancel: () => void;
 }) {
+  const destination = destinationDetails(plan.paymentMethod);
+  const canEdit = !editPolicy?.limitReached && plan.status !== "cancelled";
+
   return (
-    <Card noPad>
-      {/* ── top: amount + status ── */}
+    <Card noPad className="overflow-hidden">
       <div className="px-5 pt-5 sm:px-6 sm:pt-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
               Monthly Withdrawal
             </p>
-            <p className="swp-hero-amount mt-2">
+            <p className="swp-hero-amount mt-2 truncate">
               {formatInr(plan.amount)}
+            </p>
+            <p className="mt-2 text-sm text-sidebar-foreground/50">
+              Automatic monthly processing
             </p>
           </div>
           <div className="mt-1">
@@ -756,32 +913,78 @@ function HeroCard({
           </div>
         </div>
 
-        {/* ── meta strip ── */}
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           <MetaBlock
             label="Next payout"
-            value={formatSwpShortDate(plan.next_execution_date)}
+            value={formatSwpDate(plan.next_execution_date)}
             icon={<CalendarClock className="h-3.5 w-3.5" />}
           />
           <MetaBlock
-            label="Days away"
-            value={`${daysLeft} days`}
+            label="Days remaining"
+            value={daysLeft === 0 ? "Today" : `${daysLeft} days`}
             icon={<Clock3 className="h-3.5 w-3.5" />}
           />
           <MetaBlock
-            label="Destination"
-            value={describePaymentMethod(plan.paymentMethod)}
-            icon={<Wallet className="h-3.5 w-3.5" />}
+            label={destination.label}
+            value={destination.value}
+            icon={destination.icon}
             className="col-span-2 sm:col-span-1"
           />
         </div>
+
+        <div className="swp-soft-panel mt-3.5 p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-foreground/5 text-sidebar-foreground/55">
+                {destination.icon}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/35">
+                  Current destination
+                </p>
+                <p className="mt-1 truncate text-sm font-semibold text-sidebar-foreground">
+                  {destination.label}
+                </p>
+                <p className="truncate text-xs text-sidebar-foreground/50">{destination.value}</p>
+                <p className="mt-1 text-[11px] text-sidebar-foreground/35">
+                  Last updated {formatUpdatedDate(plan.updated_at)}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onEdit}
+              disabled={!canEdit}
+              className="swp-tappable swp-btn-icon !h-9 shrink-0 !px-3 text-xs disabled:opacity-40"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit
+            </button>
+          </div>
+        </div>
+
+        {editPolicy && (
+          <div className={cn(
+            "mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs",
+            editPolicy.limitReached
+              ? "border-amber-500/25 bg-amber-500/8 text-amber-700 dark:text-amber-300"
+              : "border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/50",
+          )}>
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <p>{formatPlanLimitMessage(editPolicy)}</p>
+          </div>
+        )}
       </div>
 
       <Divider className="mt-5" />
 
-      {/* ── action bar ── */}
-      <div className="flex flex-wrap items-center gap-2 px-5 py-3.5 sm:px-6">
-        <button type="button" onClick={onEdit} className="swp-tappable swp-btn-icon gap-1.5">
+      <div className="grid grid-cols-2 gap-2 px-5 py-3.5 sm:flex sm:flex-wrap sm:px-6">
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={!canEdit}
+          className="swp-tappable swp-btn-icon gap-1.5 disabled:opacity-40"
+        >
           <Edit3 className="h-3.5 w-3.5" />
           Edit plan
         </button>
@@ -805,10 +1008,10 @@ function HeroCard({
         )}
 
         {plan.status !== "cancelled" && (
-          <button type="button" disabled={saving} onClick={onCancel} className="swp-tappable swp-btn-danger ml-auto disabled:opacity-40">
+          <button type="button" disabled={saving} onClick={onCancel} className="swp-tappable swp-btn-danger disabled:opacity-40 sm:ml-auto">
             {saving
               ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              : <><Ban className="h-3.5 w-3.5" /> Cancel plan</>
+              : <><Trash2 className="h-3.5 w-3.5" /> Delete</>
             }
           </button>
         )}
@@ -845,18 +1048,29 @@ function MetaBlock({
 
 function EmptyHero({ onCreateClick }: { onCreateClick: () => void }) {
   return (
-    <Card className="text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)]">
-        <Repeat2 className="h-6 w-6 text-sidebar-primary" />
+    <Card>
+      <div className="flex items-start gap-4">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)]">
+          <Repeat2 className="h-6 w-6 text-sidebar-primary" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-sidebar-foreground">
+            No active withdrawal plan
+          </h2>
+          <p className="mt-1.5 max-w-md text-sm leading-6 text-sidebar-foreground/50">
+            Create a calm monthly withdrawal schedule. You choose what you receive, when it runs, and where it is sent.
+          </p>
+        </div>
       </div>
-      <h2 className="mt-4 text-lg font-semibold tracking-[-0.02em] text-sidebar-foreground">
-        No active withdrawal plan
-      </h2>
-      <p className="mx-auto mt-2 max-w-xs text-sm text-sidebar-foreground/50">
-        Set up a recurring monthly payout to your bank account or UPI in under a minute.
-      </p>
-      <div className="mt-5 flex justify-center">
-        <button type="button" onClick={onCreateClick} className="swp-tappable swp-btn-primary !h-11 !w-auto px-6">
+
+      <div className="swp-trust-grid mt-5">
+        <TrustNote icon={<LockKeyhole className="h-3.5 w-3.5" />} text="Consent required before activation" />
+        <TrustNote icon={<Wallet className="h-3.5 w-3.5" />} text="Funds remain in wallet until payout" />
+        <TrustNote icon={<ShieldCheck className="h-3.5 w-3.5" />} text="Runs only with sufficient balance" />
+      </div>
+
+      <div className="mt-5">
+        <button type="button" onClick={onCreateClick} className="swp-tappable swp-btn-primary sm:!w-auto sm:px-6">
           Set up SWP <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -871,13 +1085,14 @@ function EmptyHero({ onCreateClick }: { onCreateClick: () => void }) {
 function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
   const progress = Math.max(0, Math.min(1, 1 - daysLeft / 30));
   const pct      = Math.round(progress * 100);
+  const timeline = buildTimeline(plan.next_execution_date);
 
   return (
     <Card>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
-            Next payout
+            Payout timeline
           </p>
           <p className="mt-1 text-sm font-semibold text-sidebar-foreground">
             {formatSwpDate(plan.next_execution_date)}
@@ -894,23 +1109,124 @@ function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
         </div>
       </div>
 
-      {/* progress track */}
       <div className="swp-progress-track mt-4">
         <div className="swp-progress-fill" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2 flex items-center justify-between text-[10px] text-sidebar-foreground/35">
-        <span>Cycle start</span>
+        <span>Today</span>
         <span>{pct}% through cycle</span>
         <span>{formatSwpShortDate(plan.next_execution_date)}</span>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 rounded-[12px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3.5 py-3">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-sidebar-primary" />
-        <p className="text-xs text-sidebar-foreground/55">
-          <span className="font-semibold text-sidebar-foreground">{formatInr(plan.amount)}</span> will be transferred to {describePaymentMethod(plan.paymentMethod)} on day {plan.execution_day}.
-        </p>
+      <div className="mt-4 rounded-[14px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-3.5">
+        <div className="space-y-0">
+          {timeline.map((item, index) => (
+            <div key={`${item.label}-${index}`} className="grid grid-cols-[20px_1fr] gap-3">
+              <div className="relative flex justify-center">
+                <span className={cn(
+                  "mt-1 h-2.5 w-2.5 rounded-full ring-4",
+                  item.next
+                    ? "bg-sidebar-primary ring-sidebar-primary/15"
+                    : "bg-sidebar-foreground/25 ring-sidebar-foreground/5",
+                )} />
+                {index < timeline.length - 1 && (
+                  <span className="absolute bottom-0 top-4 w-px bg-[var(--dashboard-panel-border)]" />
+                )}
+              </div>
+              <div className="pb-3 last:pb-0">
+                <p className={cn(
+                  "text-sm font-semibold",
+                  item.next ? "text-sidebar-foreground" : "text-sidebar-foreground/55",
+                )}>
+                  {item.label}
+                </p>
+                {item.caption && (
+                  <p className="mt-0.5 text-xs text-sidebar-foreground/40">{item.caption}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="swp-trust-grid mt-3">
+        <TrustNote icon={<Repeat2 className="h-3.5 w-3.5" />} text="Automatic monthly processing" />
+        <TrustNote icon={<Wallet className="h-3.5 w-3.5" />} text="Funds stay in your wallet until execution" />
+        <TrustNote icon={<ShieldCheck className="h-3.5 w-3.5" />} text="Runs only when balance is sufficient" />
       </div>
     </Card>
+  );
+}
+
+function buildTimeline(nextDate: string | null | undefined) {
+  const today = new Date();
+  const next = nextDate ? new Date(`${nextDate}T00:00:00`) : today;
+  const days = Math.max(0, Math.ceil((next.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / DAY_MS));
+  const midpoints = days > 2
+    ? [Math.max(1, Math.round(days * 0.35)), Math.max(2, Math.round(days * 0.7))]
+    : [];
+  const uniqueOffsets = Array.from(new Set([0, ...midpoints.filter((d) => d < days), days]));
+
+  return uniqueOffsets.map((offset) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() + offset);
+    const next = offset === days;
+    return {
+      label: offset === 0 ? "Today" : `${formatSwpShortDate(date.toISOString().slice(0, 10))}${next ? " (Next Payout)" : ""}`,
+      caption: next ? "Scheduled payout" : offset === 0 ? "Plan continues from wallet balance" : "Cycle checkpoint",
+      next,
+    };
+  });
+}
+
+function TrustNote({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-2 text-xs text-sidebar-foreground/55">
+      <span className="shrink-0 text-sidebar-foreground/45">{icon}</span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function HistoryRow({ log }: { log: SwpExecutionLog }) {
+  const destination = destinationDetails(log.paymentMethod);
+  const reference = log.order_id ? log.order_id.slice(0, 10).toUpperCase() : "Pending reference";
+  const failure = log.status === "skipped"
+    ? "Insufficient balance"
+    : log.failure_reason;
+
+  return (
+    <div className="px-5 py-4 sm:px-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold tracking-[-0.01em] text-sidebar-foreground">
+            {formatInr(log.amount)}
+          </p>
+          <p className="mt-1 text-xs text-sidebar-foreground/45">
+            {formatSwpDate(log.scheduled_for)}
+          </p>
+        </div>
+        <StatusPill status={log.status} />
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-2 rounded-[12px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-3 text-xs sm:grid-cols-3">
+        <div className="min-w-0">
+          <p className="text-sidebar-foreground/35">Destination</p>
+          <p className="mt-0.5 truncate font-semibold text-sidebar-foreground/70">
+            {destination.label} · {destination.value}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-sidebar-foreground/35">Order reference</p>
+          <p className="mt-0.5 truncate font-semibold text-sidebar-foreground/70">{reference}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-sidebar-foreground/35">Status detail</p>
+          <p className="mt-0.5 truncate font-semibold text-sidebar-foreground/70">
+            {failure ?? getStatusMeta(log.status).label}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -921,6 +1237,7 @@ function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
 function PlanFormModal({
   form, setForm, paymentMethods, selectedMethod,
   minAmount, amountNum, formValid, editing, saving,
+  consentChecked, setConsentChecked, editPolicy,
   error, onClose, onSubmit,
 }: {
   form: FormState;
@@ -932,6 +1249,9 @@ function PlanFormModal({
   formValid: boolean;
   editing: boolean;
   saving: boolean;
+  consentChecked: boolean;
+  setConsentChecked: React.Dispatch<React.SetStateAction<boolean>>;
+  editPolicy: EditPolicy | null;
   error: string | null;
   onClose: () => void;
   onSubmit: () => void;
@@ -950,7 +1270,7 @@ function PlanFormModal({
     amount:      amountOk,
     date:        dateOk,
     destination: destOk,
-    review:      formValid,
+    review:      formValid && (editing || consentChecked) && !editPolicy?.limitReached,
   };
 
   const nextStep: Record<FormStep, FormStep | null> = {
@@ -1078,6 +1398,10 @@ function PlanFormModal({
                 <StepReview
                   form={form} amountNum={amountNum}
                   selectedMethod={selectedMethod}
+                  editing={editing}
+                  consentChecked={consentChecked}
+                  setConsentChecked={setConsentChecked}
+                  editPolicy={editPolicy}
                 />
               </motion.div>
             )}
@@ -1112,7 +1436,7 @@ function PlanFormModal({
             ) : (
               <button
                 type="button"
-                disabled={saving || !formValid}
+                disabled={saving || !formValid || (!editing && !consentChecked) || Boolean(editPolicy?.limitReached)}
                 onClick={onSubmit}
                 className="swp-tappable swp-btn-primary"
               >
@@ -1376,11 +1700,15 @@ function StepDestination({
 ──────────────────────────────────────────────────────────── */
 
 function StepReview({
-  form, amountNum, selectedMethod,
+  form, amountNum, selectedMethod, editing, consentChecked, setConsentChecked, editPolicy,
 }: {
   form: FormState;
   amountNum: number;
   selectedMethod?: PaymentMethod;
+  editing: boolean;
+  consentChecked: boolean;
+  setConsentChecked: React.Dispatch<React.SetStateAction<boolean>>;
+  editPolicy: EditPolicy | null;
 }) {
   const rows = [
     { label: "Amount",        value: formatInr(amountNum) },
@@ -1394,7 +1722,7 @@ function StepReview({
       <div>
         <p className="text-sm font-semibold text-sidebar-foreground">Review your plan</p>
         <p className="mt-0.5 text-xs text-sidebar-foreground/45">
-          Confirm the details below. You can edit anytime.
+          Confirm the details below before AMOTCX schedules your monthly orders.
         </p>
       </div>
 
@@ -1415,10 +1743,88 @@ function StepReview({
       <div className="flex items-start gap-2.5 rounded-[12px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3.5 py-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sidebar-primary" />
         <p className="text-xs text-sidebar-foreground/55">
-          This plan can be paused or cancelled at any time from your dashboard.
+          Funds remain in your AMOTCX wallet until execution. Orders are created only when sufficient balance is available.
         </p>
       </div>
+
+      {editing && editPolicy && (
+        <div className={cn(
+          "flex items-start gap-2.5 rounded-[12px] border px-3.5 py-3",
+          editPolicy.limitReached
+            ? "border-amber-500/25 bg-amber-500/8 text-amber-700 dark:text-amber-300"
+            : "border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/55",
+        )}>
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="text-xs">{formatPlanLimitMessage(editPolicy)}</p>
+        </div>
+      )}
+
+      {!editing && (
+        <label className="swp-tappable flex cursor-pointer items-start gap-3 rounded-[14px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3.5 py-3.5">
+          <input
+            type="checkbox"
+            checked={consentChecked}
+            onChange={(event) => setConsentChecked(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-sidebar-primary"
+          />
+          <span className="text-xs leading-5 text-sidebar-foreground/65">
+            I authorize AMOTCX to automatically create withdrawal orders according to this schedule when sufficient balance is available.
+          </span>
+        </label>
+      )}
     </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+   DELETE CONFIRMATION
+──────────────────────────────────────────────────────────── */
+
+function DeleteConfirmModal({
+  plan, saving, onClose, onConfirm,
+}: {
+  plan: SwpPlan;
+  saving: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <motion.div
+      className="fixed inset-0 z-[95] flex items-end justify-center p-4 sm:items-center"
+      style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(6px)" }}
+      {...fadeIn}
+      onMouseDown={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.98 }}
+        transition={{ duration: DUR, ease: EASE }}
+        className="w-full max-w-sm rounded-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/8 text-red-500">
+          <Trash2 className="h-5 w-5" />
+        </div>
+        <h2 className="mt-4 text-lg font-bold tracking-[-0.025em] text-sidebar-foreground">
+          Delete withdrawal plan?
+        </h2>
+        <p className="mt-1.5 text-sm leading-6 text-sidebar-foreground/55">
+          This stops the {formatInr(plan.amount)} monthly SWP. Pause and resume remain available if you only want to stop it temporarily.
+        </p>
+        <div className="mt-4 rounded-[14px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-3 text-xs text-sidebar-foreground/55">
+          No future withdrawal orders will be created after deletion.
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={onClose} className="swp-tappable swp-btn-secondary">
+            Keep plan
+          </button>
+          <button type="button" disabled={saving} onClick={onConfirm} className="swp-tappable swp-btn-danger !h-12 disabled:opacity-40">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

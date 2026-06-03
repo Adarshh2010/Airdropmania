@@ -188,6 +188,24 @@ function getEvmViemChain(activeTarget: DepositTarget) {
   return null;
 }
 
+function getClientSolanaRpcUrl() {
+  return process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://solana-rpc.publicnode.com";
+}
+
+async function fetchSolanaRecentBlockhash() {
+  const response = await fetch("/api/wallet/solana-blockhash", {
+    credentials: "include",
+    cache: "no-store",
+  });
+  const data = (await response.json().catch(() => null)) as { blockhash?: string; error?: string } | null;
+
+  if (!response.ok || !data?.blockhash) {
+    throw new Error(data?.error ?? "Could not prepare Solana deposit. Please try again.");
+  }
+
+  return data.blockhash;
+}
+
 function getErrorMessage(error: unknown, target?: DepositTarget | null) {
   const message = error instanceof Error ? error.message : String(error || "");
   const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code) : "";
@@ -213,6 +231,10 @@ function getErrorMessage(error: unknown, target?: DepositTarget | null) {
 
   if (/invalid address|invalid params|bad address/i.test(details)) {
     return "Deposit settings are invalid. Please contact support.";
+  }
+
+  if (/recent blockhash|access forbidden|Solana RPC failed|403/i.test(details)) {
+    return "Could not prepare Solana deposit. Please try again in a few seconds.";
   }
 
   return message || "Deposit failed.";
@@ -568,10 +590,7 @@ export function InstantWalletDeposit({
     }
 
     const { Connection } = await import("@solana/web3.js");
-    const connection = new Connection(
-      process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
-      "confirmed",
-    );
+    const connection = new Connection(getClientSolanaRpcUrl(), "confirmed");
     const signer =
       (await (primaryWallet as unknown as { getSigner?: () => Promise<unknown> }).getSigner?.()) ??
       (await (primaryWallet.connector as unknown as { getSigner?: () => Promise<unknown> }).getSigner?.());
@@ -592,14 +611,18 @@ export function InstantWalletDeposit({
 
     try {
       await getAccount(connection, destinationAta);
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/403|access forbidden|fetch failed|failed to fetch|network/i.test(message)) {
+        throw new Error("Could not prepare Solana deposit. Please try again in a few seconds.");
+      }
       transaction.add(createAssociatedTokenAccountInstruction(owner, destinationAta, treasury, mint));
     }
 
     transaction.add(createTransferInstruction(sourceAta, destinationAta, owner, rawAmount));
-    const blockhash = await connection.getLatestBlockhash("confirmed");
+    const blockhash = await fetchSolanaRecentBlockhash();
     transaction.feePayer = owner;
-    transaction.recentBlockhash = blockhash.blockhash;
+    transaction.recentBlockhash = blockhash;
 
     if (walletSigner.signAndSendTransaction) {
       const sent = await walletSigner.signAndSendTransaction(transaction);

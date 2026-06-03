@@ -22,6 +22,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Repeat2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
@@ -33,6 +34,7 @@ const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard },
   { name: "Wallet",          href: "/wallet",           icon: Wallet          },
   { name: "Withdraw",        href: "/create-order",     icon: PlusCircle      },
+  { name: "SWP",             href: "/swp",              icon: Repeat2         },
   { name: "Transactions",    href: "/transactions",     icon: History         },
   { name: "Referrals",       href: "/referrals",        icon: Gift            },
   { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard      },

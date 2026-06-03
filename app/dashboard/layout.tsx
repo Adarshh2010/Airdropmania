@@ -23,6 +23,8 @@ import {
   X,
   ShieldCheck,
   Repeat2,
+  BookOpenText,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
@@ -40,7 +42,41 @@ const navItems = [
   { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard      },
   { name: "Profile",         href: "/profile",          icon: User            },
   { name: "Support",         href: "/support",          icon: Headphones      },
+  { name: "How It Works",    href: "/how-it-works",     icon: BookOpenText    },
 ];
+
+function guideHrefForPath(pathname: string) {
+  if (pathname === "/dashboard") return "/how-it-works#dashboard";
+  if (pathname.startsWith("/wallet")) return "/how-it-works#wallet";
+  if (pathname.startsWith("/create-order")) return "/how-it-works#withdraw";
+  if (pathname.startsWith("/swp")) return "/how-it-works#swp";
+  if (pathname.startsWith("/transactions")) return "/how-it-works#transactions";
+  if (pathname.startsWith("/referrals")) return "/how-it-works#referrals";
+  if (pathname.startsWith("/payment-methods")) return "/how-it-works#payment-methods";
+  if (pathname.startsWith("/profile")) return "/how-it-works#security";
+  if (pathname.startsWith("/support")) return "/how-it-works#support";
+  if (pathname.startsWith("/how-it-works")) return "/how-it-works#welcome";
+  return "/how-it-works#welcome";
+}
+
+function PageGuideButton() {
+  const pathname = usePathname();
+
+  return (
+    <Link
+      href={guideHrefForPath(pathname)}
+      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/60 shadow-[0_12px_34px_-28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-200 hover:scale-[1.02] hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-5"
+      aria-label="How this works"
+      title="How this works"
+    >
+      <span className="relative flex h-5 w-5 items-center justify-center">
+        <BookOpenText className="h-4 w-4" />
+        <Info className="absolute -right-1.5 -top-1.5 h-3 w-3 rounded-full bg-[var(--dashboard-panel-bg)] text-sidebar-primary" />
+      </span>
+      <span className="sr-only">How this works</span>
+    </Link>
+  );
+}
 
 /* ─── Sidebar content ─────────────────────────────────────────────────────── */
 function SidebarContent({
@@ -380,6 +416,8 @@ export default function DashboardLayout({
         open={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
+
+      <PageGuideButton />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
       <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">

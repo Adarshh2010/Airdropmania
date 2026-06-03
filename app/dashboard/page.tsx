@@ -200,17 +200,17 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="relative hidden min-w-0 flex-shrink flex-col items-end gap-2 sm:flex">
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-[430px]:justify-start">
+        <div className="relative hidden min-w-0 flex-shrink items-center justify-end gap-2 sm:flex">
+          <div className="flex min-w-0 items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => {
                 setWalletOpen(false);
                 setRewardsOpen((open) => !open);
               }}
-              className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
+              className="flex h-11 min-w-[118px] items-center justify-center gap-2 rounded-2xl border border-emerald-100 bg-white/90 px-4 text-sm font-bold tracking-[-0.01em] text-sidebar-foreground shadow-sm transition-all active:scale-[0.985] dark:border-emerald-400/20 dark:bg-white/[0.04]"
             >
-              <Gift className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <Gift className="h-4 w-4 shrink-0 text-emerald-600" />
               <span className="min-w-0 truncate">
                 {loading ? "..." : <AnimatedNumber value={rewards.totalPoints} />}
               </span>
@@ -221,13 +221,25 @@ export default function DashboardPage() {
                 setRewardsOpen(false);
                 setWalletOpen((open) => !open);
               }}
-              className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-emerald-100 bg-white/90 px-2.5 text-[12px] font-bold text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
+              className="flex h-11 min-w-[128px] items-center justify-center gap-2 rounded-2xl border border-emerald-100 bg-white/90 px-4 text-sm font-bold tracking-[-0.01em] text-sidebar-foreground shadow-sm transition-all active:scale-[0.985] dark:border-emerald-400/20 dark:bg-white/[0.04]"
             >
-              <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <Wallet className="h-4 w-4 shrink-0 text-emerald-600" />
               <span className="min-w-0 truncate">
-                {loading ? "..." : `${formatWalletUsdt(rewards.walletBalance)} USDT`}
+                {loading ? "..." : formatWalletUsdt(rewards.walletBalance)}
               </span>
             </button>
+            <Link href="/create-order" className="flex-shrink-0">
+              <button
+                className="flex h-11 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold tracking-[-0.01em] text-white transition-all duration-150 active:scale-[0.985]"
+                style={{
+                  background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
+                  boxShadow:  "0 2px 12px oklch(0.52 0.15 145 / 0.38), 0 1px 3px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.15)",
+                }}
+              >
+                <PlusCircle className="h-4 w-4 shrink-0" />
+                <span>New</span>
+              </button>
+            </Link>
           </div>
           {walletOpen && (
             <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
@@ -285,19 +297,6 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
-          <Link href="/create-order" className="max-w-full flex-shrink-0 max-[430px]:self-start">
-            <button
-              className="flex max-w-full items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white active:scale-95 transition-all duration-150"
-              style={{
-                background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
-                boxShadow:  "0 2px 12px oklch(0.52 0.15 145 / 0.38), 0 1px 3px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.15)",
-              }}
-            >
-              <PlusCircle className="w-[15px] h-[15px]" />
-              <span className="hidden xs:inline">Withdraw</span>
-              <span className="xs:hidden">New</span>
-            </button>
-          </Link>
         </div>
       </div>
 

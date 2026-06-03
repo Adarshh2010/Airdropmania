@@ -7,6 +7,39 @@ import { SolanaWalletConnectors } from "@dynamic-labs/solana";
 
 const dynamicEnvironmentId = process.env.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID;
 const fallbackEnvironmentId = "00000000-0000-0000-0000-000000000000";
+const ethereumRpcUrl = process.env.NEXT_PUBLIC_ETHEREUM_RPC_URL ?? "https://ethereum-rpc.publicnode.com";
+const bscRpcUrl = process.env.NEXT_PUBLIC_BSC_RPC_URL ?? "https://bsc-dataseed.binance.org";
+
+const evmNetworks = [
+  {
+    blockExplorerUrls: ["https://etherscan.io"],
+    chainId: 1,
+    iconUrls: [],
+    name: "Ethereum",
+    nativeCurrency: {
+      decimals: 18,
+      name: "Ether",
+      symbol: "ETH",
+    },
+    networkId: 1,
+    rpcUrls: [ethereumRpcUrl],
+    vanityName: "Ethereum Mainnet",
+  },
+  {
+    blockExplorerUrls: ["https://bscscan.com"],
+    chainId: 56,
+    iconUrls: [],
+    name: "BNB Smart Chain",
+    nativeCurrency: {
+      decimals: 18,
+      name: "BNB",
+      symbol: "BNB",
+    },
+    networkId: 56,
+    rpcUrls: [bscRpcUrl],
+    vanityName: "BNB Smart Chain",
+  },
+];
 
 export function DynamicWalletProvider({ children }: { children: ReactNode }) {
   return (
@@ -17,6 +50,9 @@ export function DynamicWalletProvider({ children }: { children: ReactNode }) {
         appLogoUrl: "/brand-logo.png",
         walletConnectors: [EthereumWalletConnectors, SolanaWalletConnectors],
         walletConnectPreferredChains: ["eip155:56", "eip155:1"],
+        overrides: {
+          evmNetworks,
+        },
       }}
     >
       {children}

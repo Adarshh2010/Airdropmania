@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/swp/execute",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

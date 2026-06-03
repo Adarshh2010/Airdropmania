@@ -17,6 +17,7 @@ import {
   FileCheck,
   Gift,
   Wallet,
+  Repeat2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
@@ -34,6 +35,7 @@ const navItems = [
   { name: 'KYC Review', href: '/admin/kyc', icon: FileCheck },
   { name: 'Referrals', href: '/admin/referrals', icon: Gift },
   { name: 'Wallets', href: '/admin/wallet', icon: Wallet },
+  { name: 'SWP', href: '/admin/swp', icon: Repeat2 },
 ]
 
 function NavLink({

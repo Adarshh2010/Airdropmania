@@ -11,12 +11,19 @@ import {
   PlusCircle,
   Gift,
   Wallet,
+  CalendarClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { fetchUserOrders, computeDashboardStats } from "@/lib/db/orders";
 import { fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
+import {
+  daysUntilSwp,
+  fetchSwpPlans,
+  formatSwpShortDate,
+  type SwpPlan,
+} from "@/lib/db/swp";
 import {
   formatInr,
   formatDate,
@@ -97,19 +104,26 @@ export default function DashboardPage() {
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
+  const [swpPlan, setSwpPlan] = useState<SwpPlan | null>(null);
 
   useEffect(() => {
     if (!user.id) return;
     let cancelled = false;
     async function load() {
       try {
-        const [orderRows, wallet] = await Promise.all([
+        const [orderRows, wallet, swpPlans] = await Promise.all([
           fetchUserOrders(user.id),
           fetchWalletOverview().catch(() => ({ balance: 0, transactions: [], deposits: [] })),
+          fetchSwpPlans(user.id).catch(() => []),
         ]);
         if (!cancelled) {
           setOrders(orderRows);
           setWalletBalance(wallet.balance);
+          setSwpPlan(
+            swpPlans.find((plan) => plan.status === "active") ??
+              swpPlans.find((plan) => plan.status === "paused") ??
+              null,
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -300,7 +314,29 @@ export default function DashboardPage() {
           </p>
           <p className="mt-1 text-sm text-sidebar-foreground/55">Add funds</p>
         </Link>
-        <Link href="/create-order" className="dashboard-card premium-tap rounded-[1.4rem] p-4 sm:col-span-2">
+        <Link href="/swp" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                Upcoming Withdrawal
+              </p>
+              <p className="mt-2 truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+                {loading
+                  ? "..."
+                  : swpPlan
+                    ? formatInr(swpPlan.amount)
+                    : "Set SWP"}
+              </p>
+              <p className="mt-1 truncate text-sm text-sidebar-foreground/55">
+                {swpPlan
+                  ? `${formatSwpShortDate(swpPlan.next_execution_date)} · In ${daysUntilSwp(swpPlan.next_execution_date) ?? 0} days`
+                  : "Monthly payout"}
+              </p>
+            </div>
+            <CalendarClock className="h-5 w-5 shrink-0 text-sidebar-primary" />
+          </div>
+        </Link>
+        <Link href="/create-order" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>

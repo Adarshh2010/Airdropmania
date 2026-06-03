@@ -16,6 +16,7 @@ const LEGACY_APP_PATHS: Record<string, string> = {
   '/dashboard/transactions': '/transactions',
   '/dashboard/referrals': '/referrals',
   '/dashboard/wallet': '/wallet',
+  '/dashboard/swp': '/swp',
   '/dashboard/payment-methods': '/payment-methods',
   '/dashboard/profile': '/profile',
   '/dashboard/support': '/support',
@@ -34,6 +35,7 @@ function isAppPath(pathname: string) {
     pathname === '/transactions' ||
     pathname === '/referrals' ||
     pathname === '/wallet' ||
+    pathname === '/swp' ||
     pathname === '/payment-methods' ||
     pathname === '/profile' ||
     pathname === '/support' ||
@@ -51,6 +53,7 @@ function isProtectedAppPath(pathname: string) {
     pathname === '/transactions' ||
     pathname === '/referrals' ||
     pathname === '/wallet' ||
+    pathname === '/swp' ||
     pathname === '/payment-methods' ||
     pathname === '/profile' ||
     pathname === '/support'

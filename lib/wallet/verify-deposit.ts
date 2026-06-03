@@ -497,6 +497,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
     })
 
     let sawUsdt = false
+    let sawExpectedReceiverTokenBalance = false
     let amountRaw = ZERO_BIGINT
     let decimals = defaultDecimals
 
@@ -509,20 +510,24 @@ async function verifySolanaTransfer(input: VerificationInput) {
       const preAmount = preBalance?.mint === usdtMint ? solanaTokenAmount(preBalance) : ZERO_BIGINT
       const delta = postAmount - preAmount
 
-      if (delta <= ZERO_BIGINT) continue
-
       const balanceDecimals = postBalance.uiTokenAmount?.decimals ?? defaultDecimals
       const tokenAccount = solanaAccountPubkey(accountKeys[postBalance.accountIndex])
       let tokenOwner = postBalance.owner ?? ''
       let tokenMint = postBalance.mint ?? ''
       let isExpectedReceiver = tokenOwner === expectedReceiver
 
-      if (!isExpectedReceiver && tokenAccount) {
+      if ((!isExpectedReceiver || tokenMint !== usdtMint) && tokenAccount) {
         const tokenAccountInfo = await readSolanaTokenAccount(rpcUrl, tokenAccount)
         tokenOwner = tokenAccountInfo.owner || tokenOwner
         tokenMint = tokenAccountInfo.mint || tokenMint
         isExpectedReceiver = tokenOwner === expectedReceiver && tokenMint === usdtMint
       }
+
+      if (isExpectedReceiver) {
+        sawExpectedReceiverTokenBalance = true
+      }
+
+      if (delta <= ZERO_BIGINT) continue
 
       positiveUsdtCandidates.push({
         tokenAccount,
@@ -544,7 +549,11 @@ async function verifySolanaTransfer(input: VerificationInput) {
         detectedMints,
         expectedReceiver,
         positiveUsdtCandidates,
+        sawExpectedReceiverTokenBalance,
       })
+      if (sawUsdt && sawExpectedReceiverTokenBalance) {
+        throw new Error('No incoming USDT amount detected. Connect your personal Solana wallet and send to the AMOTCX deposit address.')
+      }
       if (sawUsdt) throw new Error('Wrong deposit address')
       throw new Error('Wrong token')
     }

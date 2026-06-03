@@ -65,7 +65,7 @@ function PageGuideButton() {
   return (
     <Link
       href={guideHrefForPath(pathname)}
-      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/60 shadow-[0_12px_34px_-28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-200 hover:scale-[1.02] hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-5"
+      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/60 shadow-[0_12px_34px_-28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-200 hover:scale-[1.02] hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-[86px]"
       aria-label="How this works"
       title="How this works"
     >

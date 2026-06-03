@@ -632,12 +632,12 @@ export function CheckoutFlow() {
           animate={{ opacity: 1, y: 0 }}
           className="dashboard-hero-panel mb-5 rounded-[1.75rem] p-4 sm:p-5"
         >
-          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-            <h2 className="h-3.5 w-3.5" />
-             OTC checkout
+          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/70 ring-1 ring-sidebar-border">
+            <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
+            Secure payout
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground sm:text-2xl">
-            Sell USDT securely
+            Withdraw to INR
           </h1>
           <p className="mt-1.5 text-sm leading-6 text-sidebar-foreground/60">
             Live rate{" "}
@@ -646,7 +646,7 @@ export function CheckoutFlow() {
             ) : (
               <>₹{effectiveRate.toFixed(2)}</>
             )}{" "}
-            · Zero fee from us
+            · No platform fee
           </p>
         </m.header>
 
@@ -668,13 +668,13 @@ export function CheckoutFlow() {
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Step 1
                 </p>
-                <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
-                  Wallet balance
+                  <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
+                  Choose source
                 </h2>
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Sell directly from your AMOTCX wallet
+                  Use your AMOTCX wallet balance.
                 </p>
-                <div className="mt-5 rounded-2xl border border-emerald-950/10 bg-white/80 p-5 shadow-sm dark:border-emerald-400/20 dark:bg-black/20">
+                <div className="mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
                     Available Balance
                   </p>
@@ -688,13 +688,13 @@ export function CheckoutFlow() {
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                     <Link
                       href="/wallet"
-                      className="inline-flex h-11 items-center justify-center rounded-xl border border-sidebar-border bg-white px-4 text-sm font-semibold text-sidebar-primary transition hover:bg-emerald-50 dark:bg-black/15"
+                      className="premium-tap inline-flex h-11 items-center justify-center rounded-xl border border-sidebar-border bg-white px-4 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent dark:bg-white/[0.04]"
                     >
-                      Add Funds
+                      Add funds
                     </Link>
-                    <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-100 dark:ring-emerald-400/20">
-                      <ShieldCheck className="h-4 w-4" />
-                      Balance is deducted only when you create an order.
+                    <span className="inline-flex items-center gap-2 rounded-xl bg-sidebar-accent px-4 py-3 text-sm font-medium text-sidebar-foreground/72 ring-1 ring-sidebar-border">
+                      <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
+                      Debited only after confirmation.
                     </span>
                   </div>
                 </div>
@@ -742,8 +742,8 @@ export function CheckoutFlow() {
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-br from-emerald-50/90 to-white p-5 ring-1 ring-emerald-100 dark:from-emerald-950/45 dark:to-[#0f1a14] dark:ring-emerald-400/25">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/70 dark:text-emerald-200/70">
+                <div className="rounded-2xl bg-sidebar-accent p-5 ring-1 ring-sidebar-border">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/50">
                     You receive
                   </p>
                   {rateLoading ? (
@@ -755,7 +755,7 @@ export function CheckoutFlow() {
                     {rateLoading ? (
                       <span className="inline-block h-4 w-40 animate-pulse rounded bg-emerald-100 align-middle dark:bg-emerald-400/15" />
                     ) : (
-                      <>1 USDT = ₹{effectiveRate.toFixed(2)} · Fee from us: 0 USDT</>
+                      <>1 USDT = ₹{effectiveRate.toFixed(2)} · Fee: 0 USDT</>
                     )}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -769,7 +769,7 @@ export function CheckoutFlow() {
                       <button
                         type="button"
                         onClick={refreshRateLock}
-                        className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 transition active:scale-[0.985] dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25"
+                        className="premium-tap rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border transition dark:bg-white/[0.06]"
                       >
                         Refresh Rate
                       </button>
@@ -787,7 +787,7 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:border-emerald-400/20 dark:bg-black/25 dark:text-emerald-50"
+                        className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
@@ -829,7 +829,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-emerald-200 bg-emerald-50/60 pl-9 pr-16 text-lg font-semibold dark:border-emerald-400/25 dark:bg-emerald-950/25 dark:text-emerald-50"
+                        className="h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -981,10 +981,10 @@ export function CheckoutFlow() {
                     Step 3 · Review
                   </p>
                   <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
-                    Create wallet-funded order
+                    Confirm withdrawal
                   </h2>
                   <p className="mt-1 text-sm text-sidebar-foreground/55">
-                    No blockchain transfer is required. AMOTCX will debit your wallet balance and process INR payout.
+                    AMOTCX debits your wallet balance and processes INR payout.
                   </p>
                 </div>
 
@@ -1031,7 +1031,7 @@ export function CheckoutFlow() {
                 </p>
               )}
               <StickyCta
-                label="Create Order"
+                label="Confirm withdrawal"
                 disabled={!canSubmit}
                 loading={isSubmitting}
                 onClick={handleSubmitPayment}

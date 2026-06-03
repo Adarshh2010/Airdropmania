@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BadgeIndianRupee,
   Building,
@@ -54,6 +55,7 @@ const sectionMeta = {
 
 export default function PaymentMethodsPage() {
   const user = useDashboardUser();
+  const prefersReducedMotion = useReducedMotion();
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -184,6 +186,13 @@ export default function PaymentMethodsPage() {
   const bankAccounts = paymentMethods.filter(
     (method): method is BankPaymentMethod => method.type === "bank",
   );
+  const reveal = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 14 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.24 },
+      };
 
   const renderMethodCard = (method: PaymentMethod, type: ModalType) => {
     const Icon = sectionMeta[type].icon;
@@ -197,11 +206,12 @@ export default function PaymentMethodsPage() {
           : `${method.accountHolder} • ${method.accountNumber}`;
 
     return (
-      <div
+      <motion.div
         key={method.id}
-        className="dashboard-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center gap-4"
+        layout
+        className="dashboard-card premium-row rounded-[1.35rem] p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center"
       >
-        <div className="w-12 h-12 rounded-xl bg-sidebar-accent flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 rounded-2xl bg-sidebar-accent flex items-center justify-center flex-shrink-0">
           <Icon className="w-6 h-6 text-sidebar-foreground/60" />
         </div>
         <div className="flex-1 min-w-0">
@@ -224,7 +234,7 @@ export default function PaymentMethodsPage() {
               variant="ghost"
               size="sm"
               onClick={() => void handleSetPrimary(method.id)}
-              className="text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+              className="min-h-11 rounded-xl text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
             >
               Set Primary
             </Button>
@@ -233,7 +243,7 @@ export default function PaymentMethodsPage() {
             variant="ghost"
             size="icon"
             onClick={() => void openEditModal(method.id, type)}
-            className="text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+            className="h-11 w-11 rounded-xl text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
           >
             <Edit2 className="w-4 h-4" />
           </Button>
@@ -241,19 +251,19 @@ export default function PaymentMethodsPage() {
             variant="ghost"
             size="icon"
             onClick={() => void handleDelete(method.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="h-11 w-11 rounded-xl text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/35"
           >
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
-      </div>
+      </motion.div>
     );
   };
 
   const renderSection = (type: ModalType, methods: PaymentMethod[]) => {
     const Icon = sectionMeta[type].icon;
     return (
-      <div className="mb-8">
+      <motion.section {...reveal} className="mb-8">
         <div className="flex items-center justify-between mb-4 gap-3">
           <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2">
             <Icon className="w-5 h-5" />
@@ -262,47 +272,59 @@ export default function PaymentMethodsPage() {
           <Button
             onClick={() => openAddModal(type)}
             size="sm"
-            className="bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
+            className="min-h-11 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
           >
             <Plus className="w-4 h-4" />
             {sectionMeta[type].addLabel}
           </Button>
         </div>
         <div className="space-y-4">
-          {methods.map((method) => renderMethodCard(method, type))}
+          <AnimatePresence initial={false}>
+            {methods.map((method) => renderMethodCard(method, type))}
+          </AnimatePresence>
           {methods.length === 0 && (
-            <div className="text-center py-8 dashboard-card rounded-2xl">
+            <div className="text-center py-8 dashboard-card rounded-[1.35rem]">
               <Icon className="w-12 h-12 mx-auto text-sidebar-foreground/30 mb-3" />
               <p className="text-sidebar-foreground/60">{sectionMeta[type].empty}</p>
             </div>
           )}
         </div>
-      </div>
+      </motion.section>
     );
   };
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-serif font-semibold text-sidebar-foreground">
+    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
+      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
+        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
           Payment Methods
         </h1>
-        <p className="text-sidebar-foreground/60 mt-1">
-          Manage CDM, UPI, and bank payout details for receiving INR.
+        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
+          Manage payout details.
         </p>
-      </div>
+      </motion.div>
 
       {renderSection("cdm", cdmAccounts)}
       {renderSection("upi", upiAccounts)}
       {renderSection("bank", bankAccounts)}
 
-      {isModalOpen && (
+      <AnimatePresence>
+        {isModalOpen && (
         <>
-          <div
+          <motion.div
             onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 bg-black/50"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
           />
-          <div className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto -translate-y-1/2 rounded-2xl border border-sidebar-border bg-sidebar p-6">
+          <motion.div
+            className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto -translate-y-1/2 rounded-[1.5rem] border border-sidebar-border bg-sidebar p-6 shadow-2xl"
+            initial={{ opacity: 0, scale: 0.96, y: "-46%" }}
+            animate={{ opacity: 1, scale: 1, y: "-50%" }}
+            exit={{ opacity: 0, scale: 0.96, y: "-46%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+          >
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-sidebar-foreground">
                 {editingId ? "Edit" : "Add"} {sectionMeta[modalType].title}
@@ -404,23 +426,24 @@ export default function PaymentMethodsPage() {
                 <Button
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+                  className="min-h-11 flex-1 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
                 >
                   Cancel
                 </Button>
                 <Button
                   onClick={() => void handleSave()}
                   disabled={isSaving}
-                  className="flex-1 bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
+                  className="min-h-11 flex-1 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
                 >
                   <Check className="w-4 h-4" />
                   {isSaving ? "Saving..." : "Save"}
                 </Button>
               </div>
             </div>
-          </div>
+          </motion.div>
         </>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -74,6 +75,7 @@ function joinedDate(value?: string | null) {
 
 export function ReferralModule() {
   const user = useDashboardUser();
+  const prefersReducedMotion = useReducedMotion();
   const [data, setData] = useState<ReferralDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -176,7 +178,10 @@ export function ReferralModule() {
 
   return (
     <section className="mb-5 lg:mb-8">
-      <div
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: "easeOut" }}
         className="overflow-hidden rounded-2xl"
         style={{
           background: "var(--dashboard-panel-bg)",
@@ -187,14 +192,14 @@ export function ReferralModule() {
         <div className="border-b border-sidebar-border/70 px-4 py-4 lg:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-                Network Benefits
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                Referrals
               </p>
-              <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.02em] text-sidebar-foreground lg:text-xl">
-                Referral Rewards
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-sidebar-foreground lg:text-3xl">
+                {loading ? "..." : formatUsd(data?.availableBalance ?? 0)}
               </h2>
-              <p className="mt-1 text-sm leading-6 text-sidebar-foreground/60">
-                Invite trusted traders and track eligible settlement rewards.
+              <p className="mt-1 text-sm text-sidebar-foreground/60">
+                Available to claim
               </p>
             </div>
             <Button
@@ -537,7 +542,7 @@ export function ReferralModule() {
             ))}
           </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   TrendingUp,
   Clock,
@@ -89,6 +90,7 @@ const txnRowAccent: Record<string, string> = {
 export default function DashboardPage() {
   const user = useDashboardUser();
   const { rate, loading: rateLoading } = useRate();
+  const prefersReducedMotion = useReducedMotion();
   const [orders, setOrders]     = useState<OrderRow[]>([]);
   const [loading, setLoading]   = useState(true);
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
@@ -164,6 +166,8 @@ export default function DashboardPage() {
   [orders]);
 
   const firstName = getFirstName(user.name, user.email);
+  const reveal = prefersReducedMotion ? false : { opacity: 0, y: 12 };
+  const show = prefersReducedMotion ? undefined : { opacity: 1, y: 0 };
 
   return (
     <div className="w-full max-w-full overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
@@ -182,7 +186,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="relative flex min-w-0 flex-shrink flex-col items-end gap-2 max-[430px]:w-full max-[430px]:items-stretch">
+        <div className="relative hidden min-w-0 flex-shrink flex-col items-end gap-2 sm:flex">
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-[430px]:justify-start">
             <button
               type="button"
@@ -276,27 +280,57 @@ export default function DashboardPage() {
               }}
             >
               <PlusCircle className="w-[15px] h-[15px]" />
-              <span className="hidden xs:inline">Create Order</span>
+              <span className="hidden xs:inline">Withdraw</span>
               <span className="xs:hidden">New</span>
             </button>
           </Link>
         </div>
       </div>
 
-      <div className="mb-5 lg:mb-8">
+      <motion.div
+        initial={reveal}
+        animate={show}
+        transition={{ duration: 0.24, ease: "easeOut" }}
+        className="mb-5 grid gap-3 sm:grid-cols-3 lg:mb-8"
+      >
+        <Link href="/wallet" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Wallet</p>
+          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+            {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
+          </p>
+          <p className="mt-1 text-sm text-sidebar-foreground/55">Add funds</p>
+        </Link>
+        <Link href="/create-order" className="dashboard-card premium-tap rounded-[1.4rem] p-4 sm:col-span-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
+              <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
+              <p className="mt-1 text-sm text-sidebar-foreground/55">Guided payout from your wallet.</p>
+            </div>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.9)]">
+              <ArrowRight className="h-5 w-5" />
+            </span>
+          </div>
+        </Link>
+      </motion.div>
+
+      <div className="mb-5 hidden sm:block lg:mb-8">
         <LiquidityConfidence />
       </div>
 
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
       <div className="grid min-w-0 grid-cols-2 lg:grid-cols-4 gap-3 mb-5 lg:gap-4 lg:mb-8">
         {stats.map((stat) => (
-          <div
+          <motion.div
             key={stat.name}
+            initial={reveal}
+            animate={show}
+            transition={{ duration: 0.22, ease: "easeOut" }}
             className="min-w-0 overflow-hidden rounded-2xl p-4 lg:p-5 transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.99]"
             style={{
               background: "var(--dashboard-card-surface)",
-              border:     `1px solid ${stat.cfg.cardBorder}`,
-              boxShadow:  `0 1px 8px ${stat.cfg.cardGlow}, var(--dashboard-panel-shadow)`,
+              border:     "1px solid var(--dashboard-panel-border)",
+              boxShadow:  "var(--dashboard-panel-shadow)",
             }}
           >
             {/* Icon */}
@@ -323,7 +357,7 @@ export default function DashboardPage() {
             <p className="text-[11px] lg:text-sm text-sidebar-foreground/50 mt-0.5 tracking-[-0.005em] leading-tight">
               {stat.name}
             </p>
-          </div>
+          </motion.div>
         ))}
       </div>
 

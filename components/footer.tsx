@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Mail, MessageCircle, Phone, Shield } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
-import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { SUPPORT_EMAIL, TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
 import { APP_ROUTES } from "@/lib/domain";
 
 function XIcon({ className }: { className?: string }) {
@@ -27,7 +27,7 @@ export function Footer() {
             <Link href="/" className="flex items-center gap-2 mb-4">
               <BrandMark size="lg" />
               <span className="font-serif text-xl font-semibold text-foreground">
-                Airdrop Mania
+                AMOTCX
               </span>
             </Link>
             <p className="text-muted-foreground leading-relaxed mb-6 max-w-sm">
@@ -60,7 +60,7 @@ export function Footer() {
                 <XIcon className="w-4 h-4 text-foreground" />
               </Link>
               <Link
-                href="mailto:support@airdropmania.com"
+                href={`mailto:${SUPPORT_EMAIL}`}
                 className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
               >
                 <Mail className="w-5 h-5 text-foreground" />
@@ -127,12 +127,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href={WHATSAPP_SUPPORT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`mailto:${SUPPORT_EMAIL}`}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Support
+                  Email Support
                 </Link>
               </li>
             </ul>
@@ -140,7 +138,7 @@ export function Footer() {
         </div>
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            {"\u00A9"} {new Date().getFullYear()} Airdrop Mania. All rights reserved.
+            {"\u00A9"} {new Date().getFullYear()} AMOTCX. All rights reserved.
           </p>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Shield className="w-4 h-4 text-accent" />

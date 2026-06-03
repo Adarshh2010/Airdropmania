@@ -286,10 +286,11 @@ export default function LoginPage() {
 
       await activateCurrentAuthSession(data.session.access_token);
 
+      const fallbackDestination = nextPath.startsWith("/") ? nextPath : "/dashboard";
       const destination = await Promise.race([
         resolvePostAuthRedirectClient(nextPath),
         new Promise<string>((resolve) => {
-          window.setTimeout(() => resolve(nextPath.startsWith("/") ? nextPath : "/dashboard"), 1200);
+          window.setTimeout(() => resolve(fallbackDestination), 350);
         }),
       ]);
 
@@ -306,9 +307,6 @@ export default function LoginPage() {
         router.replace(destination);
         router.refresh();
       });
-      window.setTimeout(() => {
-        window.location.assign(destination);
-      }, 900);
     } catch (err) {
       submitLockedRef.current = false;
       setIsLoading(false);
@@ -369,7 +367,7 @@ export default function LoginPage() {
                 <motion.div variants={itemUp} className="flex items-center gap-2.5 mb-8">
                   <BrandMark size="lg" />
                   <span className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]">
-                    Airdrop Mania
+                    AMOTCX
                   </span>
                   
                 </motion.div>

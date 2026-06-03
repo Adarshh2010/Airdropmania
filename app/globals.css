@@ -61,8 +61,8 @@
   --dashboard-panel-bg: oklch(0.99 0.003 96 / 0.88);
   --dashboard-panel-bg-strong: oklch(0.99 0.003 96 / 0.94);
   --dashboard-panel-border: oklch(0.88 0.016 96 / 0.75);
-  --dashboard-panel-shadow: 0 1px 8px rgba(8,16,12,0.05), inset 0 1px 0 rgba(255,255,255,0.65);
-  --dashboard-card-surface: linear-gradient(145deg, oklch(0.99 0.003 96 / 0.9), oklch(0.97 0.006 96 / 0.8));
+  --dashboard-panel-shadow: 0 18px 50px -42px rgba(8,16,12,0.28), 0 1px 0 rgba(255,255,255,0.8) inset;
+  --dashboard-card-surface: linear-gradient(145deg, oklch(1 0 0 / 0.96), oklch(0.975 0.008 96 / 0.86));
   --dashboard-chip-bg: oklch(0.93 0.006 96 / 0.8);
   --dashboard-chip-border: oklch(0.86 0.01 96 / 0.7);
   --elevated-white: oklch(1 0 0);
@@ -77,67 +77,67 @@
 }
 
 .dark {
-  --background: oklch(0.12 0.01 260);
-  --foreground: oklch(0.95 0.01 80);
-  --card: oklch(0.16 0.015 260);
-  --card-foreground: oklch(0.95 0.01 80);
-  --popover: oklch(0.16 0.015 260);
-  --popover-foreground: oklch(0.95 0.01 80);
-  --primary: oklch(0.55 0.15 145);
-  --primary-foreground: oklch(0.12 0.01 260);
-  --secondary: oklch(0.22 0.02 260);
-  --secondary-foreground: oklch(0.95 0.01 80);
-  --muted: oklch(0.22 0.02 260);
-  --muted-foreground: oklch(0.65 0.02 80);
-  --accent: oklch(0.55 0.15 145);
-  --accent-foreground: oklch(0.12 0.01 260);
-  --destructive: oklch(0.45 0.2 25);
-  --destructive-foreground: oklch(0.95 0.01 80);
-  --border: oklch(0.25 0.02 260);
-  --input: oklch(0.22 0.02 260);
-  --ring: oklch(0.55 0.15 145);
+  --background: #0c0f12;
+  --foreground: #f8fafc;
+  --card: #171d23;
+  --card-foreground: #f8fafc;
+  --popover: #171d23;
+  --popover-foreground: #f8fafc;
+  --primary: #22c55e;
+  --primary-foreground: #07100b;
+  --secondary: #12171c;
+  --secondary-foreground: #f8fafc;
+  --muted: #12171c;
+  --muted-foreground: #94a3b8;
+  --accent: #22c55e;
+  --accent-foreground: #07100b;
+  --destructive: #ef4444;
+  --destructive-foreground: #f8fafc;
+  --border: #232a31;
+  --input: #12171c;
+  --ring: #22c55e;
   --chart-1: oklch(0.55 0.15 145);
   --chart-2: oklch(0.65 0.12 180);
   --chart-3: oklch(0.70 0.18 65);
   --chart-4: oklch(0.60 0.22 300);
   --chart-5: oklch(0.62 0.2 15);
-  --sidebar: oklch(0.16 0.015 260);
-  --sidebar-foreground: oklch(0.95 0.01 80);
-  --sidebar-primary: oklch(0.55 0.15 145);
-  --sidebar-primary-foreground: oklch(0.95 0.01 80);
-  --sidebar-accent: oklch(0.22 0.02 260);
-  --sidebar-accent-foreground: oklch(0.95 0.01 80);
-  --sidebar-border: oklch(0.25 0.02 260);
-  --sidebar-ring: oklch(0.55 0.15 145);
+  --sidebar: #12171c;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #22c55e;
+  --sidebar-primary-foreground: #07100b;
+  --sidebar-accent: #171d23;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #232a31;
+  --sidebar-ring: #22c55e;
   
-  --glass: oklch(0.16 0.015 260 / 0.8);
-  --glass-border: oklch(1 0 0 / 0.1);
-  --glow: oklch(0.55 0.15 145 / 0.4);
-  --success: oklch(0.55 0.2 145);
-  --warning: oklch(0.65 0.15 80);
-  --dashboard-bg: oklch(0.105 0.012 165);
-  --dashboard-shell: oklch(0.15 0.016 160 / 0.92);
-  --dashboard-shell-soft: oklch(0.18 0.018 160 / 0.72);
-  --dashboard-border-soft: oklch(0.34 0.045 155 / 0.5);
-  --dashboard-navigating: oklch(0.20 0.02 160 / 0.82);
-  --dashboard-shadow: 4px 0 32px -10px rgba(0,0,0,0.55), 1px 0 0 0 oklch(0.34 0.045 155 / 0.34);
+  --glass: rgb(18 23 28 / 0.82);
+  --glass-border: rgb(248 250 252 / 0.08);
+  --glow: rgb(34 197 94 / 0.18);
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --dashboard-bg: #0c0f12;
+  --dashboard-shell: rgb(18 23 28 / 0.94);
+  --dashboard-shell-soft: rgb(23 29 35 / 0.72);
+  --dashboard-border-soft: rgb(35 42 49 / 0.82);
+  --dashboard-navigating: rgb(23 29 35 / 0.88);
+  --dashboard-shadow: 4px 0 32px -10px rgba(0,0,0,0.58), 1px 0 0 0 oklch(0.30 0.009 260 / 0.48);
   --dashboard-topbar-shadow: 0 1px 18px -6px rgba(0,0,0,0.6);
-  --dashboard-panel-bg: oklch(0.15 0.016 160 / 0.88);
-  --dashboard-panel-bg-strong: oklch(0.17 0.018 160 / 0.94);
-  --dashboard-panel-border: oklch(0.34 0.045 155 / 0.48);
+  --dashboard-panel-bg: rgb(18 23 28 / 0.92);
+  --dashboard-panel-bg-strong: rgb(23 29 35 / 0.96);
+  --dashboard-panel-border: rgb(35 42 49 / 0.86);
   --dashboard-panel-shadow: 0 18px 58px -34px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.08);
-  --dashboard-card-surface: linear-gradient(145deg, oklch(0.18 0.018 160 / 0.94), oklch(0.13 0.014 165 / 0.9));
-  --dashboard-chip-bg: oklch(0.21 0.018 160 / 0.84);
-  --dashboard-chip-border: oklch(0.36 0.04 155 / 0.52);
-  --elevated-white: oklch(0.17 0.018 160);
-  --elevated-white-95: oklch(0.17 0.018 160 / 0.95);
-  --elevated-white-90: oklch(0.17 0.018 160 / 0.9);
-  --elevated-white-85: oklch(0.17 0.018 160 / 0.85);
-  --elevated-white-80: oklch(0.17 0.018 160 / 0.8);
-  --elevated-white-75: oklch(0.17 0.018 160 / 0.75);
-  --elevated-white-70: oklch(0.17 0.018 160 / 0.7);
-  --elevated-white-60: oklch(0.17 0.018 160 / 0.6);
-  --elevated-white-50: oklch(0.17 0.018 160 / 0.5);
+  --dashboard-card-surface: linear-gradient(145deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
+  --dashboard-chip-bg: rgb(23 29 35 / 0.86);
+  --dashboard-chip-border: rgb(35 42 49 / 0.9);
+  --elevated-white: #171d23;
+  --elevated-white-95: rgb(23 29 35 / 0.95);
+  --elevated-white-90: rgb(23 29 35 / 0.9);
+  --elevated-white-85: rgb(23 29 35 / 0.85);
+  --elevated-white-80: rgb(23 29 35 / 0.8);
+  --elevated-white-75: rgb(23 29 35 / 0.75);
+  --elevated-white-70: rgb(23 29 35 / 0.7);
+  --elevated-white-60: rgb(23 29 35 / 0.6);
+  --elevated-white-50: rgb(23 29 35 / 0.5);
 }
 
 @theme inline {
@@ -214,7 +214,7 @@ html.dark {
 }
 
 .dark .bg-white\/92 {
-  background-color: oklch(0.17 0.018 160 / 0.92);
+  background-color: rgb(23 29 35 / 0.92);
 }
 
 .dark .bg-white\/90 {
@@ -230,7 +230,7 @@ html.dark {
 }
 
 .dark .bg-white\/78 {
-  background-color: oklch(0.17 0.018 160 / 0.78);
+  background-color: rgb(23 29 35 / 0.78);
 }
 
 .dark .bg-white\/75 {
@@ -252,7 +252,7 @@ html.dark {
 .dark .hover\:bg-white:hover,
 .dark .hover\:bg-white\/70:hover,
 .dark .hover\:bg-white\/50:hover {
-  background-color: oklch(0.20 0.02 160 / 0.9);
+  background-color: rgb(31 38 45 / 0.9);
 }
 
 .dark .bg-emerald-50,
@@ -395,16 +395,56 @@ html.dark {
 
 .dashboard-card {
   background:
-    linear-gradient(180deg, oklch(1 0 0 / 0.94), oklch(0.97 0.012 96 / 0.9));
+    radial-gradient(circle at 14% 0%, oklch(0.72 0.12 152 / 0.10), transparent 30%),
+    linear-gradient(180deg, oklch(1 0 0 / 0.96), oklch(0.975 0.012 96 / 0.9));
   border: 1px solid oklch(0.88 0.016 96);
-  box-shadow: 0 16px 36px -28px oklch(0.22 0.03 245 / 0.34);
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.88) inset,
+    0 18px 46px -34px oklch(0.22 0.03 245 / 0.34);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.dashboard-card:active {
+  transform: scale(0.992);
 }
 
 .dark .dashboard-card {
-  background:
-    linear-gradient(180deg, oklch(0.18 0.016 160 / 0.94), oklch(0.13 0.012 165 / 0.92));
-  border-color: oklch(0.34 0.045 155 / 0.58);
+  background: linear-gradient(180deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
+  border-color: rgb(35 42 49 / 0.9);
   box-shadow: 0 16px 36px -28px oklch(0 0 0 / 0.84);
+}
+
+.dashboard-hero-panel {
+  background:
+    radial-gradient(circle at 12% 0%, oklch(0.72 0.12 152 / 0.16), transparent 34%),
+    linear-gradient(145deg, oklch(1 0 0 / 0.94), oklch(0.965 0.01 96 / 0.82));
+  border: 1px solid var(--dashboard-panel-border);
+  box-shadow: var(--dashboard-panel-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.dark .dashboard-hero-panel {
+  background:
+    radial-gradient(circle at 12% 0%, rgb(148 163 184 / 0.10), transparent 34%),
+    linear-gradient(145deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
+}
+
+.premium-tap {
+  transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.premium-tap:active {
+  transform: scale(0.98);
+}
+
+.premium-row {
+  min-height: 56px;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.premium-row:active {
+  transform: scale(0.992);
 }
 
 .fintech-surface {

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
+const SESSION_FINGERPRINT_COOKIE = 'amotcx_session_fp'
+
 type ActivateSessionBody = {
   sessionFingerprint?: string
   deviceInfo?: Record<string, unknown>
@@ -40,5 +42,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 })
   }
 
-  return NextResponse.json({ ok: true })
+  const response = NextResponse.json({ ok: true })
+  response.cookies.set(SESSION_FINGERPRINT_COOKIE, sessionFingerprint, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+  })
+
+  return response
 }

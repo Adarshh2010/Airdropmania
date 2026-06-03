@@ -45,7 +45,7 @@ import {
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
 import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
-import { WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { TELEGRAM_SUPPORT_URL } from "@/lib/support-links";
 import { APP_ROUTES } from "@/lib/domain";
 
 /* ─────────────────────────────────────────────────────────────────
@@ -391,7 +391,7 @@ function HeroSection() {
                 </Button>
               </Link>
               <Link
-                href={WHATSAPP_SUPPORT_URL}
+                href={TELEGRAM_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto"

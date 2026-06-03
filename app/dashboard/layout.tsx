@@ -32,7 +32,7 @@ import { MARKETING_BASE_URL } from "@/lib/domain";
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard },
   { name: "Wallet",          href: "/wallet",           icon: Wallet          },
-  { name: "Create Order",    href: "/create-order",     icon: PlusCircle      },
+  { name: "Withdraw",        href: "/create-order",     icon: PlusCircle      },
   { name: "Transactions",    href: "/transactions",     icon: History         },
   { name: "Referrals",       href: "/referrals",        icon: Gift            },
   { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard      },
@@ -58,10 +58,6 @@ function SidebarContent({
     router.push("/login");
   };
 
-  useEffect(() => {
-    navItems.forEach((item) => router.prefetch(item.href));
-  }, [router]);
-
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
@@ -72,11 +68,8 @@ function SidebarContent({
           onClick={() => onNavClick?.("/")}
         >
           <BrandMark size="sm" />
-          <span
-            className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]"
-            style={{ fontFamily: "var(--font-serif, 'Georgia', serif)", letterSpacing: "-0.025em" }}
-          >
-            Airdrop Mania
+          <span className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]">
+            AMOTCX
           </span>
         </Link>
       </div>
@@ -103,11 +96,11 @@ function SidebarContent({
               href={item.href}
               onClick={() => onNavClick?.(item.href)}
               className={[
-                "relative flex items-center gap-3 px-3 py-[9px] rounded-xl text-[13px] font-medium",
+                "premium-tap relative flex min-h-11 items-center gap-3 rounded-2xl px-3 text-[13px] font-medium",
                 "transition-all duration-150 outline-none transform-gpu group",
                 "active:scale-[0.982]",
                 isActive
-                  ? "text-emerald-700"
+                  ? "text-[var(--sidebar-foreground)]"
                   : "text-[var(--sidebar-foreground)]/55 hover:text-[var(--sidebar-foreground)] hover:translate-x-[2px]",
                 isNavigating ? "translate-x-[2px] text-[var(--sidebar-foreground)]" : "",
               ].join(" ")}
@@ -115,9 +108,9 @@ function SidebarContent({
                 isActive
                   ? {
                       background:
-                        "linear-gradient(to right, oklch(0.52 0.15 145 / 0.10), oklch(0.52 0.15 145 / 0.05))",
+                        "linear-gradient(to right, oklch(0.98 0 0 / 0.10), oklch(0.98 0 0 / 0.04))",
                       boxShadow:
-                        "inset 0 0 0 1px oklch(0.52 0.15 145 / 0.15), 0 1px 4px oklch(0.52 0.15 145 / 0.08)",
+                        "inset 0 0 0 1px oklch(0.98 0 0 / 0.10), 0 1px 4px oklch(0 0 0 / 0.12)",
                     }
                   : isNavigating
                   ? { background: "var(--dashboard-navigating)" }
@@ -129,8 +122,8 @@ function SidebarContent({
                 <span
                   className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full"
                   style={{
-                    background: "linear-gradient(to bottom, oklch(0.56 0.16 145), oklch(0.44 0.13 155))",
-                    boxShadow: "0 0 6px oklch(0.52 0.15 145 / 0.5)",
+                    background: "var(--sidebar-primary)",
+                    boxShadow: "0 0 6px oklch(0.52 0.15 145 / 0.34)",
                   }}
                   aria-hidden
                 />
@@ -140,7 +133,7 @@ function SidebarContent({
                 className={[
                   "w-[15px] h-[15px] flex-shrink-0 transition-all duration-150",
                   isActive
-                    ? "text-emerald-600"
+                    ? "text-sidebar-primary"
                     : "text-[var(--sidebar-foreground)]/35 group-hover:text-[var(--sidebar-foreground)]/65",
                 ].join(" ")}
               />
@@ -168,7 +161,7 @@ function SidebarContent({
             className="w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0"
             style={{
               background: "linear-gradient(135deg, oklch(0.52 0.15 145 / 0.18) 0%, oklch(0.52 0.15 145 / 0.10) 100%)",
-              border: "1px solid oklch(0.52 0.15 145 / 0.20)",
+              border: "1px solid var(--dashboard-border-soft)",
             }}
           >
             <span className="text-emerald-700 text-[11px] font-bold leading-none">
@@ -188,14 +181,14 @@ function SidebarContent({
         {/* Secure badge */}
         <div className="flex items-center gap-2">
           <div
-            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-[7px] rounded-xl text-[11px] font-medium text-emerald-700"
+            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-[7px] rounded-xl text-[11px] font-medium text-[var(--sidebar-foreground)]/62"
             style={{
-              background: "linear-gradient(to right, oklch(0.97 0.04 145 / 0.6), oklch(0.98 0.02 155 / 0.5))",
-              border: "1px solid oklch(0.88 0.06 145 / 0.4)",
+              background: "var(--dashboard-shell-soft)",
+              border: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            <ShieldCheck className="h-3 w-3 flex-shrink-0 text-emerald-600" />
-            <span className="truncate tracking-[-0.01em]">Secure session active</span>
+            <ShieldCheck className="h-3 w-3 flex-shrink-0 text-sidebar-primary" />
+            <span className="truncate tracking-[-0.01em]">Secure session</span>
           </div>
           <ThemeToggle />
         </div>
@@ -301,8 +294,8 @@ export default function DashboardLayout({
           navigatingHref ? "scale-x-100" : "scale-x-0"
         }`}
         style={{
-          background: "linear-gradient(to right, oklch(0.52 0.15 145), oklch(0.62 0.17 145))",
-          boxShadow: "0 0 8px oklch(0.52 0.15 145 / 0.6)",
+          background: "var(--sidebar-primary)",
+          boxShadow: "0 0 8px oklch(0.52 0.15 145 / 0.42)",
         }}
       />
 
@@ -312,8 +305,8 @@ export default function DashboardLayout({
         className="pointer-events-none fixed inset-0 z-0 hidden lg:block"
         style={{
           background:
-            "radial-gradient(ellipse 800px 600px at 75% 10%, oklch(0.55 0.15 145 / 0.035) 0%, transparent 65%)," +
-            "radial-gradient(ellipse 600px 400px at 15% 85%, oklch(0.50 0.12 160 / 0.025) 0%, transparent 65%)",
+            "radial-gradient(ellipse 800px 600px at 75% 10%, oklch(0.50 0.02 260 / 0.08) 0%, transparent 65%)," +
+            "radial-gradient(ellipse 600px 400px at 15% 85%, oklch(0.40 0.01 260 / 0.06) 0%, transparent 65%)",
         }}
       />
 
@@ -351,7 +344,7 @@ export default function DashboardLayout({
             className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]"
             style={{ fontFamily: "var(--font-serif, 'Georgia', serif)" }}
           >
-            Airdrop Mania
+            AMOTCX
           </span>
         </Link>
 
@@ -361,7 +354,7 @@ export default function DashboardLayout({
             type="button"
             aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
             onClick={() => setIsSidebarOpen((v) => !v)}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] active:scale-90 transition-all duration-150"
+              className="premium-tap flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] transition-all duration-150"
             style={{ border: "1px solid var(--dashboard-border-soft)" }}
           >
             <span

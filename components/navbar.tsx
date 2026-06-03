@@ -52,7 +52,7 @@ export function Navbar() {
           <Link href="/" className="flex items-center gap-2.5 group">
             <BrandMark size="lg" />
             <span className="text-xl font-extrabold text-foreground hidden sm:block tracking-[-0.02em]">
-              Airdrop Mania
+              AMOTCX
             </span>
           </Link>
 

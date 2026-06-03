@@ -592,7 +592,7 @@ export default function SignupPage() {
           ? await Promise.race([
               resolvePostAuthRedirectClient(nextPath),
               new Promise<string>((resolve) => {
-                window.setTimeout(() => resolve(fallbackDestination), 1200);
+                window.setTimeout(() => resolve(fallbackDestination), 350);
               }),
             ])
           : fallbackDestination;
@@ -606,9 +606,6 @@ export default function SignupPage() {
           router.replace(safeDestination);
           router.refresh();
         });
-        window.setTimeout(() => {
-          window.location.assign(safeDestination);
-        }, 900);
         return;
       }
 
@@ -690,7 +687,7 @@ export default function SignupPage() {
                     <motion.div variants={itemUp} className="flex items-center gap-2.5 mb-7">
                       <BrandMark size="lg" />
                       <span className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]">
-                        Airdrop Mania
+                        AMOTCX
                       </span>
                       
                     </motion.div>

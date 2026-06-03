@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { fetchUserOrders } from "@/lib/db/orders";
 import { formatInrCompact, orderToUiTransaction } from "@/lib/db/format";
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const timelineSteps = [
   "Awaiting Verification",
@@ -84,8 +86,10 @@ const filters = [
 
 export default function TransactionsPage() {
   const user = useDashboardUser();
+  const prefersReducedMotion = useReducedMotion();
   const [transactions, setTransactions] = useState<UiTransaction[]>([]);
   const [totalVolume, setTotalVolume] = useState("₹0");
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expandedTxn, setExpandedTxn] = useState<string | null>(null);
@@ -96,16 +100,21 @@ export default function TransactionsPage() {
     let cancelled = false;
 
     async function load() {
-      const rows = await fetchUserOrders(user.id);
-      if (cancelled) return;
-      const mapped = rows.map(orderToUiTransaction);
-      const volume = rows.reduce(
-        (acc, order) => acc + Number(order.inr_amount),
-        0,
-      );
-      setTransactions(mapped);
-      setTotalVolume(formatInrCompact(volume));
-      setExpandedTxn(mapped[0]?.id ?? null);
+      setLoading(true);
+      try {
+        const rows = await fetchUserOrders(user.id);
+        if (cancelled) return;
+        const mapped = rows.map(orderToUiTransaction);
+        const volume = rows.reduce(
+          (acc, order) => acc + Number(order.inr_amount),
+          0,
+        );
+        setTransactions(mapped);
+        setTotalVolume(formatInrCompact(volume));
+        setExpandedTxn(mapped[0]?.id ?? null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
 
     load();
@@ -128,17 +137,19 @@ export default function TransactionsPage() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <div className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
-          <p className="mb-2 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
-            Settlement history
-          </p>
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: "easeOut" }}
+          className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6"
+        >
           <h1 className="text-2xl font-semibold tracking-tight text-sidebar-foreground lg:text-3xl">
-            Transaction History
+            Transactions
           </h1>
           <p className="mt-2 text-sm leading-6 text-sidebar-foreground/60">
-            Track every sell order from manual verification to INR payout completion.
+            Track orders, payouts, and settlement status.
           </p>
-        </div>
+        </motion.div>
 
         <div className="mb-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Total Transactions" value={String(transactions.length)} />
@@ -166,7 +177,7 @@ export default function TransactionsPage() {
               placeholder="Search transactions or CDM payout mode"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-12 rounded-2xl border-sidebar-border bg-white pl-12 text-sidebar-foreground shadow-sm"
+              className="h-12 rounded-2xl border-sidebar-border bg-white pl-12 text-sidebar-foreground shadow-sm dark:bg-white/[0.04]"
             />
           </div>
           <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
@@ -178,8 +189,8 @@ export default function TransactionsPage() {
                 onClick={() => setStatusFilter(filter.id)}
                 className={`h-11 shrink-0 rounded-xl ${
                   statusFilter === filter.id
-                    ? "bg-sidebar-primary"
-                    : "border-sidebar-border bg-white text-sidebar-foreground/70 hover:bg-sidebar-accent"
+                    ? "bg-sidebar-primary text-white"
+                    : "border-sidebar-border bg-white text-sidebar-foreground/70 hover:bg-sidebar-accent dark:bg-white/[0.04]"
                 }`}
               >
                 {filter.label}
@@ -189,19 +200,35 @@ export default function TransactionsPage() {
         </div>
 
         <div className="space-y-4">
-          {filteredTransactions.map((txn) => {
+          {loading && Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="dashboard-card rounded-[1.35rem] p-4">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-11 w-11 rounded-2xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32 rounded" />
+                  <Skeleton className="h-3 w-44 rounded" />
+                </div>
+                <Skeleton className="h-8 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+
+          {!loading && filteredTransactions.map((txn) => {
             const status = statusConfig[txn.status as keyof typeof statusConfig];
             const StatusIcon = status.icon;
             const isExpanded = expandedTxn === txn.id;
 
             return (
-              <div
+              <motion.div
                 key={txn.id}
-                className="max-w-full overflow-hidden rounded-[1.35rem] border border-emerald-950/10 bg-white shadow-[0_14px_45px_rgba(16,24,40,0.06)]"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="dashboard-card max-w-full overflow-hidden rounded-[1.35rem]"
               >
                 <button
                   onClick={() => setExpandedTxn(isExpanded ? null : txn.id)}
-                  className="w-full max-w-full p-4 text-left transition hover:bg-emerald-50/35 sm:p-5"
+                  className="premium-row w-full max-w-full p-4 text-left hover:bg-emerald-50/35 dark:hover:bg-emerald-400/[0.04] sm:p-5"
                 >
                   <div className="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap">
                     <div
@@ -243,8 +270,16 @@ export default function TransactionsPage() {
                   </div>
                 </button>
 
+                <AnimatePresence>
                 {isExpanded && (
-                  <div className="border-t border-emerald-950/10 p-4 sm:p-5">
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+                    animate={prefersReducedMotion ? undefined : { opacity: 1, height: "auto" }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    className="overflow-hidden border-t border-emerald-950/10 dark:border-emerald-400/15"
+                  >
+                  <div className="p-4 sm:p-5">
                     <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <Detail label="Transaction Hash" value={txn.txHash} hash />
                       <Detail label="Network" value={txn.chain} />
@@ -305,13 +340,15 @@ export default function TransactionsPage() {
                       )}
                     </div>
                   </div>
+                  </motion.div>
                 )}
-              </div>
+                </AnimatePresence>
+              </motion.div>
             );
           })}
 
-          {filteredTransactions.length === 0 && (
-            <div className="rounded-[1.35rem] bg-white py-12 text-center ring-1 ring-emerald-950/10">
+          {!loading && filteredTransactions.length === 0 && (
+            <div className="dashboard-card rounded-[1.35rem] py-12 text-center">
               <Filter className="mx-auto mb-4 h-12 w-12 text-sidebar-foreground/30" />
               <p className="text-sidebar-foreground/60">No transactions found</p>
             </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   MessageCircle,
+  Mail,
   Phone,
   Send,
   Clock,
@@ -14,28 +16,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
-import { TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
+import { SUPPORT_EMAIL, TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
 import { marketingUrl } from "@/lib/domain";
 
 const faqs = [
   {
     question: "How long do settlements take?",
     answer:
-      "Most settlements are completed within 30 minutes after blockchain confirmation.",
+      "Most settle within 30 minutes after confirmation.",
   },
   {
     question: "What if my transaction is stuck?",
     answer:
-      "Contact support with your TX hash. We monitor all pending transactions and will assist you.",
+      "Send your TX hash. We will check it.",
   },
   {
     question: "Can I cancel an order?",
     answer:
-      "Orders can be cancelled before USDT is sent. Once sent, the transaction will proceed.",
+      "Yes, before USDT is sent.",
   },
 ];
 
 export default function SupportPage() {
+  const prefersReducedMotion = useReducedMotion();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formData, setFormData] = useState({
@@ -51,26 +54,31 @@ export default function SupportPage() {
     setIsSubmitting(false);
     setIsSubmitted(true);
   };
+  const reveal = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 14 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.24 },
+      };
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-serif font-semibold text-sidebar-foreground">
-          Support Center
+    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
+      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
+        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
+          Support
         </h1>
-        <p className="text-sidebar-foreground/60 mt-1">
-          Get help with your account or transactions
+        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
+          Fast help for account and settlement issues.
         </p>
-      </div>
+      </motion.div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Contact Options */}
         <div className="lg:col-span-1 space-y-4">
-          <div
-          >
+          <motion.div {...reveal}>
             <h2 className="text-lg font-semibold text-sidebar-foreground mb-4">
-              Quick Contact
+              Contact
             </h2>
 
             <Link
@@ -79,9 +87,9 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block"
             >
-              <div className="dashboard-card rounded-2xl p-6 transition-all hover:-translate-y-0.5 group">
+              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center dark:bg-blue-500/10">
                     <MessageCircle className="w-6 h-6 text-blue-600" />
                   </div>
                   <div className="flex-1">
@@ -89,7 +97,29 @@ export default function SupportPage() {
                       Telegram
                     </p>
                     <p className="text-sm text-sidebar-foreground/60">
-                      Fastest response
+                      Fastest
+                    </p>
+                  </div>
+                  <ExternalLink className="w-5 h-5 text-sidebar-foreground/40 group-hover:text-sidebar-primary transition-colors" />
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="block mt-4"
+            >
+              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center dark:bg-white/10">
+                    <Mail className="w-6 h-6 text-sidebar-foreground/70" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sidebar-foreground">
+                      Email
+                    </p>
+                    <p className="truncate text-sm text-sidebar-foreground/60">
+                      {SUPPORT_EMAIL}
                     </p>
                   </div>
                   <ExternalLink className="w-5 h-5 text-sidebar-foreground/40 group-hover:text-sidebar-primary transition-colors" />
@@ -103,9 +133,9 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block mt-4"
             >
-              <div className="dashboard-card rounded-2xl p-6 transition-all hover:-translate-y-0.5 group">
+              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center dark:bg-emerald-500/10">
                     <Phone className="w-6 h-6 text-emerald-700" />
                   </div>
                   <div className="flex-1">
@@ -113,7 +143,7 @@ export default function SupportPage() {
                       WhatsApp
                     </p>
                     <p className="text-sm text-sidebar-foreground/60">
-                      24/7 available
+                      24/7
                     </p>
                   </div>
                   <ExternalLink className="w-5 h-5 text-sidebar-foreground/40 group-hover:text-sidebar-primary transition-colors" />
@@ -121,40 +151,48 @@ export default function SupportPage() {
               </div>
             </Link>
 
-            <div className="dashboard-card rounded-2xl p-6 mt-4">
+            <div className="dashboard-card rounded-[1.35rem] p-5 mt-4">
               <div className="flex items-center gap-3 text-sidebar-foreground/60">
                 <Clock className="w-5 h-5" />
                 <div>
-                  <p className="text-sm">Response Time</p>
+                  <p className="text-sm">Response time</p>
                   <p className="text-sidebar-foreground font-medium">
-                    {`< 5 mins`} during business hours
+                    {`< 5 mins`}
                   </p>
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Contact Form & FAQ */}
         <div className="lg:col-span-2 space-y-6">
           {/* Contact Form */}
-          <div
-            className="dashboard-card rounded-2xl p-6"
+          <motion.div
+            {...reveal}
+            className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
           >
             <h2 className="text-lg font-semibold text-sidebar-foreground mb-6">
-              Submit a Ticket
+              Submit ticket
             </h2>
 
-            {isSubmitted ? (
-              <div className="text-center py-8">
+            <AnimatePresence mode="wait">
+              {isSubmitted ? (
+              <motion.div
+                key="success"
+                className="text-center py-8"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
                 <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
                   <Send className="w-8 h-8 text-emerald-600" />
                 </div>
                 <h3 className="text-lg font-semibold text-sidebar-foreground mb-2">
-                  Ticket Submitted!
+                  Ticket sent
                 </h3>
                 <p className="text-sidebar-foreground/60 mb-6">
-                  We'll get back to you within 24 hours.
+                  We will reply soon.
                 </p>
                 <Button
                   onClick={() => {
@@ -162,13 +200,20 @@ export default function SupportPage() {
                     setFormData({ subject: "", orderId: "", message: "" });
                   }}
                   variant="outline"
-                  className="border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+                  className="min-h-11 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
                 >
-                  Submit Another Ticket
+                  New ticket
                 </Button>
-              </div>
+              </motion.div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <motion.form
+                key="form"
+                onSubmit={handleSubmit}
+                className="space-y-4"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
                 <div>
                   <Label className="text-sidebar-foreground">Subject</Label>
                   <Input
@@ -203,7 +248,7 @@ export default function SupportPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, message: e.target.value })
                     }
-                    placeholder="Describe your issue in detail..."
+                    placeholder="Tell us what happened."
                     className="mt-2 bg-white border-sidebar-border text-sidebar-foreground resize-none"
                     rows={5}
                     required
@@ -213,35 +258,37 @@ export default function SupportPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
+                  className="min-h-12 w-full rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
                 >
                   {isSubmitting ? (
                     <div className="w-5 h-5 border-2 border-sidebar-primary-foreground/30 border-t-sidebar-primary-foreground rounded-full animate-spin" />
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      Submit Ticket
+                      Send
                     </>
                   )}
                 </Button>
-              </form>
+              </motion.form>
             )}
-          </div>
+            </AnimatePresence>
+          </motion.div>
 
           {/* FAQ */}
-          <div
-            className="dashboard-card rounded-2xl p-6"
+          <motion.div
+            {...reveal}
+            className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
           >
             <h2 className="text-lg font-semibold text-sidebar-foreground mb-6 flex items-center gap-2">
               <HelpCircle className="w-5 h-5" />
-              Common Questions
+              Questions
             </h2>
 
             <div className="space-y-4">
               {faqs.map((faq, index) => (
                 <div
                   key={index}
-                  className="p-4 rounded-xl bg-sidebar-accent border border-sidebar-border"
+                  className="premium-row p-4 rounded-2xl bg-sidebar-accent border border-sidebar-border"
                 >
                   <p className="font-medium text-sidebar-foreground mb-2">
                     {faq.question}
@@ -258,10 +305,10 @@ export default function SupportPage() {
                 variant="outline"
                 className="w-full mt-4 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
               >
-                View All FAQs
+                View all
               </Button>
             </Link>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

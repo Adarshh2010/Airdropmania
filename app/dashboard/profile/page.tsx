@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { createClient } from "@/lib/supabase/client";
 import { updateProfile } from "@/lib/db/profiles";
@@ -37,6 +38,7 @@ function maskPhone(phone: string) {
 
 export default function ProfilePage() {
   const user = useDashboardUser();
+  const prefersReducedMotion = useReducedMotion();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
@@ -77,22 +79,29 @@ export default function ProfilePage() {
       setIsSaving(false);
     }
   };
+  const reveal = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 14 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.24 },
+      };
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-serif font-semibold text-sidebar-foreground">
-          Profile Settings
+    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
+      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
+        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
+          Profile
         </h1>
-        <p className="text-sidebar-foreground/60 mt-1">
-          Manage your account information and preferences
+        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
+          Account, security, and preferences.
         </p>
-      </div>
+      </motion.div>
 
       {/* Profile Info */}
-      <div
-        className="dashboard-card rounded-2xl p-6 mb-6"
+      <motion.div
+        {...reveal}
+        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2">
@@ -104,15 +113,15 @@ export default function ProfilePage() {
               variant="outline"
               size="sm"
               onClick={() => setIsEditing(true)}
-              className="border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+              className="min-h-11 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
             >
-              Edit Profile
+              Edit
             </Button>
           )}
         </div>
 
-        <div className="flex items-center gap-6 mb-6">
-          <div className="w-20 h-20 rounded-full bg-sidebar-primary/20 flex items-center justify-center">
+        <div className="flex items-center gap-4 sm:gap-6 mb-6">
+          <div className="w-20 h-20 rounded-3xl bg-sidebar-primary/20 flex items-center justify-center shadow-[0_14px_40px_rgba(12,94,55,0.14)]">
             <span className="text-2xl font-semibold text-sidebar-primary">
               {user.initials || getInitials(formData.name, formData.email)}
             </span>
@@ -194,14 +203,14 @@ export default function ProfilePage() {
             <Button
               variant="outline"
               onClick={() => setIsEditing(false)}
-              className="border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+              className="min-h-11 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
               disabled={isSaving}
-              className="bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
+              className="min-h-11 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
             >
               {isSaving ? (
                 <div className="w-4 h-4 border-2 border-sidebar-primary-foreground/30 border-t-sidebar-primary-foreground rounded-full animate-spin" />
@@ -214,15 +223,16 @@ export default function ProfilePage() {
             </Button>
           </div>
         )}
-      </div>
+      </motion.div>
 
       {user.id && (
         <KycVerificationSection userId={user.id} />
       )}
 
       {/* Notifications */}
-      <div
-        className="dashboard-card rounded-2xl p-6 mb-6"
+      <motion.div
+        {...reveal}
+        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
       >
         <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2 mb-6">
           <Bell className="w-5 h-5" />
@@ -230,13 +240,13 @@ export default function ProfilePage() {
         </h2>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
             <div>
               <p className="font-medium text-sidebar-foreground">
-                Order Updates
+                Order updates
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Receive notifications about your orders
+                Status changes and payouts.
               </p>
             </div>
             <Switch
@@ -247,13 +257,13 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
             <div>
               <p className="font-medium text-sidebar-foreground">
-                Promotional Updates
+                Promotions
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Receive news about special offers
+                Offers and announcements.
               </p>
             </div>
             <Switch
@@ -264,13 +274,13 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
             <div>
               <p className="font-medium text-sidebar-foreground">
-                Security Alerts
+                Security alerts
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Get notified about security events
+                Account access and changes.
               </p>
             </div>
             <Switch
@@ -281,11 +291,12 @@ export default function ProfilePage() {
             />
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Security */}
-      <div
-        className="dashboard-card rounded-2xl p-6"
+      <motion.div
+        {...reveal}
+        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
       >
         <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2 mb-6">
           <Lock className="w-5 h-5" />
@@ -293,26 +304,26 @@ export default function ProfilePage() {
         </h2>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
             <div>
               <p className="font-medium text-sidebar-foreground">
                 Change Password
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Update your account password
+                Update your password.
               </p>
             </div>
             <Button
               variant="outline"
               size="sm"
-              className="border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+              className="min-h-11 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
             >
               Change
             </Button>
           </div>
 
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

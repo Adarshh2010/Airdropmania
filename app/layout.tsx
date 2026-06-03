@@ -16,10 +16,10 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
 
-  title: "AMOTCX (Airdrop Mania) – USDT to INR OTC Settlements",
+  title: "AMOTCX – USDT to INR Settlements",
 
   description:
-    "AMOTCX (Airdrop Mania) is a Web3 OTC infrastructure enabling seamless USDT to INR settlements for crypto traders. Our platform offers a secure, efficient, and user-friendly experience for P2P transactions, ensuring competitive rates and fast settlements. With AMOTCX, you can easily convert your USDT to INR without the hassle of traditional exchanges.",
+    "AMOTCX is a secure settlement platform for fast USDT to INR conversions with clear rates, reliable verification, and responsive support.",
   category: "finance",
   robots: {
   index: true,
@@ -43,15 +43,15 @@ export const metadata: Metadata = {
     "usdt to inr p2p",
     "usdt to inr otc",
     "usdt to inr convert",
-    "crypto p2p",
+    "digital asset settlement",
     "Airdrop Mania",
     "inr to usdt",
-    "crypto OTC",
-    "Web3 OTC infrastructure",
+    "OTC settlement",
+    "settlement infrastructure",
     "stablecoin settlement",
     "crypto off-ramp",
     "OTC desk India",
-    "p2p crypto",
+    "verified settlement",
     "INR settlement",
   ],
 
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "AMOTCX (Airdrop Mania)",
     description:
-      "Fast, secure and seamless USDT to INR OTC settlements.",
+      "Fast, secure, and reliable USDT to INR settlements.",
     url: "https://amotcx.com",
     siteName: "AMOTCX",
 
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
         url: "/og-banner.png",
         width: 1200,
         height: 630,
-        alt: "AMOTCX Web3 OTC Infrastructure",
+        alt: "AMOTCX settlement platform",
       },
     ],
 
@@ -102,7 +102,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "AMOTCX – Web3 OTC Infrastructure",
+    title: "AMOTCX – USDT to INR Settlements",
     description:
       "Fast INR ↔ stablecoin settlements and institutional-grade OTC platform.",
     images: ["/og-banner.png"],
@@ -131,6 +131,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${manrope.variable} ${initialTheme === "dark" ? "dark" : ""} bg-background`}
       style={{ colorScheme: initialTheme }}
+      data-scroll-behavior="smooth"
     >
       <body
         suppressHydrationWarning
@@ -155,7 +156,7 @@ export default async function RootLayout({
           "https://x.com/amotcx",
           "https://linkedin.com/company/amotcx",
           "https://github.com/amotcx",
-          "https://t.me/amotcx",
+          "https://t.me/amotcxCS",
         ],
       }),
     }}

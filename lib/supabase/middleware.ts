@@ -6,6 +6,8 @@ import { getSupabasePublicEnv, hasSupabasePublicEnv } from '@/lib/supabase/env'
 
 const MARKETING_HOSTS = new Set(['amotcx.com', 'www.amotcx.com'])
 const APP_HOST = 'app.amotcx.com'
+const SESSION_FINGERPRINT_COOKIE = 'amotcx_session_fp'
+const SESSION_VALIDATED_COOKIE = 'amotcx_session_validated'
 const encoder = new TextEncoder()
 
 const LEGACY_APP_PATHS: Record<string, string> = {
@@ -69,6 +71,33 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
+}
+
+function normalizeSessionFingerprint(value: string | undefined) {
+  const fingerprint = value?.trim().toLowerCase() ?? ''
+  return /^[a-f0-9]{64}$/.test(fingerprint) ? fingerprint : null
+}
+
+function clearSessionGuardCookies(response: NextResponse) {
+  for (const name of [SESSION_FINGERPRINT_COOKIE, SESSION_VALIDATED_COOKIE]) {
+    response.cookies.set(name, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 0,
+    })
+  }
+}
+
+function setValidatedSessionCookie(response: NextResponse, fingerprint: string) {
+  response.cookies.set(SESSION_VALIDATED_COOKIE, fingerprint, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 45,
+  })
 }
 
 function redirectWithSessionToUrl(
@@ -190,19 +219,35 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (user && (isDashboard || isAdmin || isProtectedApi || isAuthPage)) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession()
-    const sessionFingerprint = session?.access_token
-      ? await sha256Hex(session.access_token)
-      : null
+  if (user && (isDashboard || isAdmin || isProtectedApi)) {
+    const cookieFingerprint = normalizeSessionFingerprint(
+      request.cookies.get(SESSION_FINGERPRINT_COOKIE)?.value,
+    )
+    let sessionFingerprint = cookieFingerprint
+    const validatedFingerprint = normalizeSessionFingerprint(
+      request.cookies.get(SESSION_VALIDATED_COOKIE)?.value,
+    )
 
-    const { data: isCurrentSession, error: sessionError } = sessionFingerprint
-      ? await supabase.rpc('is_current_auth_session', {
-          input_session_fingerprint: sessionFingerprint,
-        })
-      : { data: false, error: null }
+    if (!sessionFingerprint) {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      sessionFingerprint = session?.access_token
+        ? await sha256Hex(session.access_token)
+        : null
+    }
+
+    const recentlyValidated =
+      Boolean(sessionFingerprint) && validatedFingerprint === sessionFingerprint
+
+    const { data: isCurrentSession, error: sessionError } =
+      recentlyValidated
+        ? { data: true, error: null }
+        : sessionFingerprint
+          ? await supabase.rpc('is_current_auth_session', {
+              input_session_fingerprint: sessionFingerprint,
+            })
+          : { data: false, error: null }
 
     if (sessionError || !isCurrentSession) {
       if (sessionFingerprint) {
@@ -225,6 +270,7 @@ export async function updateSession(request: NextRequest) {
           { error: 'This session has been signed out because your account was opened on another device.' },
           { status: 401 },
         )
+        clearSessionGuardCookies(jsonResponse)
         supabaseResponse.cookies.getAll().forEach((cookie) => {
           jsonResponse.cookies.set(cookie)
         })
@@ -235,9 +281,25 @@ export async function updateSession(request: NextRequest) {
         return supabaseResponse
       }
 
-      return redirectWithSession(request, supabaseResponse, '/login', {
+      const redirect = redirectWithSession(request, supabaseResponse, '/login', {
         next: pathname,
       })
+      clearSessionGuardCookies(redirect)
+      return redirect
+    }
+
+    if (!cookieFingerprint && sessionFingerprint) {
+      supabaseResponse.cookies.set(SESSION_FINGERPRINT_COOKIE, sessionFingerprint, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+      })
+    }
+
+    if (sessionFingerprint && !recentlyValidated) {
+      setValidatedSessionCookie(supabaseResponse, sessionFingerprint)
     }
   }
 

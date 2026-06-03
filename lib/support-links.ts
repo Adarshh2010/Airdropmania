@@ -1,7 +1,11 @@
 export const SUPPORT_MESSAGE =
-  "Hi Airdrop Mania Support, I need help with my order. Please assist me with the issue."
+  "Hi AMOTCX Support, I need help with my account."
 
-export const TELEGRAM_SUPPORT_URL = "https://t.me/amotcx"
+export const SUPPORT_EMAIL = "support@amotcx.com"
+
+export const TELEGRAM_SUPPORT_HANDLE = "@amotcxCS"
+
+export const TELEGRAM_SUPPORT_URL = "https://t.me/amotcxCS"
 
 export const WHATSAPP_SUPPORT_URL = `https://wa.me/919289835833?text=${encodeURIComponent(
   SUPPORT_MESSAGE,

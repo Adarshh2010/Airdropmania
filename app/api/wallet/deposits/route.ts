@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { getSupabasePublicEnv } from '@/lib/supabase/env'
 import {
   normalizeWalletNetwork,
   normalizeWalletTxHash,
@@ -8,7 +10,7 @@ import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
 import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
 
 async function getWalletAddress(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: SupabaseClient,
   network: ReturnType<typeof normalizeWalletNetwork>,
 ) {
   const { data, error } = await supabase
@@ -29,14 +31,57 @@ async function getWalletAddress(
   return address
 }
 
+function getBearerToken(request: Request) {
+  const authorization = request.headers.get('authorization') ?? ''
+  const match = authorization.match(/^Bearer\s+(.+)$/i)
+  return match?.[1]?.trim() || null
+}
+
+function createBearerClient(accessToken: string) {
+  const { url, anonKey } = getSupabasePublicEnv()
+
+  return createSupabaseClient(url, anonKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  })
+}
+
 export async function POST(request: Request) {
-  const supabase = await createClient()
-  const {
+  const cookieSupabase = await createClient()
+  const bearerToken = getBearerToken(request)
+  let supabase: SupabaseClient = bearerToken ? createBearerClient(bearerToken) : cookieSupabase
+  let {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser()
+  } = bearerToken ? await supabase.auth.getUser(bearerToken) : await supabase.auth.getUser()
+
+  if (bearerToken && (authError || !user)) {
+    const fallback = await cookieSupabase.auth.getUser()
+    if (fallback.data.user && !fallback.error) {
+      supabase = cookieSupabase
+      user = fallback.data.user
+      authError = null
+    }
+  }
+
+  console.info('[wallet:deposit] auth checked', {
+    hasBearerToken: Boolean(bearerToken),
+    hasUser: Boolean(user),
+    authError: authError?.message ?? null,
+  })
 
   if (authError || !user) {
+    console.warn('[wallet:deposit] unauthorized verification request', {
+      hasBearerToken: Boolean(bearerToken),
+      authError: authError?.message ?? null,
+    })
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

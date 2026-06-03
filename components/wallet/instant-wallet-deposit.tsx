@@ -47,6 +47,8 @@ type TargetsResponse = Partial<Record<DepositTarget["network"], DepositTarget>> 
 
 type InstantStatus = "idle" | "review" | "confirming" | "broadcast" | "verifying" | "success" | "error";
 type ProgressState = "complete" | "active" | "pending";
+type WalletChainType = "EVM" | "SOL" | "unknown";
+type DynamicWallet = NonNullable<ReturnType<typeof useDynamicContext>["primaryWallet"]>;
 
 const erc20TransferAbi = [
   {
@@ -75,18 +77,86 @@ function truncateAddress(value: string) {
   return `${value.slice(0, 6)}...${value.slice(-6)}`;
 }
 
+function isEvmAddress(value: string) {
+  return /^0x[a-fA-F0-9]{40}$/.test(value);
+}
+
+function getValidSolanaPublicKey(value: string) {
+  if (!value || value.startsWith("0x")) return "";
+  try {
+    return new PublicKey(value).toBase58();
+  } catch {
+    return "";
+  }
+}
+
+function getConnectorField(wallet: DynamicWallet | null | undefined, key: string) {
+  return (wallet?.connector as unknown as Record<string, unknown> | undefined)?.[key];
+}
+
+function getWalletChainType(wallet: DynamicWallet | null | undefined, solanaPublicKey: string): WalletChainType {
+  if (!wallet) return "unknown";
+
+  const connectorChains = [
+    wallet.chain,
+    getConnectorField(wallet, "connectedChain"),
+    ...(Array.isArray(getConnectorField(wallet, "supportedChains")) ? (getConnectorField(wallet, "supportedChains") as unknown[]) : []),
+  ]
+    .filter(Boolean)
+    .map((value) => String(value).toUpperCase());
+
+  if (isEthereumWallet(wallet) || isEvmAddress(wallet.address) || connectorChains.some((value) => /^(EVM|ETH|ETHEREUM)$/.test(value) || value.startsWith("EIP155"))) {
+    return "EVM";
+  }
+
+  if (isSolanaWallet(wallet) || solanaPublicKey || connectorChains.some((value) => /^(SOL|SVM|SOLANA)$/.test(value))) {
+    return "SOL";
+  }
+
+  return "unknown";
+}
+
 function canRetryVerification(message: string) {
   return /not found|no matching|confirm|pending|blockchain|transaction/i.test(message);
 }
 
-function getErrorMessage(error: unknown) {
+function getEvmNetworkName(chainId: number | null | undefined) {
+  if (chainId === bsc.id) return "BNB Smart Chain";
+  if (chainId === mainnet.id) return "Ethereum Mainnet";
+  return "selected network";
+}
+
+function getEvmViemChain(activeTarget: DepositTarget) {
+  if (activeTarget.chainId === bsc.id) return bsc;
+  if (activeTarget.chainId === mainnet.id) return mainnet;
+  return null;
+}
+
+function getErrorMessage(error: unknown, target?: DepositTarget | null) {
   const message = error instanceof Error ? error.message : String(error || "");
   const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code) : "";
   const cause = typeof error === "object" && error && "cause" in error ? String((error as { cause?: unknown }).cause) : "";
   const details = `${message} ${code} ${cause}`;
+  const networkName = getEvmNetworkName(target?.chainId);
 
   if (/4001|user rejected|user denied|rejected by user|denied by user|transaction rejected|transaction denied|request rejected|signature rejected|signature denied|cancelled|canceled/i.test(details)) {
     return "Transaction denied";
+  }
+
+  if (/not configured in supportedNetworks|chains not explicitly configured|eip155:56|eip155:1/i.test(details)) {
+    return `${networkName} is not available in the wallet configuration. Reconnect your wallet and try again.`;
+  }
+
+  if (/4902|unrecognized chain|wallet_switchEthereumChain|switchChain|chain disconnected|chain not found/i.test(details)) {
+    return `Switch to ${networkName} and try again.`;
+  }
+
+  if (/insufficient funds|transfer amount exceeds balance|execution reverted/i.test(details)) {
+    return "Insufficient USDT or gas balance for this deposit.";
+  }
+
+  if (/invalid address|invalid params|bad address/i.test(details)) {
+    return "Deposit settings are invalid. Please contact support.";
   }
 
   return message || "Deposit failed.";
@@ -148,20 +218,84 @@ export function InstantWalletDeposit({
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [credited, setCredited] = useState<{ amount: number; balance: number } | null>(null);
+  const [connectedChainId, setConnectedChainId] = useState<number | null>(null);
+  const [checkingChain, setCheckingChain] = useState(false);
+  const [isSwitchingChain, setIsSwitchingChain] = useState(false);
 
   const target = network === "bep20" || network === "erc20" || network === "sol" ? targets[network] : null;
   const primaryWallet = dynamic?.primaryWallet;
   const numericAmount = Number(amount);
   const amountValid = Number.isFinite(numericAmount) && numericAmount > 0;
-  const walletAddress = primaryWallet?.address ?? "";
   const expectedChain = network === "bep20" || network === "erc20" ? "EVM" : network === "sol" ? "SOL" : null;
-  const walletMatchesNetwork = useMemo(() => {
-    if (!primaryWallet || !expectedChain) return false;
-    if (expectedChain === "EVM") return isEthereumWallet(primaryWallet);
-    return isSolanaWallet(primaryWallet);
+  const connectedWallet = useMemo(() => {
+    const walletAddress = primaryWallet?.address ?? "";
+    const solanaPublicKey = getValidSolanaPublicKey(walletAddress);
+    const walletType = getWalletChainType(primaryWallet, solanaPublicKey);
+    const isConnected = Boolean(primaryWallet && walletAddress);
+    const isCompatible = Boolean(isConnected && expectedChain && walletType === expectedChain);
+
+    return {
+      isConnected,
+      isCompatible,
+      solanaPublicKey,
+      walletAddress,
+      walletType,
+    };
   }, [expectedChain, primaryWallet]);
-  const progressPercent = getProgressPercent(status, Boolean(primaryWallet));
+  const walletMismatchMessage =
+    connectedWallet.isConnected && !connectedWallet.isCompatible && expectedChain
+      ? `Switch to a ${expectedChain === "EVM" ? "BEP20/ERC20" : "Solana"} wallet.`
+      : null;
+  const expectedNetworkName = getEvmNetworkName(target?.chainId);
+  const expectedEvmChain = target && expectedChain === "EVM" ? getEvmViemChain(target) : null;
+  const needsNetworkSwitch = Boolean(
+    connectedWallet.isCompatible &&
+      expectedChain === "EVM" &&
+      target?.chainId &&
+      connectedChainId !== null &&
+      connectedChainId !== target.chainId,
+  );
+  const chainMismatchMessage = needsNetworkSwitch ? `Switch to ${expectedNetworkName}` : null;
+  const progressPercent = getProgressPercent(status, connectedWallet.isCompatible);
   const isProcessing = status === "confirming" || status === "broadcast" || status === "verifying";
+  const staleWalletError = /connect (an? )?(evm|solana) wallet/i.test(error ?? "");
+  const visibleError = chainMismatchMessage ?? walletMismatchMessage ?? (staleWalletError && connectedWallet.isCompatible ? null : error);
+  const actionLabel =
+    isSwitchingChain
+      ? "Switching network"
+      : needsNetworkSwitch
+        ? `Switch to ${expectedNetworkName}`
+        : connectedWallet.isConnected
+          ? connectedWallet.isCompatible
+            ? "Deposit USDT"
+            : "Change wallet"
+          : "Connect wallet";
+
+  useEffect(() => {
+    console.log("[AMOTCX instant deposit wallet]", {
+      selectedNetwork: network,
+      walletType: connectedWallet.walletType,
+      walletAddress: connectedWallet.walletAddress,
+      solanaPublicKey: connectedWallet.solanaPublicKey,
+      connectedChainId,
+      expectedChainId: target?.chainId ?? null,
+      isConnected: connectedWallet.isConnected,
+    });
+  }, [
+    connectedChainId,
+    connectedWallet.isConnected,
+    connectedWallet.solanaPublicKey,
+    connectedWallet.walletAddress,
+    connectedWallet.walletType,
+    network,
+    target?.chainId,
+  ]);
+
+  useEffect(() => {
+    if (connectedWallet.isCompatible && staleWalletError) {
+      setError(null);
+    }
+  }, [connectedWallet.isCompatible, staleWalletError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -182,7 +316,40 @@ export function InstantWalletDeposit({
     setTxHash("");
     setError(null);
     setCredited(null);
+    setConnectedChainId(null);
+    setIsSwitchingChain(false);
   }, [network]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function readEvmChain() {
+      setConnectedChainId(null);
+      if (!primaryWallet || !isEthereumWallet(primaryWallet) || expectedChain !== "EVM" || !target?.chainId) return;
+
+      setCheckingChain(true);
+      try {
+        const walletClient = await primaryWallet.getWalletClient(String(target.chainId));
+        const chainId = await walletClient.getChainId();
+        if (!cancelled) setConnectedChainId(Number(chainId));
+      } catch (err) {
+        console.warn("[AMOTCX instant deposit wallet] Unable to read EVM chain", {
+          selectedNetwork: network,
+          expectedChainId: target.chainId,
+          message: err instanceof Error ? err.message : String(err),
+        });
+        if (!cancelled) setConnectedChainId(null);
+      } finally {
+        if (!cancelled) setCheckingChain(false);
+      }
+    }
+
+    void readEvmChain();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [expectedChain, network, primaryWallet, target?.chainId]);
 
   function clearDepositStatus() {
     setStatus("idle");
@@ -212,6 +379,37 @@ export function InstantWalletDeposit({
 
     if (openWalletPicker) {
       window.setTimeout(() => dynamic?.setShowAuthFlow(true), 180);
+    }
+  }
+
+  async function switchSelectedEvmChain(activeTarget: DepositTarget) {
+    if (!primaryWallet || !isEthereumWallet(primaryWallet)) {
+      throw new Error("Connect an EVM wallet.");
+    }
+    if (!activeTarget.chainId || !getEvmViemChain(activeTarget)) {
+      throw new Error(`${activeTarget.label} is not configured for instant deposit.`);
+    }
+
+    const walletClient = await primaryWallet.getWalletClient(String(activeTarget.chainId));
+    await walletClient.switchChain({ id: activeTarget.chainId });
+    const nextChainId = Number(await walletClient.getChainId());
+    setConnectedChainId(nextChainId);
+
+    if (nextChainId !== activeTarget.chainId) {
+      throw new Error(`Switch to ${getEvmNetworkName(activeTarget.chainId)} and try again.`);
+    }
+  }
+
+  async function switchNetworkFromButton() {
+    if (!target) return;
+    setError(null);
+    setIsSwitchingChain(true);
+    try {
+      await switchSelectedEvmChain(target);
+    } catch (err) {
+      setError(getErrorMessage(err, target));
+    } finally {
+      setIsSwitchingChain(false);
     }
   }
 
@@ -246,15 +444,17 @@ export function InstantWalletDeposit({
     if (!primaryWallet || !isEthereumWallet(primaryWallet)) {
       throw new Error("Connect an EVM wallet.");
     }
+    const configuredChain = getEvmViemChain(activeTarget);
+    if (!activeTarget.chainId || !configuredChain) {
+      throw new Error(`${activeTarget.label} is not configured for instant deposit.`);
+    }
 
     const walletClient = await primaryWallet.getWalletClient(String(activeTarget.chainId));
     if (!walletClient.account) throw new Error("Wallet not ready.");
 
-    if (activeTarget.chainId) {
-      const currentChainId = await walletClient.getChainId();
-      if (currentChainId !== activeTarget.chainId) {
-        await walletClient.switchChain({ id: activeTarget.chainId });
-      }
+    const currentChainId = Number(await walletClient.getChainId());
+    if (currentChainId !== activeTarget.chainId) {
+      throw new Error(`Switch to ${getEvmNetworkName(activeTarget.chainId)} and try again.`);
     }
 
     const data = encodeFunctionData({
@@ -265,14 +465,14 @@ export function InstantWalletDeposit({
 
     return walletClient.sendTransaction({
       account: walletClient.account,
-      chain: network === "bep20" ? bsc : mainnet,
+      chain: configuredChain,
       to: activeTarget.tokenAddress as Address,
       data,
     });
   }
 
   async function sendSolDeposit(activeTarget: DepositTarget) {
-    if (!primaryWallet || !isSolanaWallet(primaryWallet)) {
+    if (!primaryWallet || !connectedWallet.solanaPublicKey) {
       throw new Error("Connect a Solana wallet.");
     }
 
@@ -281,7 +481,9 @@ export function InstantWalletDeposit({
       process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
       "confirmed",
     );
-    const signer = await (primaryWallet.connector as unknown as { getSigner?: () => Promise<unknown> }).getSigner?.();
+    const signer =
+      (await (primaryWallet as unknown as { getSigner?: () => Promise<unknown> }).getSigner?.()) ??
+      (await (primaryWallet.connector as unknown as { getSigner?: () => Promise<unknown> }).getSigner?.());
     const walletSigner = signer as {
       signAndSendTransaction?: (transaction: Transaction) => Promise<{ signature?: string } | string>;
       signTransaction?: (transaction: Transaction) => Promise<Transaction>;
@@ -289,7 +491,7 @@ export function InstantWalletDeposit({
 
     if (!walletSigner) throw new Error("Wallet not ready.");
 
-    const owner = new PublicKey(primaryWallet.address);
+    const owner = new PublicKey(connectedWallet.solanaPublicKey);
     const mint = new PublicKey(activeTarget.tokenAddress);
     const treasury = new PublicKey(activeTarget.treasuryAddress);
     const sourceAta = await getAssociatedTokenAddress(mint, owner);
@@ -337,13 +539,23 @@ export function InstantWalletDeposit({
       setError("Enter amount.");
       return;
     }
-    if (!primaryWallet) {
+    if (!connectedWallet.isConnected) {
       dynamic.setShowAuthFlow(true);
       return;
     }
-    if (!walletMatchesNetwork) {
-      setError(`Connect ${expectedChain === "EVM" ? "EVM" : "Solana"} wallet.`);
+    if (!connectedWallet.isCompatible) {
+      setError(walletMismatchMessage ?? `Switch to a ${expectedChain === "EVM" ? "BEP20/ERC20" : "Solana"} wallet.`);
       return;
+    }
+    if (expectedChain === "EVM") {
+      if (!expectedEvmChain) {
+        setError(`${target.label} is not configured for instant deposit.`);
+        return;
+      }
+      if (needsNetworkSwitch) {
+        await switchNetworkFromButton();
+        return;
+      }
     }
 
     try {
@@ -355,7 +567,7 @@ export function InstantWalletDeposit({
       await verifyUntilCredited(nextTxHash);
     } catch (err) {
       setStatus("error");
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, target));
     }
   }
 
@@ -393,7 +605,7 @@ export function InstantWalletDeposit({
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">Connected wallet</p>
               <p className="mt-1 text-sm font-semibold text-sidebar-foreground">
-                {primaryWallet ? truncateAddress(walletAddress) : "Connect wallet"}
+                {connectedWallet.isConnected ? truncateAddress(connectedWallet.walletAddress) : "Connect wallet"}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -409,7 +621,14 @@ export function InstantWalletDeposit({
                   Disconnect
                 </button>
               )}
-              <span className={cn("flex h-10 w-10 items-center justify-center rounded-2xl ring-1", primaryWallet ? "bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20" : "bg-sidebar-accent text-sidebar-foreground/45")}>
+              <span
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-2xl ring-1",
+                  connectedWallet.isCompatible && "bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
+                  connectedWallet.isConnected && !connectedWallet.isCompatible && "bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
+                  !connectedWallet.isConnected && "bg-sidebar-accent text-sidebar-foreground/45",
+                )}
+              >
                 <Wallet className="h-5 w-5" />
               </span>
             </div>
@@ -429,10 +648,21 @@ export function InstantWalletDeposit({
           >
             {primaryWallet ? "Change wallet" : "Connect wallet"}
           </Button>
-          {primaryWallet && (
+          {connectedWallet.isCompatible && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Connected
+              {expectedChain === "EVM" && connectedChainId ? `Connected to ${getEvmNetworkName(connectedChainId)}` : "Connected"}
+            </p>
+          )}
+          {checkingChain && connectedWallet.isCompatible && expectedChain === "EVM" && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/55 ring-1 ring-sidebar-border dark:bg-white/[0.04]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Checking network
+            </p>
+          )}
+          {connectedWallet.isConnected && !connectedWallet.isCompatible && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20">
+              {connectedWallet.walletType === "EVM" ? "EVM wallet connected" : "Wrong wallet"}
             </p>
           )}
         </div>
@@ -518,7 +748,7 @@ export function InstantWalletDeposit({
         <div className="relative mt-4 grid grid-cols-4 gap-1">
           <span className="absolute left-[12.5%] right-[12.5%] top-3 h-px bg-sidebar-border/70 dark:bg-white/10" />
           {progressSteps.map((step, index) => {
-            const state = getProgressState(index, status, Boolean(primaryWallet));
+            const state = getProgressState(index, status, connectedWallet.isCompatible);
             return (
               <div
                 key={step.key}
@@ -622,26 +852,36 @@ export function InstantWalletDeposit({
         )}
       </AnimatePresence>
 
-      {error && (
+      {visibleError && (
         <p className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
-          {error}
+          {visibleError}
         </p>
       )}
 
       <Button
         type="button"
-        onClick={() => void startDeposit()}
-        disabled={isProcessing || (Boolean(primaryWallet) && !amountValid)}
+        onClick={() => {
+          if (connectedWallet.isConnected && !connectedWallet.isCompatible) {
+            void disconnectActiveWallet(true);
+            return;
+          }
+          if (needsNetworkSwitch) {
+            void switchNetworkFromButton();
+            return;
+          }
+          void startDeposit();
+        }}
+        disabled={isProcessing || isSwitchingChain || checkingChain || (connectedWallet.isCompatible && !needsNetworkSwitch && !amountValid)}
         className="sticky bottom-3 z-20 mt-4 h-[52px] min-h-[52px] w-full rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.8)] transition-all duration-200 hover:scale-[1.01] hover:bg-sidebar-primary/90 active:scale-[0.985] disabled:scale-100 sm:static"
       >
-        {isProcessing ? (
+        {isProcessing || isSwitchingChain ? (
           <span className="inline-flex items-center gap-2">
             <RefreshCw className="h-4 w-4 animate-spin" />
-            Processing
+            {isSwitchingChain ? "Switching" : "Processing"}
           </span>
         ) : (
           <span className="inline-flex items-center gap-2">
-            {primaryWallet ? "Deposit USDT" : "Connect wallet"}
+            {actionLabel}
             <ArrowRight className="h-4 w-4" />
           </span>
         )}

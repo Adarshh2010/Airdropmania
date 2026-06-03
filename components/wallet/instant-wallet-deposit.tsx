@@ -29,6 +29,7 @@ import { bsc, mainnet } from "viem/chains";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clearWalletOverviewCache, formatWalletUsdt, submitWalletDeposit, type WalletDepositNetwork } from "@/lib/db/wallet";
+import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type DepositTarget = {
@@ -49,6 +50,12 @@ type InstantStatus = "idle" | "review" | "confirming" | "broadcast" | "verifying
 type ProgressState = "complete" | "active" | "pending";
 type WalletChainType = "EVM" | "SOL" | "unknown";
 type DynamicWallet = NonNullable<ReturnType<typeof useDynamicContext>["primaryWallet"]>;
+type PendingInstantDeposit = {
+  network: WalletDepositNetwork;
+  txHash: string;
+  amount: string;
+  savedAt: number;
+};
 
 const erc20TransferAbi = [
   {
@@ -64,6 +71,7 @@ const erc20TransferAbi = [
 ] as const;
 
 const quickAmounts = [50, 100, 250, 500];
+const pendingDepositStorageKey = "amotcx:pending-instant-deposit";
 
 const progressSteps = [
   { key: "wallet", label: "Wallet Connected" },
@@ -118,6 +126,54 @@ function getWalletChainType(wallet: DynamicWallet | null | undefined, solanaPubl
 
 function canRetryVerification(message: string) {
   return /not found|no matching|confirm|pending|blockchain|transaction/i.test(message);
+}
+
+function savePendingDeposit(deposit: Omit<PendingInstantDeposit, "savedAt">) {
+  try {
+    window.localStorage.setItem(
+      pendingDepositStorageKey,
+      JSON.stringify({ ...deposit, savedAt: Date.now() } satisfies PendingInstantDeposit),
+    );
+  } catch {
+    // Local recovery is best-effort. The tx hash is still visible in the current UI state.
+  }
+}
+
+function readPendingDeposit() {
+  try {
+    const raw = window.localStorage.getItem(pendingDepositStorageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingInstantDeposit>;
+    if (!parsed.network || !parsed.txHash || typeof parsed.txHash !== "string") return null;
+    return parsed as PendingInstantDeposit;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingDeposit(txHash?: string) {
+  try {
+    if (txHash) {
+      const pending = readPendingDeposit();
+      if (pending?.txHash && pending.txHash !== txHash) return;
+    }
+    window.localStorage.removeItem(pendingDepositStorageKey);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+async function getSupabaseAccessToken() {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) {
+    console.warn("[AMOTCX instant deposit] Unable to read Supabase session", {
+      message: error.message,
+    });
+  }
+
+  return data.session?.access_token ?? null;
 }
 
 function getEvmNetworkName(chainId: number | null | undefined) {
@@ -258,10 +314,13 @@ export function InstantWalletDeposit({
   const chainMismatchMessage = needsNetworkSwitch ? `Switch to ${expectedNetworkName}` : null;
   const progressPercent = getProgressPercent(status, connectedWallet.isCompatible);
   const isProcessing = status === "confirming" || status === "broadcast" || status === "verifying";
+  const hasPendingTx = Boolean(txHash && status === "error");
   const staleWalletError = /connect (an? )?(evm|solana) wallet/i.test(error ?? "");
   const visibleError = chainMismatchMessage ?? walletMismatchMessage ?? (staleWalletError && connectedWallet.isCompatible ? null : error);
   const actionLabel =
-    isSwitchingChain
+    hasPendingTx
+      ? "Retry verification"
+      : isSwitchingChain
       ? "Switching network"
       : needsNetworkSwitch
         ? `Switch to ${expectedNetworkName}`
@@ -318,6 +377,14 @@ export function InstantWalletDeposit({
     setCredited(null);
     setConnectedChainId(null);
     setIsSwitchingChain(false);
+
+    const pending = readPendingDeposit();
+    if (pending?.network === network) {
+      setTxHash(pending.txHash);
+      setAmount(pending.amount ?? "");
+      setStatus("error");
+      setError("Verification was interrupted after your wallet sent the transaction. Retry verification to add funds.");
+    }
   }, [network]);
 
   useEffect(() => {
@@ -417,26 +484,50 @@ export function InstantWalletDeposit({
     setStatus("verifying");
     for (let attempt = 0; attempt < 45; attempt += 1) {
       try {
-        const result = await submitWalletDeposit({ network, txHash: nextTxHash });
+        const accessToken = await getSupabaseAccessToken();
+        console.info("[AMOTCX instant deposit] verifying transaction", {
+          network,
+          txHash: nextTxHash,
+          attempt: attempt + 1,
+          hasAccessToken: Boolean(accessToken),
+        });
+        const result = await submitWalletDeposit({ network, txHash: nextTxHash, accessToken });
         clearWalletOverviewCache();
         const creditedAmount = Number(result.deposit?.amount ?? 0);
         const balance = Number(result.balance ?? 0);
         setCredited({ amount: creditedAmount, balance });
         setStatus("success");
+        clearPendingDeposit(nextTxHash);
         await onVerified(creditedAmount, balance, nextTxHash);
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Deposit verification failed.";
         if (message === "Already credited") {
           setStatus("success");
+          clearPendingDeposit(nextTxHash);
           await onVerified(0, 0, nextTxHash);
           return;
+        }
+        if (message === "Unauthorized") {
+          throw new Error("Verification needs your AMOTCX session. Your transaction hash is saved; sign in again if needed and retry verification.");
         }
         if (!canRetryVerification(message) || attempt === 44) {
           throw new Error(message);
         }
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
       }
+    }
+  }
+
+  async function retryVerification() {
+    if (!txHash) return;
+    setError(null);
+    setCredited(null);
+    try {
+      await verifyUntilCredited(txHash);
+    } catch (err) {
+      setStatus("error");
+      setError(getErrorMessage(err, target));
     }
   }
 
@@ -563,6 +654,7 @@ export function InstantWalletDeposit({
       const nextTxHash = network === "sol" ? await sendSolDeposit(target) : await sendEvmDeposit(target);
       if (!nextTxHash) throw new Error("No TX hash.");
       setTxHash(nextTxHash);
+      savePendingDeposit({ network, txHash: nextTxHash, amount });
       setStatus("broadcast");
       await verifyUntilCredited(nextTxHash);
     } catch (err) {
@@ -861,6 +953,10 @@ export function InstantWalletDeposit({
       <Button
         type="button"
         onClick={() => {
+          if (hasPendingTx) {
+            void retryVerification();
+            return;
+          }
           if (connectedWallet.isConnected && !connectedWallet.isCompatible) {
             void disconnectActiveWallet(true);
             return;
@@ -871,7 +967,12 @@ export function InstantWalletDeposit({
           }
           void startDeposit();
         }}
-        disabled={isProcessing || isSwitchingChain || checkingChain || (connectedWallet.isCompatible && !needsNetworkSwitch && !amountValid)}
+        disabled={
+          isProcessing ||
+          isSwitchingChain ||
+          checkingChain ||
+          (!hasPendingTx && connectedWallet.isCompatible && !needsNetworkSwitch && !amountValid)
+        }
         className="sticky bottom-3 z-20 mt-4 h-[52px] min-h-[52px] w-full rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.8)] transition-all duration-200 hover:scale-[1.01] hover:bg-sidebar-primary/90 active:scale-[0.985] disabled:scale-100 sm:static"
       >
         {isProcessing || isSwitchingChain ? (

@@ -84,12 +84,20 @@ export async function fetchWalletOverview(options?: { force?: boolean }): Promis
 export async function submitWalletDeposit(input: {
   network: WalletDepositNetwork
   txHash: string
+  accessToken?: string | null
 }) {
+  const { accessToken, ...payload } = input
+  const headers: HeadersInit = { 'Content-Type': 'application/json' }
+
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`
+  }
+
   const response = await fetch('/api/wallet/deposits', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     credentials: 'include',
-    body: JSON.stringify(input),
+    body: JSON.stringify(payload),
   })
 
   const data = (await response.json().catch(() => null)) as

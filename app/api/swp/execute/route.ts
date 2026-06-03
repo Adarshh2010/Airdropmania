@@ -78,7 +78,7 @@ async function notifyExecutionResults(
       (log.failure_reason ?? '').toLowerCase().includes('insufficient balance')
     const kind =
       log.status === 'completed'
-        ? 'completed'
+        ? 'processing'
         : isInsufficient
           ? 'insufficient_balance'
           : null

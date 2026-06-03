@@ -604,6 +604,11 @@ export function InstantWalletDeposit({
     const owner = new PublicKey(connectedWallet.solanaPublicKey);
     const mint = new PublicKey(activeTarget.tokenAddress);
     const treasury = new PublicKey(activeTarget.treasuryAddress);
+
+    if (owner.equals(treasury)) {
+      throw new Error("Connect your personal Solana wallet. The AMOTCX deposit wallet cannot deposit to itself.");
+    }
+
     const sourceAta = await getAssociatedTokenAddress(mint, owner);
     const destinationAta = await getAssociatedTokenAddress(mint, treasury);
     const rawAmount = parseUnits(amount, activeTarget.decimals);

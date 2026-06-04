@@ -89,8 +89,8 @@
   --secondary-foreground: #eef3f8;
   --muted: #0f151d;
   --muted-foreground: #94a3b8;
-  --accent: #182431;
-  --accent-foreground: #eef7fb;
+  --accent: #5ab0da;
+  --accent-foreground: #071016;
   --destructive: #ef4444;
   --destructive-foreground: #eef3f8;
   --border: #24303c;
@@ -374,6 +374,129 @@ html.dark {
 .dark .text-red-600,
 .dark .text-red-700 {
   color: oklch(0.72 0.16 25);
+}
+
+.dark .text-accent {
+  color: #70c4eb;
+}
+
+.dark .fill-accent {
+  fill: #70c4eb;
+}
+
+.dark .bg-accent {
+  background-color: #5ab0da;
+}
+
+.dark .text-accent\/45 {
+  color: rgb(112 196 235 / 0.66);
+}
+
+.dark .bg-accent\/5 {
+  background-color: rgb(90 176 218 / 0.1);
+}
+
+.dark .bg-accent\/10 {
+  background-color: rgb(90 176 218 / 0.16);
+}
+
+.dark .bg-accent\/15 {
+  background-color: rgb(90 176 218 / 0.2);
+}
+
+.dark .bg-accent\/20,
+.dark .hover\:bg-accent\/20:hover {
+  background-color: rgb(90 176 218 / 0.24);
+}
+
+.dark .bg-accent\/40 {
+  background-color: rgb(90 176 218 / 0.44);
+}
+
+.dark .border-accent\/20 {
+  border-color: rgb(112 196 235 / 0.42);
+}
+
+.dark .border-accent\/50,
+.dark .hover\:border-accent\/50:hover {
+  border-color: rgb(112 196 235 / 0.62);
+}
+
+.dark .ring-accent\/15 {
+  --tw-ring-color: rgb(112 196 235 / 0.36);
+}
+
+.dark .text-sidebar-foreground\/20,
+.dark .text-foreground\/20,
+.dark .text-sidebar-foreground\/25,
+.dark .text-foreground\/25,
+.dark .text-sidebar-foreground\/28,
+.dark .text-foreground\/28 {
+  color: rgb(242 246 250 / 0.42);
+}
+
+.dark .text-sidebar-foreground\/30,
+.dark .text-foreground\/30 {
+  color: rgb(242 246 250 / 0.44);
+}
+
+.dark .text-sidebar-foreground\/35,
+.dark .text-foreground\/35 {
+  color: rgb(242 246 250 / 0.50);
+}
+
+.dark .text-sidebar-foreground\/38,
+.dark .text-foreground\/38,
+.dark .text-sidebar-foreground\/40,
+.dark .text-foreground\/40 {
+  color: rgb(242 246 250 / 0.56);
+}
+
+.dark .text-sidebar-foreground\/45,
+.dark .text-foreground\/45 {
+  color: rgb(242 246 250 / 0.62);
+}
+
+.dark .text-sidebar-foreground\/48,
+.dark .text-foreground\/48 {
+  color: rgb(242 246 250 / 0.64);
+}
+
+.dark .text-sidebar-foreground\/50,
+.dark .text-foreground\/50 {
+  color: rgb(242 246 250 / 0.66);
+}
+
+.dark .text-sidebar-foreground\/52,
+.dark .text-foreground\/52 {
+  color: rgb(242 246 250 / 0.68);
+}
+
+.dark .text-sidebar-foreground\/55,
+.dark .text-foreground\/55 {
+  color: rgb(242 246 250 / 0.70);
+}
+
+.dark .text-sidebar-foreground\/56,
+.dark .text-foreground\/56,
+.dark .text-sidebar-foreground\/58,
+.dark .text-foreground\/58 {
+  color: rgb(242 246 250 / 0.72);
+}
+
+.dark .text-sidebar-foreground\/60,
+.dark .text-foreground\/60,
+.dark .text-sidebar-foreground\/62,
+.dark .text-foreground\/62,
+.dark .text-sidebar-foreground\/64,
+.dark .text-foreground\/64,
+.dark .text-sidebar-foreground\/65,
+.dark .text-foreground\/65 {
+  color: rgb(242 246 250 / 0.76);
+}
+
+.dark .text-muted-foreground {
+  color: #a8b5c4;
 }
 
 /* Premium glass: lighter blur than 20px — measurably cheaper on integrated GPUs */

@@ -32,7 +32,7 @@ const faqs = [
   {
     question: "What happens after sending USDT?",
     answer:
-      "After sending USDT, upload your transaction hash and screenshot. Our team verifies the blockchain transaction, and once confirmed, INR is transferred to your bank account.",
+      "After sending USDT, paste the transaction hash. AMOTCX checks the blockchain transfer and credits verified funds to your wallet for withdrawal.",
   },
   {
     question: "How can I contact support?",
@@ -42,7 +42,7 @@ const faqs = [
   {
     question: "How do referral rewards work?",
     answer:
-      "Referral rewards are based on successful settlement volume. Once your available rewards reach $22 equivalent, you can claim them directly into your AMOTCX wallet as USDT balance and use that balance for future sell orders.",
+      "Referral rewards are based on completed settlement volume. Once your available rewards reach $22 equivalent, you can claim them directly into your AMOTCX wallet balance.",
   },
   {
     question: "What is the minimum transaction size?",

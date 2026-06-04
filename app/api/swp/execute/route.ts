@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { sendSwpEmail } from '@/lib/email/swp'
+import {
+  getClientIp,
+  jsonError,
+  rateLimit,
+  safeDateString,
+  timingSafeEquals,
+} from '@/lib/security/api'
 
 export const runtime = 'nodejs'
 
@@ -33,7 +40,8 @@ function authorized(request: NextRequest) {
   if (!secret) return process.env.NODE_ENV !== 'production'
 
   const header = request.headers.get('authorization') ?? ''
-  return header === `Bearer ${secret}`
+  const token = header.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? ''
+  return token ? timingSafeEquals(token, secret) : false
 }
 
 async function notifyExecutionResults(
@@ -113,16 +121,19 @@ async function notifyExecutionResults(
 }
 
 async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
+  const ipLimit = rateLimit('swp-execute-ip', getClientIp(request), {
+    limit: 20,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
   if (!authorized(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
 
   const supabase = createOptionalServiceClient()
   if (!supabase) {
-    return NextResponse.json(
-      { error: 'Service role client is not configured.' },
-      { status: 503 },
-    )
+    return jsonError('SWP execution is not configured.', 503)
   }
 
   const runDate =
@@ -130,11 +141,16 @@ async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
       ? bodyDate.trim()
       : request.nextUrl.searchParams.get('date')
 
-  const rpcArgs = runDate ? { input_run_date: runDate } : {}
+  const safeRunDate = safeDateString(runDate)
+  if (runDate && !safeRunDate) {
+    return jsonError('Invalid execution date.', 400)
+  }
+
+  const rpcArgs = safeRunDate ? { input_run_date: safeRunDate } : {}
   const { data, error } = await supabase.rpc('execute_due_swp_plans', rpcArgs)
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return jsonError('Could not execute SWP plans.', 500)
   }
 
   const results = (data ?? []) as ExecutionResult[]
@@ -142,7 +158,7 @@ async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
 
   return NextResponse.json({
     ok: true,
-    runDate: runDate || new Date().toISOString().slice(0, 10),
+    runDate: safeRunDate || new Date().toISOString().slice(0, 10),
     results,
     notifications,
   })

@@ -7,13 +7,11 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
-  ChevronRight,
   Clock3,
   Edit3,
   Loader2,
   Pause,
   Play,
-  Plus,
   RefreshCw,
   Repeat2,
   ShieldCheck,
@@ -72,10 +70,10 @@ type EditPolicy = {
 };
 
 const STEPS: { id: FormStep; label: string; short: string }[] = [
-  { id: "amount",      label: "Amount",      short: "₹" },
-  { id: "date",        label: "Date",         short: "📅" },
-  { id: "destination", label: "Destination",  short: "→" },
-  { id: "review",      label: "Review",       short: "✓" },
+  { id: "amount",      label: "Amount",      short: "INR" },
+  { id: "date",        label: "Date",         short: "Day" },
+  { id: "destination", label: "Destination",  short: "To" },
+  { id: "review",      label: "Review",       short: "OK" },
 ];
 
 const emptyOverview: SwpOverview = { plans: [], logs: [] };
@@ -350,7 +348,7 @@ export function SwpPage() {
   const activePlan = useMemo(() =>
     overview.plans.find(p => p.status === "active") ??
     overview.plans.find(p => p.status !== "cancelled") ??
-    overview.plans[0] ?? null,
+    null,
   [overview.plans]);
 
   /* One-SWP rule: only allow create when no non-cancelled plan exists */
@@ -428,7 +426,12 @@ export function SwpPage() {
       }
       setFormOpen(false);
       await load();
-      const latest = (await fetchSwpOverview(user.id)).plans[0] ?? null;
+      const latestOverview = await fetchSwpOverview(user.id);
+      const latest =
+        latestOverview.plans.find((plan) => plan.status === "active") ??
+        latestOverview.plans.find((plan) => plan.status !== "cancelled") ??
+        latestOverview.plans[0] ??
+        null;
       setSuccessPlan(latest);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save SWP.");
@@ -454,7 +457,7 @@ export function SwpPage() {
 
   /* ── page ── */
   return (
-    <div className="w-full max-w-full overflow-x-hidden">
+    <div className="dashboard-page">
 
       {/* ── page-level CSS ── */}
       <style>{`
@@ -471,7 +474,7 @@ export function SwpPage() {
         .swp-btn-primary {
           display: inline-flex; align-items: center; justify-content: center; gap: 6px;
           height: 48px; border-radius: 14px;
-          background: var(--sidebar-primary, #2563eb);
+          background: var(--sidebar-primary, #3f8069);
           color: #fff; font-size: 14px; font-weight: 600;
           border: none; cursor: pointer; width: 100%;
           transition: opacity 0.15s, transform 0.12s;
@@ -530,8 +533,8 @@ export function SwpPage() {
           transition: border-color 0.15s, box-shadow 0.15s;
         }
         .swp-amount-input:focus {
-          border-color: var(--sidebar-primary, #2563eb);
-          box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+          border-color: var(--sidebar-primary, #3f8069);
+          box-shadow: 0 0 0 3px rgba(114,190,154,0.14);
         }
         .swp-amount-input::placeholder { color: var(--sidebar-foreground); opacity: 0.3; font-weight: 400; }
 
@@ -545,8 +548,8 @@ export function SwpPage() {
           transition: border-color 0.15s, box-shadow 0.15s;
         }
         .swp-input:focus {
-          border-color: var(--sidebar-primary, #2563eb);
-          box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+          border-color: var(--sidebar-primary, #3f8069);
+          box-shadow: 0 0 0 3px rgba(114,190,154,0.14);
         }
 
         /* method selector */
@@ -560,8 +563,8 @@ export function SwpPage() {
         }
         .swp-method-item:active { transform: scale(0.99); }
         .swp-method-item.selected {
-          border-color: var(--sidebar-primary, #2563eb);
-          background: rgba(37,99,235,0.06);
+          border-color: var(--sidebar-primary, #3f8069);
+          background: rgba(114,190,154,0.10);
         }
 
         /* day quick-pick chip */
@@ -576,9 +579,9 @@ export function SwpPage() {
         }
         .swp-day-chip:active { transform: scale(0.93); }
         .swp-day-chip.selected {
-          border-color: var(--sidebar-primary, #2563eb);
-          background: rgba(37,99,235,0.10);
-          color: var(--sidebar-primary, #2563eb);
+          border-color: var(--sidebar-primary, #3f8069);
+          background: rgba(114,190,154,0.12);
+          color: var(--sidebar-primary, #3f8069);
         }
 
         /* hero amount */
@@ -598,7 +601,7 @@ export function SwpPage() {
         }
         .swp-progress-fill {
           height: 100%; border-radius: 99px;
-          background: var(--sidebar-primary, #2563eb);
+          background: var(--sidebar-primary, #3f8069);
           transition: width 0.6s cubic-bezier(0.22,1,0.36,1);
         }
 
@@ -609,7 +612,7 @@ export function SwpPage() {
 
         .swp-soft-panel {
           border: 1px solid var(--dashboard-panel-border);
-          background: color-mix(in oklab, var(--dashboard-chip-bg) 86%, transparent);
+          background: var(--dashboard-chip-bg);
           border-radius: 16px;
         }
 
@@ -624,19 +627,17 @@ export function SwpPage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: DUR, ease: EASE }}
-        className="px-4 pt-5 sm:px-6 lg:px-8 lg:pt-7"
+        className="dashboard-page-inner"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1 text-xs font-semibold text-sidebar-foreground/50">
+        <div className="dashboard-page-header">
+          <div className="min-w-0">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1 text-xs font-semibold text-sidebar-foreground/50">
               <Repeat2 className="h-3 w-3 text-sidebar-primary" />
               Automated Payouts
             </div>
-            <h1 className="text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground sm:text-3xl">
-              Smart Withdrawal Plan
-            </h1>
-            <p className="mt-1.5 text-sm text-sidebar-foreground/50 max-w-md">
-              Schedule automatic monthly withdrawals from your AMOTCX wallet.
+            <h1 className="dashboard-page-title">Smart Withdrawal Plan</h1>
+            <p className="dashboard-page-subtitle">
+              Monthly INR withdrawals from wallet balance.
             </p>
           </div>
 
@@ -655,7 +656,7 @@ export function SwpPage() {
       {/* ── error ──────────────────────────────────────────── */}
       <AnimatePresence>
         {error && (
-          <motion.div {...fadeSlideUp} className="mx-4 mt-4 sm:mx-6 lg:mx-8">
+          <motion.div {...fadeSlideUp} className="dashboard-page-inner">
             <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/8 px-4 py-3">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
               <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -665,7 +666,7 @@ export function SwpPage() {
       </AnimatePresence>
 
       {/* ── content ────────────────────────────────────────── */}
-      <div className="px-4 pb-20 sm:px-6 lg:px-8">
+      <div className="dashboard-page-inner pb-20">
 
         {/* ── HERO ── */}
         <motion.div
@@ -703,85 +704,6 @@ export function SwpPage() {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* ── PLANS LIST ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: DUR, ease: EASE, delay: 0.08 }}
-          className="swp-section"
-        >
-          <Card noPad>
-            {/* header */}
-            <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
-                  Withdrawal Plans
-                </p>
-                <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
-                  {overview.plans.length === 0 ? "No plans yet" : `${overview.plans.length} plan${overview.plans.length > 1 ? "s" : ""}`}
-                </h2>
-              </div>
-              {/* Only show create button if no live plan exists */}
-              {!hasLivePlan && !loading && (
-                <button
-                  type="button" onClick={openCreate}
-                  className="swp-tappable swp-btn-icon !h-9 gap-1.5 !px-3"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span className="text-xs">New SWP</span>
-                </button>
-              )}
-            </div>
-
-            <Divider />
-
-            {/* rows */}
-            {loading ? (
-              <div className="p-5">
-                <SkeletonRows n={2} />
-              </div>
-            ) : overview.plans.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/40">
-                  <Repeat2 className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-sidebar-foreground">No plans yet</p>
-                  <p className="mt-0.5 text-xs text-sidebar-foreground/45">Create your first withdrawal plan below.</p>
-                </div>
-                <button type="button" onClick={openCreate} className="swp-tappable swp-btn-primary !h-10 !w-auto px-5 text-sm">
-                  Create SWP <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <ul>
-                {overview.plans.map((plan, i) => (
-                  <li key={plan.id}>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(plan)}
-                      className="swp-tappable flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[var(--dashboard-chip-bg)] active:scale-[0.99] sm:px-6"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold tracking-[-0.015em] text-sidebar-foreground">
-                            {formatInr(plan.amount)}
-                          </span>
-                          <StatusPill status={plan.status} />
-                        </div>
-                        <p className="mt-1 truncate text-xs text-sidebar-foreground/45">
-                          Day {plan.execution_day} of every month · {describePaymentMethod(plan.paymentMethod)}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-sidebar-foreground/30" />
-                    </button>
-                    {i < overview.plans.length - 1 && <Divider className="mx-5" />}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </motion.div>
 
         {/* ── HISTORY ── */}
         <motion.div
@@ -897,23 +819,28 @@ function HeroCard({
     <Card noPad className="overflow-hidden">
       <div className="px-5 pt-5 sm:px-6 sm:pt-6">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
-              Monthly Withdrawal
-            </p>
-            <p className="swp-hero-amount mt-2 truncate">
-              {formatInr(plan.amount)}
-            </p>
-            <p className="mt-2 text-sm text-sidebar-foreground/50">
-              Automatic monthly processing
-            </p>
+          <div className="flex min-w-0 gap-3">
+            <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary/10 text-sidebar-primary ring-1 ring-sidebar-primary/15">
+              <Repeat2 className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+                Monthly Withdrawal
+              </p>
+              <p className="swp-hero-amount mt-2 truncate">
+                {formatInr(plan.amount)}
+              </p>
+              <p className="mt-2 text-sm text-sidebar-foreground/50">
+                One active monthly plan
+              </p>
+            </div>
           </div>
           <div className="mt-1">
             <StatusPill status={plan.status} />
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           <MetaBlock
             label="Next payout"
             value={formatSwpDate(plan.next_execution_date)}
@@ -923,12 +850,6 @@ function HeroCard({
             label="Days remaining"
             value={daysLeft === 0 ? "Today" : `${daysLeft} days`}
             icon={<Clock3 className="h-3.5 w-3.5" />}
-          />
-          <MetaBlock
-            label={destination.label}
-            value={destination.value}
-            icon={destination.icon}
-            className="col-span-2 sm:col-span-1"
           />
         </div>
 
@@ -1000,7 +921,7 @@ function HeroCard({
           <button
             type="button" disabled={saving} onClick={onResume}
             className="swp-tappable swp-btn-icon gap-1.5 disabled:opacity-40"
-            style={{ background: "var(--sidebar-primary,#2563eb)", color: "#fff", borderColor: "transparent" }}
+            style={{ background: "var(--sidebar-primary,#3f8069)", color: "#fff", borderColor: "transparent" }}
           >
             <Play className="h-3.5 w-3.5" />
             Resume
@@ -1058,7 +979,7 @@ function EmptyHero({ onCreateClick }: { onCreateClick: () => void }) {
             No active withdrawal plan
           </h2>
           <p className="mt-1.5 max-w-md text-sm leading-6 text-sidebar-foreground/50">
-            Create a calm monthly withdrawal schedule. You choose what you receive, when it runs, and where it is sent.
+            Choose the INR amount, payout date, and destination. AMOTCX creates the withdrawal only when wallet balance is available.
           </p>
         </div>
       </div>
@@ -1101,7 +1022,7 @@ function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
         <div className="text-right">
           <span
             className="text-3xl font-bold tracking-[-0.04em]"
-            style={{ color: "var(--sidebar-primary,#2563eb)" }}
+            style={{ color: "var(--sidebar-primary,#3f8069)" }}
           >
             {daysLeft}
           </span>
@@ -1562,7 +1483,7 @@ function StepDate({
           Which day of the month?
         </p>
         <p className="text-xs text-sidebar-foreground/45">
-          Your withdrawal runs on this day every month. Choose 1–28.
+          Runs at 12:00 AM IST on the selected day each month. Choose 1–28.
         </p>
       </div>
 
@@ -1601,7 +1522,7 @@ function StepDate({
       {form.executionDay && Number(form.executionDay) >= 1 && Number(form.executionDay) <= 28 && (
         <motion.div {...fadeSlideUp} className="rounded-[12px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-4 py-3">
           <p className="text-xs text-sidebar-foreground/50">
-            Withdrawal runs on the
+            Runs at 12:00 AM IST on the
             <span className="mx-1 font-semibold text-sidebar-foreground">{form.executionDay}{
               Number(form.executionDay) === 1 ? "st"
               : Number(form.executionDay) === 2 ? "nd"
@@ -1656,7 +1577,7 @@ function StepDestination({
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm font-semibold text-sidebar-foreground">Where should we send it?</p>
+        <p className="text-sm font-semibold text-sidebar-foreground">Choose payout destination</p>
         <p className="mt-0.5 text-xs text-sidebar-foreground/45">Choose the account that receives your withdrawal.</p>
       </div>
 
@@ -1722,7 +1643,7 @@ function StepReview({
       <div>
         <p className="text-sm font-semibold text-sidebar-foreground">Review your plan</p>
         <p className="mt-0.5 text-xs text-sidebar-foreground/45">
-          Confirm the details below before AMOTCX schedules your monthly orders.
+          Review amount, date, and destination before the schedule is saved.
         </p>
       </div>
 

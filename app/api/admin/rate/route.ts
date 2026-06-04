@@ -2,6 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/auth/admin'
 import { parseRateSettings, resolveRateFromSettings, type ExchangeRateSettings } from '@/lib/db/settings'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import {
+  getClientIp,
+  jsonError,
+  rateLimit,
+  requireSameOrigin,
+} from '@/lib/security/api'
 
 function normalizeSettings(body: unknown): ExchangeRateSettings | null {
   if (!body || typeof body !== 'object') return null
@@ -11,22 +17,39 @@ function normalizeSettings(body: unknown): ExchangeRateSettings | null {
   const baseUsdInr = Number(settings.baseUsdInr)
   const spread = Number(settings.spread)
 
-  if (!Number.isFinite(customRate) || customRate <= 0) return null
-  if (!Number.isFinite(baseUsdInr) || baseUsdInr <= 0) return null
-  if (!Number.isFinite(spread) || spread < 0) return null
+  if (!Number.isFinite(customRate) || customRate <= 0 || customRate > 10_000) return null
+  if (!Number.isFinite(baseUsdInr) || baseUsdInr <= 0 || baseUsdInr > 10_000) return null
+  if (!Number.isFinite(spread) || spread < 0 || spread > 10_000) return null
 
   return { mode, customRate, baseUsdInr, spread }
 }
 
 export async function POST(request: NextRequest) {
-  const { supabase, isAdmin } = await requireAdmin()
+  const originError = requireSameOrigin(request)
+  if (originError) return originError
+
+  const ipLimit = rateLimit('admin-rate-ip', getClientIp(request), {
+    limit: 30,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
+  const { supabase, user, isAdmin } = await requireAdmin()
   if (!isAdmin) {
-    return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+    return jsonError('Admin access required.', 403)
+  }
+
+  if (user) {
+    const userLimit = rateLimit('admin-rate-user', user.id, {
+      limit: 20,
+      windowMs: 60_000,
+    })
+    if (userLimit) return userLimit
   }
 
   const settings = normalizeSettings(await request.json().catch(() => null))
   if (!settings) {
-    return NextResponse.json({ error: 'Invalid rate settings.' }, { status: 400 })
+    return jsonError('Invalid rate settings.', 400)
   }
 
   const value = {
@@ -48,7 +71,7 @@ export async function POST(request: NextRequest) {
     .maybeSingle()
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 })
+    return jsonError('Could not update rate settings.', 500)
   }
 
   if (updated?.value) {
@@ -62,7 +85,7 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (insertError) {
-    return NextResponse.json({ error: insertError.message }, { status: 500 })
+    return jsonError('Could not update rate settings.', 500)
   }
 
   return NextResponse.json({ settings: parseRateSettings(inserted.value) })

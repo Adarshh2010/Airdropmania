@@ -10,6 +10,7 @@ import {
   Clock,
   HelpCircle,
   ExternalLink,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,19 +22,19 @@ import { marketingUrl } from "@/lib/domain";
 
 const faqs = [
   {
-    question: "How long do settlements take?",
+    question: "Where can I track my withdrawal?",
     answer:
-      "Most settle within 30 minutes after confirmation.",
+      "Use Transactions for live status, payout method, and review history.",
   },
   {
-    question: "What if my transaction is stuck?",
+    question: "What if my deposit is not credited?",
     answer:
-      "Send your TX hash. We will check it.",
+      "Send the TX hash and selected network. Support will check blockchain verification and wallet credit status.",
   },
   {
-    question: "Can I cancel an order?",
+    question: "Can I change payout details after submitting?",
     answer:
-      "Yes, before USDT is sent.",
+      "Contact support before settlement starts. Include the order reference.",
   },
 ];
 
@@ -50,7 +51,7 @@ export default function SupportPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     setIsSubmitting(false);
     setIsSubmitted(true);
   };
@@ -63,21 +64,22 @@ export default function SupportPage() {
       };
 
   return (
-    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
-      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
-        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
-          Support
-        </h1>
-        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
-          Fast help for account and settlement issues.
-        </p>
-      </motion.div>
+    <div className="dashboard-page">
+      <div className="dashboard-page-inner">
+        <motion.div {...reveal} className="dashboard-page-header">
+          <div className="min-w-0">
+            <h1 className="dashboard-page-title">Support</h1>
+            <p className="dashboard-page-subtitle">
+              Help for deposits, withdrawals, and account review.
+            </p>
+          </div>
+        </motion.div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         {/* Contact Options */}
         <div className="lg:col-span-1 space-y-4">
           <motion.div {...reveal}>
-            <h2 className="text-lg font-semibold text-sidebar-foreground mb-4">
+            <h2 className="dashboard-section-title mb-3 sm:mb-4">
               Contact
             </h2>
 
@@ -87,7 +89,7 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block"
             >
-              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
+              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center dark:bg-blue-500/10">
                     <MessageCircle className="w-6 h-6 text-blue-600" />
@@ -97,7 +99,7 @@ export default function SupportPage() {
                       Telegram
                     </p>
                     <p className="text-sm text-sidebar-foreground/60">
-                      Fastest
+                      Best for active deposit or payout issues
                     </p>
                   </div>
                   <ExternalLink className="w-5 h-5 text-sidebar-foreground/40 group-hover:text-sidebar-primary transition-colors" />
@@ -109,7 +111,7 @@ export default function SupportPage() {
               href={`mailto:${SUPPORT_EMAIL}`}
               className="block mt-4"
             >
-              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
+              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center dark:bg-white/10">
                     <Mail className="w-6 h-6 text-sidebar-foreground/70" />
@@ -133,7 +135,7 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block mt-4"
             >
-              <div className="dashboard-card premium-row rounded-[1.35rem] p-5 group">
+              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center dark:bg-emerald-500/10">
                     <Phone className="w-6 h-6 text-emerald-700" />
@@ -143,7 +145,7 @@ export default function SupportPage() {
                       WhatsApp
                     </p>
                     <p className="text-sm text-sidebar-foreground/60">
-                      24/7
+                      Deposit, withdrawal, and account help
                     </p>
                   </div>
                   <ExternalLink className="w-5 h-5 text-sidebar-foreground/40 group-hover:text-sidebar-primary transition-colors" />
@@ -151,13 +153,13 @@ export default function SupportPage() {
               </div>
             </Link>
 
-            <div className="dashboard-card rounded-[1.35rem] p-5 mt-4">
+            <div className="dashboard-card mt-4 rounded-[1.35rem] p-4 sm:p-5">
               <div className="flex items-center gap-3 text-sidebar-foreground/60">
                 <Clock className="w-5 h-5" />
                 <div>
                   <p className="text-sm">Response time</p>
                   <p className="text-sidebar-foreground font-medium">
-                    {`< 5 mins`}
+                    Active deposits and withdrawals are prioritized
                   </p>
                 </div>
               </div>
@@ -172,8 +174,8 @@ export default function SupportPage() {
             {...reveal}
             className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
           >
-            <h2 className="text-lg font-semibold text-sidebar-foreground mb-6">
-              Submit ticket
+            <h2 className="dashboard-section-title mb-5 sm:mb-6">
+              Send support request
             </h2>
 
             <AnimatePresence mode="wait">
@@ -184,9 +186,10 @@ export default function SupportPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
-                  <Send className="w-8 h-8 text-emerald-600" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
+                  <Send className="w-8 h-8" />
                 </div>
                 <h3 className="text-lg font-semibold text-sidebar-foreground mb-2">
                   Ticket sent
@@ -213,23 +216,24 @@ export default function SupportPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <div>
-                  <Label className="text-sidebar-foreground">Subject</Label>
+                  <Label className="dashboard-label">Subject</Label>
                   <Input
                     value={formData.subject}
                     onChange={(e) =>
                       setFormData({ ...formData, subject: e.target.value })
                     }
-                    placeholder="What do you need help with?"
-                    className="mt-2 bg-white border-sidebar-border text-sidebar-foreground"
+                    placeholder="Deposit, withdrawal, wallet, or account"
+                    className="dashboard-field mt-2"
                     required
                   />
                 </div>
 
                 <div>
-                  <Label className="text-sidebar-foreground">
-                    Order ID (Optional)
+                  <Label className="dashboard-label">
+                    Order or TX reference (optional)
                   </Label>
                   <Input
                     value={formData.orderId}
@@ -237,19 +241,19 @@ export default function SupportPage() {
                       setFormData({ ...formData, orderId: e.target.value })
                     }
                     placeholder="e.g., TXN-2024-001"
-                    className="mt-2 bg-white border-sidebar-border text-sidebar-foreground"
+                    className="dashboard-field mt-2"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-sidebar-foreground">Message</Label>
+                  <Label className="dashboard-label">Message</Label>
                   <Textarea
                     value={formData.message}
                     onChange={(e) =>
                       setFormData({ ...formData, message: e.target.value })
                     }
-                    placeholder="Tell us what happened."
-                    className="mt-2 bg-white border-sidebar-border text-sidebar-foreground resize-none"
+                    placeholder="Share what happened and what you expected."
+                    className="dashboard-field mt-2 resize-none"
                     rows={5}
                     required
                   />
@@ -265,7 +269,7 @@ export default function SupportPage() {
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      Send
+                      Send request
                     </>
                   )}
                 </Button>
@@ -279,24 +283,25 @@ export default function SupportPage() {
             {...reveal}
             className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
           >
-            <h2 className="text-lg font-semibold text-sidebar-foreground mb-6 flex items-center gap-2">
+            <h2 className="dashboard-section-title mb-5 sm:mb-6">
               <HelpCircle className="w-5 h-5" />
               Questions
             </h2>
 
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {faqs.map((faq, index) => (
-                <div
+                <details
                   key={index}
-                  className="premium-row p-4 rounded-2xl bg-sidebar-accent border border-sidebar-border"
+                  className="group rounded-2xl border border-sidebar-border bg-sidebar-accent p-4"
                 >
-                  <p className="font-medium text-sidebar-foreground mb-2">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-sidebar-foreground">
                     {faq.question}
-                  </p>
-                  <p className="text-sm text-sidebar-foreground/60">
+                    <ChevronDown className="h-4 w-4 shrink-0 text-sidebar-foreground/45 transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-6 text-sidebar-foreground/60">
                     {faq.answer}
                   </p>
-                </div>
+                </details>
               ))}
             </div>
 
@@ -310,6 +315,7 @@ export default function SupportPage() {
             </Link>
           </motion.div>
         </div>
+      </div>
       </div>
     </div>
   );

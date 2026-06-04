@@ -1,6 +1,33 @@
 import { createClient } from '@/lib/supabase/client'
 import { appUrl } from '@/lib/domain'
 
+export function describeAuthError(error: unknown) {
+  const message =
+    error instanceof Error ? error.message.toLowerCase() : String(error || '').toLowerCase()
+
+  if (
+    message.includes('invalid login') ||
+    message.includes('invalid credentials') ||
+    message.includes('email not confirmed')
+  ) {
+    return 'Check your email and password, then try again.'
+  }
+
+  if (message.includes('already registered') || message.includes('already exists')) {
+    return 'An account with this email already exists. Sign in instead.'
+  }
+
+  if (message.includes('password')) {
+    return 'Choose a stronger password and try again.'
+  }
+
+  if (message.includes('rate limit') || message.includes('too many')) {
+    return 'Too many attempts. Please wait a moment and try again.'
+  }
+
+  return 'We could not complete this request. Please try again.'
+}
+
 export async function signInWithEmail(email: string, password: string) {
   const supabase = createClient()
   return supabase.auth.signInWithPassword({ email, password })

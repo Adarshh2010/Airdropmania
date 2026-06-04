@@ -15,7 +15,7 @@ import {
   BadgeCheck, Check, Sparkles, User, Mail,
   Phone, Lock, ChevronRight, Gift,
 } from "lucide-react";
-import { signUpWithEmail } from "@/lib/auth";
+import { describeAuthError, signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
@@ -574,7 +574,7 @@ export default function SignupPage() {
       if (error) {
         submitLockedRef.current = false;
         setIsLoading(false);
-        setAuthError(error.message);
+        setAuthError(describeAuthError(error));
         setShakeKey((k) => k + 1);
         return;
       }

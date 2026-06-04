@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getClientIp, jsonError, rateLimit } from "@/lib/security/api";
 
 type SolanaRpcResult = {
   jsonrpc: string;
@@ -73,7 +74,13 @@ async function requestBlockhash(url: string) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const ipLimit = rateLimit("solana-blockhash-ip", getClientIp(request), {
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (ipLimit) return ipLimit;
+
   const rpcUrls = getSolanaRpcUrls();
 
   for (const rpcUrl of rpcUrls) {
@@ -91,8 +98,5 @@ export async function GET() {
     }
   }
 
-  return NextResponse.json(
-    { error: "Could not prepare Solana deposit. Please try again." },
-    { status: 503 },
-  );
+  return jsonError("Could not prepare Solana deposit. Please try again.", 503);
 }

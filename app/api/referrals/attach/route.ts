@@ -2,8 +2,23 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { normalizeReferralCode } from '@/lib/referrals/config'
+import {
+  getClientIp,
+  jsonError,
+  rateLimit,
+  requireSameOrigin,
+} from '@/lib/security/api'
 
 export async function POST(request: Request) {
+  const originError = requireSameOrigin(request)
+  if (originError) return originError
+
+  const ipLimit = rateLimit('referral-attach-ip', getClientIp(request), {
+    limit: 30,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -11,15 +26,18 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser()
 
   if (userError || !user) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
+    return jsonError('Authentication required.', 401)
   }
+
+  const userLimit = rateLimit('referral-attach-user', user.id, {
+    limit: 10,
+    windowMs: 60_000,
+  })
+  if (userLimit) return userLimit
 
   const service = createOptionalServiceClient()
   if (!service) {
-    return NextResponse.json(
-      { error: 'Referral service is not configured.' },
-      { status: 503 },
-    )
+    return jsonError('Referral service is not configured.', 503)
   }
 
   const body = await request.json().catch(() => ({}))
@@ -35,7 +53,7 @@ export async function POST(request: Request) {
     .maybeSingle()
 
   if (currentError) {
-    return NextResponse.json({ error: currentError.message }, { status: 500 })
+    return jsonError('Could not update referral.', 500)
   }
 
   if (!currentProfile || currentProfile.referred_by) {
@@ -49,7 +67,7 @@ export async function POST(request: Request) {
     .maybeSingle()
 
   if (referrerError) {
-    return NextResponse.json({ error: referrerError.message }, { status: 500 })
+    return jsonError('Could not update referral.', 500)
   }
 
   if (!referrer || referrer.id === user.id) {
@@ -63,7 +81,7 @@ export async function POST(request: Request) {
     .is('referred_by', null)
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 })
+    return jsonError('Could not update referral.', 500)
   }
 
   const { count } = await service

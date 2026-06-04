@@ -80,6 +80,7 @@ function NavLink({
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const currentPath = pathname ?? '/admin'
   const router = useRouter()
   const { loading, denied, name, email, initials } = useAdminAccess()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -92,7 +93,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setNavigatingHref(null)
     setMobileOpen(false)
-  }, [pathname])
+  }, [currentPath])
 
   const handleLogout = async () => {
     await signOut()
@@ -101,7 +102,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   const handleNavigate = (href: string) => {
-    if (href !== pathname) setNavigatingHref(href)
+    if (href !== currentPath) setNavigatingHref(href)
     setMobileOpen(false)
   }
 
@@ -160,7 +161,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <NavLink
             key={item.href}
             item={item}
-            pathname={pathname}
+            pathname={currentPath}
             navigatingHref={navigatingHref}
             onNavigate={handleNavigate}
           />

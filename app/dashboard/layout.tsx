@@ -25,24 +25,25 @@ import {
   Repeat2,
   BookOpenText,
   Info,
+  ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ReferralSync } from "@/components/referral-sync";
+import { useRate } from "@/components/rate-provider";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 
 const navItems = [
-  { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard },
-  { name: "Wallet",          href: "/wallet",           icon: Wallet          },
-  { name: "Withdraw",        href: "/create-order",     icon: PlusCircle      },
-  { name: "SWP",             href: "/swp",              icon: Repeat2         },
-  { name: "Transactions",    href: "/transactions",     icon: History         },
-  { name: "Referrals",       href: "/referrals",        icon: Gift            },
-  { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard      },
-  { name: "Profile",         href: "/profile",          icon: User            },
-  { name: "Support",         href: "/support",          icon: Headphones      },
-  { name: "How It Works",    href: "/how-it-works",     icon: BookOpenText    },
+  { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard, short: "Home"  },
+  { name: "Wallet",          href: "/wallet",           icon: Wallet,          short: "Funds" },
+  { name: "Withdraw",        href: "/create-order",     icon: PlusCircle,      short: "INR"   },
+  { name: "SWP",             href: "/swp",              icon: Repeat2,         short: "Auto"  },
+  { name: "Transactions",    href: "/transactions",     icon: History,         short: "Track" },
+  { name: "Referrals",       href: "/referrals",        icon: Gift,            short: "Earn"  },
+  { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard,      short: "Saved" },
+  { name: "Profile",         href: "/profile",          icon: User,            short: "ID"    },
+  { name: "Support",         href: "/support",          icon: Headphones,      short: "Help"  },
+  { name: "How It Works",    href: "/how-it-works",     icon: BookOpenText,    short: "Guide" },
 ];
 
 function guideHrefForPath(pathname: string) {
@@ -64,8 +65,8 @@ function PageGuideButton() {
 
   return (
     <Link
-      href={guideHrefForPath(pathname)}
-      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/60 shadow-[0_12px_34px_-28px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-200 hover:scale-[1.02] hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-[86px]"
+      href={guideHrefForPath(pathname ?? "/dashboard")}
+      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl transition-all duration-200 hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-5"
       aria-label="How this works"
       title="How this works"
     >
@@ -87,8 +88,16 @@ function SidebarContent({
   navigatingHref?: string | null;
 }) {
   const pathname = usePathname();
+  const currentPath = pathname ?? "/dashboard";
   const router   = useRouter();
   const user     = useDashboardUser();
+  const { rate, loading: rateLoading } = useRate();
+  const rateLabel = rateLoading
+    ? "..."
+    : `₹${rate.toLocaleString("en-IN", {
+        maximumFractionDigits: 2,
+        minimumFractionDigits: 2,
+      })}`;
 
   const handleLogout = async () => {
     await signOut();
@@ -112,8 +121,38 @@ function SidebarContent({
         </Link>
       </div>
 
-      {/* Divider */}
-      <div className="mx-5 mb-4 h-px bg-gradient-to-r from-transparent via-[var(--sidebar-border)] to-transparent opacity-70" />
+      <div className="mx-4 mb-3 overflow-hidden rounded-2xl border border-[var(--dashboard-border-soft)] bg-[var(--dashboard-shell-soft)] p-2.5 shadow-[0_16px_34px_-30px_rgba(18,25,32,0.34)]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dashboard-chip-bg)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--sidebar-foreground)]/50 ring-1 ring-[var(--dashboard-chip-border)]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50 animate-soft-pulse" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]" />
+            </span>
+            Active
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-primary/70">
+            Live
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-[1rem] bg-[var(--dashboard-panel-bg)]/72 p-2 ring-1 ring-[var(--dashboard-chip-border)]">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sidebar-foreground)]/42">
+              USDT/INR
+            </p>
+          </div>
+          <div className="sidebar-rate-orbit shrink-0 rounded-full p-[1px]">
+            <div className="relative z-[1] rounded-full bg-[var(--dashboard-panel-bg)] px-3 py-1.5 shadow-[0_10px_22px_-20px_rgba(37,99,235,0.5)]">
+              <p className="text-[15px] font-bold leading-none tracking-[-0.02em] text-[var(--sidebar-foreground)]">
+                {rateLabel}
+              </p>
+              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-blue-500/70">
+                INR
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Nav label */}
       <p className="px-5 mb-2 text-[10px] font-semibold tracking-[0.08em] uppercase text-[var(--sidebar-foreground)]/30">
@@ -124,58 +163,71 @@ function SidebarContent({
       <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
         {navItems.map((item) => {
           const isActive =
-            pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            currentPath === item.href ||
+            (item.href !== "/dashboard" && currentPath.startsWith(item.href));
           const isNavigating = navigatingHref === item.href && !isActive;
 
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-label={item.name}
+              title={item.name}
               onClick={() => onNavClick?.(item.href)}
               className={[
-                "premium-tap relative flex min-h-11 items-center gap-3 rounded-2xl px-3 text-[13px] font-medium",
+                "premium-tap relative flex min-h-11 items-center gap-2.5 overflow-hidden rounded-2xl px-2.5 text-[14px] font-semibold",
                 "transition-all duration-150 outline-none transform-gpu group",
                 "active:scale-[0.982]",
                 isActive
                   ? "text-[var(--sidebar-foreground)]"
-                  : "text-[var(--sidebar-foreground)]/55 hover:text-[var(--sidebar-foreground)] hover:translate-x-[2px]",
+                  : "text-[var(--sidebar-foreground)]/55 hover:text-[var(--sidebar-foreground)]",
                 isNavigating ? "translate-x-[2px] text-[var(--sidebar-foreground)]" : "",
               ].join(" ")}
               style={
                 isActive
                   ? {
-                      background:
-                        "linear-gradient(to right, oklch(0.98 0 0 / 0.10), oklch(0.98 0 0 / 0.04))",
+                      background: "var(--dashboard-navigating)",
                       boxShadow:
-                        "inset 0 0 0 1px oklch(0.98 0 0 / 0.10), 0 1px 4px oklch(0 0 0 / 0.12)",
+                        "inset 0 0 0 1px var(--dashboard-border-soft), 0 10px 24px -22px rgba(0,0,0,0.45)",
                     }
                   : isNavigating
                   ? { background: "var(--dashboard-navigating)" }
                   : {}
               }
             >
-              {/* Active left accent */}
               {isActive && (
-                <span
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-full"
-                  style={{
-                    background: "var(--sidebar-primary)",
-                    boxShadow: "0 0 6px oklch(0.52 0.15 145 / 0.34)",
-                  }}
-                  aria-hidden
-                />
+                <>
+                  <span
+                    className="absolute left-0 top-1/2 h-[22px] w-[3px] -translate-y-1/2 rounded-r-full"
+                    style={{ background: "var(--sidebar-primary)" }}
+                    aria-hidden
+                  />
+                  <span
+                    className="absolute inset-y-1 right-1 w-12 rounded-2xl bg-sidebar-primary/5 blur-xl"
+                    aria-hidden
+                  />
+                </>
               )}
 
-              <item.icon
+              <span
                 className={[
-                  "w-[15px] h-[15px] flex-shrink-0 transition-all duration-150",
+                  "relative flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-150",
                   isActive
-                    ? "text-sidebar-primary"
-                    : "text-[var(--sidebar-foreground)]/35 group-hover:text-[var(--sidebar-foreground)]/65",
+                    ? "bg-sidebar-primary/12 text-sidebar-primary ring-1 ring-sidebar-primary/18"
+                    : "bg-[var(--dashboard-chip-bg)] text-[var(--sidebar-foreground)]/38 ring-1 ring-transparent group-hover:text-[var(--sidebar-foreground)]/70",
+                ].join(" ")}
+              >
+                <item.icon className="h-[15px] w-[15px]" />
+              </span>
+              <span className="min-w-0 flex-1 truncate leading-none tracking-[-0.01em]">{item.short}</span>
+              <ChevronRight
+                className={[
+                  "h-3.5 w-3.5 flex-shrink-0 transition-all duration-150",
+                  isActive
+                    ? "translate-x-0 text-sidebar-primary opacity-100"
+                    : "-translate-x-1 text-[var(--sidebar-foreground)]/25 opacity-0 group-hover:translate-x-0 group-hover:opacity-100",
                 ].join(" ")}
               />
-              <span className="leading-none tracking-[-0.01em]">{item.name}</span>
             </Link>
           );
         })}
@@ -198,11 +250,11 @@ function SidebarContent({
           <div
             className="w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0"
             style={{
-              background: "linear-gradient(135deg, oklch(0.52 0.15 145 / 0.18) 0%, oklch(0.52 0.15 145 / 0.10) 100%)",
+              background: "linear-gradient(135deg, var(--dashboard-chip-bg), var(--dashboard-panel-bg))",
               border: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            <span className="text-emerald-700 text-[11px] font-bold leading-none">
+            <span className="text-sidebar-primary text-[11px] font-bold leading-none">
               {user.initials || "—"}
             </span>
           </div>
@@ -267,7 +319,7 @@ function MobileDrawer({
         style={{
           pointerEvents: open ? "auto" : "none",
           opacity: open ? 1 : 0,
-          backgroundColor: "rgba(8,16,12,0.40)",
+          backgroundColor: "rgba(10,15,22,0.42)",
           backdropFilter: open ? "blur(4px)" : "blur(0px)",
         }}
         aria-hidden
@@ -303,18 +355,19 @@ export default function DashboardLayout({
   const shouldReduceMotion = useReducedMotion();
 
   const pathname = usePathname();
-  const prevPath = useRef(pathname);
+  const currentPath = pathname ?? "/dashboard";
+  const prevPath = useRef(currentPath);
 
   useEffect(() => {
-    if (prevPath.current !== pathname) {
-      prevPath.current = pathname;
+    if (prevPath.current !== currentPath) {
+      prevPath.current = currentPath;
       setIsSidebarOpen(false);
       setNavigatingHref(null);
     }
-  }, [pathname]);
+  }, [currentPath]);
 
   const handleNavClick = (href: string) => {
-    if (href !== pathname) setNavigatingHref(href);
+    if (href !== currentPath) setNavigatingHref(href);
     setIsSidebarOpen(false);
   };
 
@@ -333,7 +386,7 @@ export default function DashboardLayout({
         }`}
         style={{
           background: "var(--sidebar-primary)",
-          boxShadow: "0 0 8px oklch(0.52 0.15 145 / 0.42)",
+          boxShadow: "0 0 8px rgb(114 190 154 / 0.22)",
         }}
       />
 
@@ -343,8 +396,7 @@ export default function DashboardLayout({
         className="pointer-events-none fixed inset-0 z-0 hidden lg:block"
         style={{
           background:
-            "radial-gradient(ellipse 800px 600px at 75% 10%, oklch(0.50 0.02 260 / 0.08) 0%, transparent 65%)," +
-            "radial-gradient(ellipse 600px 400px at 15% 85%, oklch(0.40 0.01 260 / 0.06) 0%, transparent 65%)",
+            "linear-gradient(180deg, rgba(148,163,184,0.055) 0%, rgba(148,163,184,0.02) 38%, transparent 100%)",
         }}
       />
 
@@ -378,10 +430,7 @@ export default function DashboardLayout({
       >
         <Link href={MARKETING_BASE_URL} className="flex items-center gap-2.5 group">
           <BrandMark size="sm" />
-          <span
-            className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]"
-            style={{ fontFamily: "var(--font-serif, 'Georgia', serif)" }}
-          >
+          <span className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]">
             AMOTCX
           </span>
         </Link>
@@ -424,8 +473,8 @@ export default function DashboardLayout({
         <div className="pt-[54px] lg:pt-0 flex-1 flex min-w-0 flex-col">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={pathname}
-              className="flex-1 w-full min-w-0 max-w-[1160px] mx-auto px-0 will-change-transform"
+              key={currentPath}
+              className="flex-1 w-full min-w-0 max-w-[1240px] mx-auto px-0 will-change-transform"
               initial={
                 shouldReduceMotion
                   ? { opacity: 1 }

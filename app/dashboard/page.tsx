@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -10,13 +10,12 @@ import {
   ArrowRight,
   PlusCircle,
   Gift,
-  Wallet,
   CalendarClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
-import { fetchUserOrders, computeDashboardStats } from "@/lib/db/orders";
+import { fetchUserOrders, computeDashboardStats } from "@/lib/db/order-queries";
 import { fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
 import {
   daysUntilSwp,
@@ -37,7 +36,7 @@ import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 
 const statusColors = {
-  completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80",
+  completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
   processing: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/80",
   awaiting:   "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80",
   failed:     "bg-red-50 text-red-700 ring-1 ring-red-200/80",
@@ -54,11 +53,11 @@ const statusLabels = {
 const statConfig = [
   {
     key: "volume",
-    iconBg:    "linear-gradient(135deg, oklch(0.52 0.15 145 / 0.14), oklch(0.52 0.15 145 / 0.06))",
-    iconRing:  "oklch(0.52 0.15 145 / 0.18)",
+    iconBg:    "linear-gradient(135deg, oklch(0.47 0.08 160 / 0.14), oklch(0.47 0.08 160 / 0.06))",
+    iconRing:  "oklch(0.47 0.08 160 / 0.18)",
     iconColor: "text-emerald-600",
-    cardGlow:  "oklch(0.52 0.15 145 / 0.06)",
-    cardBorder:"oklch(0.52 0.15 145 / 0.18)",
+    cardGlow:  "oklch(0.47 0.08 160 / 0.06)",
+    cardBorder:"oklch(0.47 0.08 160 / 0.18)",
   },
   {
     key: "pending",
@@ -70,11 +69,11 @@ const statConfig = [
   },
   {
     key: "completed",
-    iconBg:    "linear-gradient(135deg, oklch(0.52 0.15 145 / 0.14), oklch(0.52 0.15 145 / 0.06))",
-    iconRing:  "oklch(0.52 0.15 145 / 0.18)",
+    iconBg:    "linear-gradient(135deg, oklch(0.47 0.08 160 / 0.14), oklch(0.47 0.08 160 / 0.06))",
+    iconRing:  "oklch(0.47 0.08 160 / 0.18)",
     iconColor: "text-emerald-600",
-    cardGlow:  "oklch(0.52 0.15 145 / 0.05)",
-    cardBorder:"oklch(0.52 0.15 145 / 0.16)",
+    cardGlow:  "oklch(0.47 0.08 160 / 0.05)",
+    cardBorder:"oklch(0.47 0.08 160 / 0.16)",
   },
   {
     key: "rate",
@@ -88,10 +87,10 @@ const statConfig = [
 
 /* Row-level status accent for transactions */
 const txnRowAccent: Record<string, string> = {
-  completed: "hover:bg-emerald-50/40",
-  processing: "hover:bg-amber-50/40",
+  completed: "hover:bg-sidebar-accent/55",
+  processing: "hover:bg-amber-50/35",
   awaiting:   "hover:bg-blue-50/30",
-  failed:     "hover:bg-red-50/30",
+  failed:     "hover:bg-rose-50/30",
 };
 
 export default function DashboardPage() {
@@ -102,7 +101,6 @@ export default function DashboardPage() {
   const [loading, setLoading]   = useState(true);
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
   const [rewardsOpen, setRewardsOpen] = useState(false);
-  const [walletOpen, setWalletOpen] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
   const [swpPlan, setSwpPlan] = useState<SwpPlan | null>(null);
 
@@ -140,10 +138,10 @@ export default function DashboardPage() {
   const stats = useMemo(() => {
     const computed = computeDashboardStats(orders, rate);
     return [
-      { name: "Total Volume",    value: formatInr(computed.totalVolume), icon: TrendingUp,  cfg: statConfig[0] },
-      { name: "Pending Orders",  value: String(computed.pendingCount),   icon: Clock,        cfg: statConfig[1] },
+      { name: "Total INR Settled", value: formatInr(computed.totalVolume), icon: TrendingUp, cfg: statConfig[0] },
+      { name: "Under Review",      value: String(computed.pendingCount),   icon: Clock,      cfg: statConfig[1] },
       { name: "Completed",       value: String(computed.completedCount), icon: CheckCircle,  cfg: statConfig[2] },
-      { name: "Current Rate",    value: `₹${rate.toFixed(2)}`,          icon: TrendingUp,   cfg: statConfig[3] },
+      { name: "Live Rate",       value: `₹${rate.toFixed(2)}`,          icon: TrendingUp,   cfg: statConfig[3] },
     ];
   }, [orders, rate]);
 
@@ -157,13 +155,12 @@ export default function DashboardPage() {
 
     return {
       totalPoints,
-      walletBalance,
       tier,
       tierSize,
       tierProgress,
       tierPercent: Math.min(100, (tierProgress / tierSize) * 100),
     };
-  }, [orders, walletBalance]);
+  }, [orders]);
 
   const recentTransactions = useMemo(() =>
     orders.slice(0, 5).map((order) => {
@@ -184,19 +181,17 @@ export default function DashboardPage() {
   const show = prefersReducedMotion ? undefined : { opacity: 1, y: 0 };
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+    <div className="dashboard-page">
+      <div className="dashboard-page-inner">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 mb-6 lg:mb-8">
+      <div className="dashboard-page-header">
         <div className="min-w-0 flex-1">
-          <h1
-            className="text-[22px] lg:text-3xl font-semibold text-sidebar-foreground leading-tight tracking-[-0.025em]"
-            style={{ fontFamily: "var(--font-semibold tracking-[-0.03em], 'Georgia', serif)" }}
-          >
+          <h1 className="dashboard-page-title">
             {user.loading ? "..." : `Hi, ${firstName}`}
           </h1>
-          <p className="text-[13px] lg:text-sm text-sidebar-foreground/50 mt-0.5 tracking-[-0.01em]">
-            Account overview
+          <p className="dashboard-page-subtitle">
+            Wallet and settlement overview
           </p>
         </div>
 
@@ -205,35 +200,21 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => {
-                setWalletOpen(false);
                 setRewardsOpen((open) => !open);
               }}
-              className="flex h-11 min-w-[118px] items-center justify-center gap-2 rounded-2xl border border-emerald-100 bg-white/90 px-4 text-sm font-bold tracking-[-0.01em] text-sidebar-foreground shadow-sm transition-all active:scale-[0.985] dark:border-emerald-400/20 dark:bg-white/[0.04]"
+              className="premium-tap flex h-11 min-w-[118px] items-center justify-center gap-2 rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] px-4 text-sm font-bold tracking-[-0.01em] text-sidebar-foreground shadow-sm transition-all active:scale-[0.985]"
             >
-              <Gift className="h-4 w-4 shrink-0 text-emerald-600" />
+              <Gift className="h-4 w-4 shrink-0 text-sidebar-primary" />
               <span className="min-w-0 truncate">
                 {loading ? "..." : <AnimatedNumber value={rewards.totalPoints} />}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setRewardsOpen(false);
-                setWalletOpen((open) => !open);
-              }}
-              className="flex h-11 min-w-[128px] items-center justify-center gap-2 rounded-2xl border border-emerald-100 bg-white/90 px-4 text-sm font-bold tracking-[-0.01em] text-sidebar-foreground shadow-sm transition-all active:scale-[0.985] dark:border-emerald-400/20 dark:bg-white/[0.04]"
-            >
-              <Wallet className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="min-w-0 truncate">
-                {loading ? "..." : formatWalletUsdt(rewards.walletBalance)}
               </span>
             </button>
             <Link href="/create-order" className="flex-shrink-0">
               <button
                 className="flex h-11 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold tracking-[-0.01em] text-white transition-all duration-150 active:scale-[0.985]"
                 style={{
-                  background: "linear-gradient(135deg, oklch(0.52 0.15 145) 0%, oklch(0.44 0.13 155) 100%)",
-                  boxShadow:  "0 2px 12px oklch(0.52 0.15 145 / 0.38), 0 1px 3px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.15)",
+                  background: "var(--sidebar-primary)",
+                  boxShadow:  "0 18px 34px -28px rgba(12,94,55,0.64), inset 0 1px 0 rgba(255,255,255,0.14)",
                 }}
               >
                 <PlusCircle className="h-4 w-4 shrink-0" />
@@ -241,42 +222,16 @@ export default function DashboardPage() {
               </button>
             </Link>
           </div>
-          {walletOpen && (
-            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-                USDT Wallet
-              </p>
-              <div className="mt-3 rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-emerald-950/8">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
-                  Deposited USDT
-                </p>
-                <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-sidebar-foreground">
-                  {loading ? "..." : `${formatWalletUsdt(rewards.walletBalance)} USDT`}
-                </p>
-                <p className="mt-1.5 text-xs leading-5 text-sidebar-foreground/60">
-                  Available wallet balance ready for OTC settlement.
-                </p>
-              </div>
-              <Link
-                href="/wallet"
-                onClick={() => setWalletOpen(false)}
-                className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(12,94,55,0.18)] transition-all active:scale-[0.985]"
-              >
-                <PlusCircle className="h-4 w-4" />
-                Add Funds
-              </Link>
-            </div>
-          )}
           {rewardsOpen && (
-            <div className="absolute right-0 top-11 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-emerald-100 bg-white/95 p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.18)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
-                USDT Rewards
+            <div className="absolute right-0 top-12 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg-strong)] p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.16)] backdrop-blur-xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/48">
+                Rewards
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <RewardMetric label="Total USDT Points" value={rewards.totalPoints.toLocaleString("en-IN")} />
                 <RewardMetric label="Referral Points" value="0" />
               </div>
-              <div className="mt-4 rounded-xl bg-emerald-50/80 p-3 ring-1 ring-emerald-100 dark:bg-[linear-gradient(135deg,rgba(14,38,28,0.96),rgba(6,16,11,0.98))] dark:ring-emerald-400/20">
+              <div className="mt-4 rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-[var(--dashboard-chip-border)]">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-sidebar-foreground">
                     Tier {rewards.tier}
@@ -285,14 +240,14 @@ export default function DashboardPage() {
                     {rewards.tierProgress.toLocaleString("en-IN")} / {rewards.tierSize.toLocaleString("en-IN")}
                   </span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white dark:bg-black/45 dark:ring-1 dark:ring-emerald-400/10">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-[var(--dashboard-chip-border)] dark:bg-black/25">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-500"
+                    className="h-full rounded-full bg-sidebar-primary transition-all duration-500"
                     style={{ width: `${rewards.tierPercent}%` }}
                   />
                 </div>
                 <p className="mt-2 text-xs text-sidebar-foreground/60">
-                  1 completed USDT = 1 point. Higher checkout amounts unlock bonus multipliers.
+                  Completed wallet volume earns points. Larger withdrawals unlock bonus multipliers.
                 </p>
               </div>
             </div>
@@ -311,7 +266,7 @@ export default function DashboardPage() {
           <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
             {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
           </p>
-          <p className="mt-1 text-sm text-sidebar-foreground/55">Add funds</p>
+          <p className="mt-1 text-sm text-sidebar-foreground/55">Verified funds ready to withdraw</p>
         </Link>
         <Link href="/swp" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
           <div className="flex items-start justify-between gap-3">
@@ -340,9 +295,9 @@ export default function DashboardPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
               <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
-              <p className="mt-1 text-sm text-sidebar-foreground/55">Guided payout from your wallet.</p>
+              <p className="mt-1 text-sm text-sidebar-foreground/55">Choose amount and payout account.</p>
             </div>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.9)]">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-28px_rgba(12,94,55,0.8)]">
               <ArrowRight className="h-5 w-5" />
             </span>
           </div>
@@ -380,7 +335,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Value */}
-            {loading || (stat.name === "Current Rate" && rateLoading) ? (
+            {loading || (stat.name === "Live Rate" && rateLoading) ? (
               <Skeleton className="h-6 w-16 mb-1 rounded-lg" />
             ) : (
               <p className="truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
@@ -419,7 +374,7 @@ export default function DashboardPage() {
         {/* Header row */}
         <div className="flex min-w-0 items-center justify-between gap-3 px-4 py-3.5 lg:px-6 lg:py-4 border-b border-sidebar-border/70">
           <h2 className="min-w-0 truncate text-[14px] lg:text-base font-semibold text-sidebar-foreground tracking-[-0.015em]">
-            Recent Transactions
+            Recent activity
           </h2>
           <Link href="/transactions">
             <button className="flex shrink-0 items-center gap-1 text-[12px] lg:text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors">
@@ -434,9 +389,9 @@ export default function DashboardPage() {
           {/* Empty state */}
           {!loading && recentTransactions.length === 0 && (
             <div className="px-4 py-10 text-center text-[13px] text-sidebar-foreground/45">
-              No transactions yet.{" "}
-              <Link href="/create-order" className="text-emerald-600 font-medium underline underline-offset-2">
-                Create your first order
+              No wallet activity yet.{" "}
+              <Link href="/create-order" className="font-medium text-sidebar-primary underline underline-offset-2">
+                Add USDT
               </Link>
             </div>
           )}
@@ -525,13 +480,14 @@ export default function DashboardPage() {
 
       {/* Bottom breathing room for mobile nav */}
       <div className="h-6 lg:h-0" />
+      </div>
     </div>
   );
 }
 
 function RewardMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-emerald-950/8">
+    <div className="rounded-xl bg-[var(--dashboard-bg)] p-3 ring-1 ring-[var(--dashboard-chip-border)]">
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
         {label}
       </p>
@@ -550,11 +506,16 @@ function AnimatedNumber({
   decimals?: number;
 }) {
   const [display, setDisplay] = useState(value);
+  const displayRef = useRef(value);
 
   useEffect(() => {
-    const start = display;
+    const start = displayRef.current;
     const delta = value - start;
-    if (Math.abs(delta) < 0.01) return;
+    if (Math.abs(delta) < 0.01) {
+      displayRef.current = value;
+      setDisplay(value);
+      return;
+    }
 
     let frame = 0;
     let raf = 0;
@@ -562,7 +523,9 @@ function AnimatedNumber({
     const tick = () => {
       frame += 1;
       const progress = 1 - Math.pow(1 - frame / totalFrames, 3);
-      setDisplay(start + delta * progress);
+      const nextValue = start + delta * progress;
+      displayRef.current = nextValue;
+      setDisplay(nextValue);
       if (frame < totalFrames) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

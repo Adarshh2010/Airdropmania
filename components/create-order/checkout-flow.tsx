@@ -19,7 +19,6 @@ import {
   Landmark,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,11 +51,12 @@ const STEPS = ["Wallet", "Amount", "Review", "Success"] as const;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
+const premiumEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 const slideVariants = {
-  enter: (dir: number) => ({ x: dir > 0 ? 48 : -48, opacity: 0 }),
+  enter: (dir: number) => ({ x: dir > 0 ? 22 : -22, opacity: 0 }),
   center: { x: 0, opacity: 1 },
-  exit: (dir: number) => ({ x: dir > 0 ? -48 : 48, opacity: 0 }),
+  exit: (dir: number) => ({ x: dir > 0 ? -22 : 22, opacity: 0 }),
 };
 
 function formatAmount(value: number, decimals = 2) {
@@ -88,7 +88,7 @@ function AnimatedInr({ value }: { value: string }) {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
-        transition={{ type: "spring", stiffness: 400, damping: 28 }}
+        transition={{ duration: 0.2, ease: premiumEase }}
         className="text-2xl font-semibold tracking-tight text-sidebar-primary sm:text-3xl"
       >
         {formatted}
@@ -113,21 +113,21 @@ function CheckoutIncentiveBar({ amount }: { amount: string }) {
   const bonus = bonusForThreshold(nextThreshold);
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/70 p-3 shadow-[0_10px_28px_rgba(16,24,40,0.05)] dark:border-emerald-400/20 dark:from-emerald-950/50 dark:via-[#101a15] dark:to-amber-950/20">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-sidebar-border/70 bg-[var(--dashboard-panel-bg)] p-3 shadow-[0_10px_28px_rgba(16,24,40,0.05)] dark:border-white/10">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-sidebar-foreground">
           Add ${nextThreshold.toLocaleString("en-IN")}+ and get {bonus}% extra points
         </p>
-        <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25">
+        <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-sidebar-primary ring-1 ring-sidebar-border dark:bg-white/[0.06] dark:text-emerald-200 dark:ring-white/10">
           {Math.max(0, Math.min(100, progress)).toFixed(0)}%
         </span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-emerald-100 dark:bg-black/35 dark:ring-emerald-400/20">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-sidebar-border dark:bg-black/25 dark:ring-white/10">
         <m.div
-          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400"
+          className="h-full rounded-full bg-sidebar-primary"
           initial={false}
           animate={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-          transition={{ type: "spring", stiffness: 260, damping: 28 }}
+          transition={{ duration: 0.2, ease: premiumEase }}
         />
       </div>
     </div>
@@ -138,15 +138,15 @@ function ProgressRail({ step }: { step: number }) {
   const progress = ((step - 1) / (STEPS.length - 1)) * 100;
 
   return (
-    <m.div className="mb-6 rounded-[1.35rem] border border-emerald-950/10 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-emerald-950/20 sm:mb-8 sm:p-5">
+    <m.div className="mb-6 rounded-[1.35rem] border border-sidebar-border/70 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.04] sm:mb-8 sm:p-5">
       <m.div
-        className="relative mb-4 h-1 overflow-hidden rounded-full bg-emerald-950/8"
+        className="relative mb-4 h-1 overflow-hidden rounded-full bg-sidebar-accent"
       >
         <m.div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sidebar-primary/80 to-sidebar-primary"
+          className="absolute inset-y-0 left-0 rounded-full bg-sidebar-primary"
           initial={false}
           animate={{ width: `${progress}%` }}
-          transition={{ type: "spring", stiffness: 140, damping: 24 }}
+          transition={{ duration: 0.2, ease: premiumEase }}
         />
       </m.div>
       <m.div className="grid grid-cols-4 gap-1">
@@ -163,13 +163,13 @@ function ProgressRail({ step }: { step: number }) {
               <m.div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-shadow ${
                   active
-                    ? "bg-sidebar-primary text-white shadow-[0_0_0_6px_rgba(12,94,55,0.12)]"
+                    ? "bg-sidebar-primary text-white shadow-[0_0_0_5px_rgba(114,190,154,0.12)]"
                   : done
                       ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-400/20 dark:text-emerald-100 dark:ring-emerald-400/25"
                       : "bg-white text-sidebar-foreground/40 ring-1 ring-slate-200 dark:bg-white/5 dark:text-sidebar-foreground/50 dark:ring-white/15"
                 }`}
-                animate={active ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-                transition={{ duration: 0.35 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.18, ease: premiumEase }}
               >
                 {done ? <Check className="h-4 w-4" /> : idx}
               </m.div>
@@ -205,14 +205,15 @@ function StickyCta({
     <m.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-950/10 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07100c]/92 lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      transition={{ duration: 0.2, ease: premiumEase }}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border/70 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-shell)] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
         <Button
           onClick={onClick}
           disabled={disabled || loading}
-          className="h-14 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_40px_rgba(12,94,55,0.22)] hover:bg-sidebar-primary/90"
+          className="h-14 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_16px_36px_-24px_rgba(12,94,55,0.74)] hover:bg-sidebar-primary/90"
         >
           {loading ? (
             <span className="inline-flex items-center gap-2">
@@ -415,7 +416,7 @@ export function CheckoutFlow() {
         details: selectedCdm
           ? `${selectedCdm.bankName} • ${selectedCdm.accountHolder || "Account holder"} • ${selectedCdm.accountNumber}`
           : "Add Payment Method",
-        description: "Cash deposit to selected bank account",
+    description: "Cash deposit to your selected bank account",
         minInr: STANDARD_PAYOUT_MIN_INR,
         maxInr: null,
         disabledReason: !selectedCdm
@@ -439,7 +440,7 @@ export function CheckoutFlow() {
         type: "upi",
         name: "UPI",
         details: selectedUpi ? selectedUpi.upiId : "Add Payment Method",
-        description: selectedUpi?.accountHolder || "UPI payout for eligible orders",
+    description: selectedUpi?.accountHolder || "Fast payout for eligible INR amounts",
         minInr: UPI_MIN_INR,
         maxInr: null,
         disabledReason: !selectedUpi
@@ -465,7 +466,7 @@ export function CheckoutFlow() {
         details: selectedBank
           ? `${selectedBank.bankName} • ${selectedBank.accountHolder || "Account holder"} • ${selectedBank.accountNumber} • ${selectedBank.ifscCode}`
           : "Add Payment Method",
-        description: "Direct account payout after verification",
+    description: "Direct transfer to your selected account",
         minInr: STANDARD_PAYOUT_MIN_INR,
         maxInr: null,
         disabledReason: !selectedBank
@@ -622,32 +623,31 @@ export function CheckoutFlow() {
   return (
     <LazyMotion features={domAnimation}>
       <div
-        className={`min-h-screen bg-[var(--dashboard-bg)] px-4 pt-4 sm:px-6 lg:px-8 ${
+        className={`dashboard-page ${
           step === 4 ? "pb-10" : "pb-36"
         }`}
       >
-        <div className="mx-auto max-w-lg lg:max-w-3xl">
+        <div className="dashboard-page-inner dashboard-page-inner-narrow">
         <m.header
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="dashboard-hero-panel mb-5 rounded-[1.75rem] p-4 sm:p-5"
+          className="dashboard-page-header"
         >
-          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/70 ring-1 ring-sidebar-border">
-            <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
-            Secure payout
-          </p>
-          <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground sm:text-2xl">
-            Withdraw to INR
-          </h1>
-          <p className="mt-1.5 text-sm leading-6 text-sidebar-foreground/60">
-            Live rate{" "}
-            {rateLoading ? (
-              <span className="inline-block h-4 w-14 animate-pulse rounded bg-emerald-100 align-middle" />
-            ) : (
-              <>₹{effectiveRate.toFixed(2)}</>
-            )}{" "}
-            · No platform fee
-          </p>
+          <div className="min-w-0">
+            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/70 ring-1 ring-sidebar-border">
+              <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
+              Wallet payout
+            </p>
+            <h1 className="dashboard-page-title">Withdraw to INR</h1>
+            <p className="dashboard-page-subtitle">
+              Rate{" "}
+              {rateLoading ? (
+                <span className="inline-block h-4 w-14 animate-pulse rounded bg-emerald-100 align-middle" />
+              ) : (
+                <>₹{effectiveRate.toFixed(2)}</>
+              )}
+            </p>
+          </div>
         </m.header>
 
         {step < 4 && <ProgressRail step={step} />}
@@ -661,7 +661,7 @@ export function CheckoutFlow() {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              transition={{ duration: 0.22, ease: premiumEase }}
               className="space-y-4"
             >
               <div className="dashboard-card rounded-[1.5rem] p-5 sm:p-6">
@@ -672,7 +672,7 @@ export function CheckoutFlow() {
                   Choose source
                 </h2>
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Use your AMOTCX wallet balance.
+                  Use verified USDT already credited to your wallet.
                 </p>
                 <div className="mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
@@ -690,11 +690,11 @@ export function CheckoutFlow() {
                       href="/wallet"
                       className="premium-tap inline-flex h-11 items-center justify-center rounded-xl border border-sidebar-border bg-white px-4 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent dark:bg-white/[0.04]"
                     >
-                      Add funds
+                      Add wallet funds
                     </Link>
                     <span className="inline-flex items-center gap-2 rounded-xl bg-sidebar-accent px-4 py-3 text-sm font-medium text-sidebar-foreground/72 ring-1 ring-sidebar-border">
                       <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
-                      Debited only after confirmation.
+                      Balance is reserved only when you submit.
                     </span>
                   </div>
                 </div>
@@ -715,7 +715,7 @@ export function CheckoutFlow() {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              transition={{ duration: 0.22, ease: premiumEase }}
               className="space-y-4"
             >
               <button
@@ -734,7 +734,7 @@ export function CheckoutFlow() {
                       Step 2
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
-                      Enter amount
+                      Enter withdrawal amount
                     </h2>
                   </m.div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
@@ -762,7 +762,7 @@ export function CheckoutFlow() {
                     {rateRefreshing ? (
                       <Skeleton className="h-7 w-36 rounded-full" />
                     ) : rateLockRemaining > 0 ? (
-                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-950/55 dark:text-emerald-200 dark:ring-emerald-400/25">
+                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-sidebar-border dark:bg-white/[0.06] dark:text-emerald-200 dark:ring-white/10">
                         Rate locked for {rateLockRemaining}s
                       </span>
                     ) : lockedRate ? (
@@ -779,7 +779,7 @@ export function CheckoutFlow() {
 
                 <div className="mt-5 grid gap-4">
                   <div>
-                    <Label className="text-sm text-sidebar-foreground/70">You sell</Label>
+                    <Label className="text-sm text-sidebar-foreground/70">You withdraw</Label>
                     <div className="relative mt-2">
                       <Input
                         type="number"
@@ -860,7 +860,7 @@ export function CheckoutFlow() {
                           disabled
                             ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55 dark:border-red-400/25 dark:bg-red-950/15"
                             : selected
-                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_rgba(12,94,55,0.1)] dark:border-emerald-400/45 dark:bg-emerald-400/10"
+                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_-26px_rgba(12,94,55,0.52)] dark:border-emerald-400/30 dark:bg-white/[0.05]"
                               : "border-sidebar-border bg-white dark:border-emerald-400/18 dark:bg-black/20"
                         }`}
                       >
@@ -963,7 +963,7 @@ export function CheckoutFlow() {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              transition={{ duration: 0.22, ease: premiumEase }}
               className="space-y-4"
             >
               <button
@@ -1011,11 +1011,11 @@ export function CheckoutFlow() {
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <ReceiptTile label="You sell" value={`${formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT`} highlight />
+                    <ReceiptTile label="You withdraw" value={`${formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT`} highlight />
                     <ReceiptTile label="You receive" value={formatInr(inrAmount)} highlight />
                   </div>
 
-                  <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+                  <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
                     <SummaryRow label="Source" value="AMOTCX Wallet" />
                     <SummaryRow label="Payout" value={payout.name} />
                     <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
@@ -1080,23 +1080,23 @@ function SuccessReceipt({
       key="step-4"
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 280, damping: 26 }}
+      transition={{ duration: 0.24, ease: premiumEase }}
       className="mx-auto max-w-md pb-6"
     >
-      <div className="overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-emerald-400/20 dark:bg-[#07120d]/94 dark:shadow-[0_24px_80px_rgba(0,0,0,0.62)]">
-        <div className="bg-gradient-to-br from-sidebar-primary/12 via-emerald-50/80 to-white px-6 pb-8 pt-10 text-center">
+      <div className="overflow-hidden rounded-[1.75rem] border border-sidebar-border/70 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.62)]">
+        <div className="bg-[var(--dashboard-bg)] px-6 pb-8 pt-10 text-center">
           <m.div
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 320, damping: 20, delay: 0.1 }}
-            className="mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white shadow-[0_12px_40px_rgba(12,94,55,0.2)] ring-4 ring-emerald-100/80"
+            transition={{ duration: 0.2, ease: premiumEase, delay: 0.08 }}
+            className="mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white shadow-[0_18px_42px_-30px_rgba(12,94,55,0.55)] ring-4 ring-emerald-100/70"
           >
             <CheckCircle2 className="h-10 w-10 text-emerald-700" />
           </m.div>
           <m.h2
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
+            transition={{ duration: 0.18, ease: premiumEase, delay: 0.12 }}
             className="text-2xl font-semibold tracking-tight text-sidebar-foreground"
           >
             Order created
@@ -1104,7 +1104,7 @@ function SuccessReceipt({
           <m.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
+            transition={{ duration: 0.18, ease: premiumEase, delay: 0.16 }}
             className="mx-auto mt-2 max-w-xs text-sm leading-6 text-sidebar-foreground/60"
           >
             Your wallet balance was debited. INR settlement is now queued for admin review.
@@ -1114,7 +1114,7 @@ function SuccessReceipt({
         <m.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
+          transition={{ duration: 0.18, ease: premiumEase, delay: 0.18 }}
           className="space-y-4 px-5 pb-6 pt-2 sm:px-6"
         >
           <m.div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
@@ -1129,7 +1129,7 @@ function SuccessReceipt({
             <ReceiptTile label="You receive" value={inr} highlight />
           </div>
 
-          <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/8">
+          <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
             <ReceiptRow label="Source" value="AMOTCX Wallet" />
@@ -1140,12 +1140,12 @@ function SuccessReceipt({
         <m.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
-          className="border-t border-emerald-950/8 px-5 pb-6 pt-2 sm:px-6"
+          transition={{ duration: 0.18, ease: premiumEase, delay: 0.2 }}
+          className="border-t border-sidebar-border/70 px-5 pb-6 pt-2 sm:px-6"
         >
           <Button
             onClick={onDone}
-            className="h-14 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_40px_rgba(12,94,55,0.22)] hover:bg-sidebar-primary/90"
+            className="h-14 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_16px_36px_-24px_rgba(12,94,55,0.74)] hover:bg-sidebar-primary/90"
           >
             Done
             <ArrowRight className="ml-2 h-5 w-5" />

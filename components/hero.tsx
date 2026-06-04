@@ -480,7 +480,7 @@ const flowSteps = [
     num: "02",
     icon: SendIcon,
     title: "Deposit USDT",
-    desc: "Add funds to dedicated wallet and upload the TX hash. and get funds added in your otc account.",
+    desc: "Add USDT to your AMOTCX wallet, paste the TX hash, and use verified funds for INR withdrawals.",
     accent: "bg-blue-50 text-blue-600",
     
   },

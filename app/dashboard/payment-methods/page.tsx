@@ -31,24 +31,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type ModalType = "cdm" | "upi" | "bank";
+const premiumEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 const sectionMeta = {
   cdm: {
     title: "CDM Cash Deposit",
     addLabel: "Add CDM",
     empty: "No CDM details added yet",
+  emptyHelp: "Add bank details exactly as they should be used for CDM payouts.",
     icon: BadgeIndianRupee,
   },
   upi: {
     title: "UPI IDs",
     addLabel: "Add UPI",
     empty: "No UPI IDs added yet",
+  emptyHelp: "Use UPI for eligible smaller payouts.",
     icon: Smartphone,
   },
   bank: {
     title: "Bank Accounts",
     addLabel: "Add Bank",
     empty: "No bank accounts added yet",
+  emptyHelp: "Use bank accounts for larger INR settlements.",
     icon: Building,
   },
 } as const;
@@ -191,7 +195,7 @@ export default function PaymentMethodsPage() {
     : {
         initial: { opacity: 0, y: 14 },
         animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.24 },
+        transition: { duration: 0.22, ease: premiumEase },
       };
 
   const renderMethodCard = (method: PaymentMethod, type: ModalType) => {
@@ -218,7 +222,7 @@ export default function PaymentMethodsPage() {
           <div className="flex items-center gap-2">
             <h3 className="font-medium text-sidebar-foreground truncate">{title}</h3>
             {method.primary && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-sidebar-primary/20 text-sidebar-primary flex items-center gap-1">
+              <span className="flex items-center gap-1 rounded-full bg-sidebar-accent px-2 py-0.5 text-xs text-sidebar-primary ring-1 ring-sidebar-border">
                 <Star className="w-3 h-3" />
                 Primary
               </span>
@@ -263,29 +267,34 @@ export default function PaymentMethodsPage() {
   const renderSection = (type: ModalType, methods: PaymentMethod[]) => {
     const Icon = sectionMeta[type].icon;
     return (
-      <motion.section {...reveal} className="mb-8">
+      <motion.section {...reveal} className="mb-6 sm:mb-7">
         <div className="flex items-center justify-between mb-4 gap-3">
-          <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2">
+          <h2 className="dashboard-section-title">
             <Icon className="w-5 h-5" />
             {sectionMeta[type].title}
           </h2>
           <Button
             onClick={() => openAddModal(type)}
             size="sm"
-            className="min-h-11 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
+            className="premium-tap min-h-11 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2 shadow-[0_14px_30px_-24px_rgba(12,94,55,0.68)]"
           >
             <Plus className="w-4 h-4" />
             {sectionMeta[type].addLabel}
           </Button>
         </div>
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <AnimatePresence initial={false}>
             {methods.map((method) => renderMethodCard(method, type))}
           </AnimatePresence>
           {methods.length === 0 && (
-            <div className="text-center py-8 dashboard-card rounded-[1.35rem]">
-              <Icon className="w-12 h-12 mx-auto text-sidebar-foreground/30 mb-3" />
-              <p className="text-sidebar-foreground/60">{sectionMeta[type].empty}</p>
+            <div className="dashboard-card rounded-[1.35rem] px-6 py-9 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-accent text-sidebar-foreground/45 ring-1 ring-sidebar-border">
+                <Icon className="h-7 w-7" />
+              </div>
+              <p className="font-semibold text-sidebar-foreground">{sectionMeta[type].empty}</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-sidebar-foreground/55">
+                {sectionMeta[type].emptyHelp}
+              </p>
             </div>
           )}
         </div>
@@ -294,19 +303,21 @@ export default function PaymentMethodsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
-      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
-        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
-          Payment Methods
-        </h1>
-        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
-          Manage payout details.
-        </p>
-      </motion.div>
+    <div className="dashboard-page">
+      <div className="dashboard-page-inner">
+        <motion.div {...reveal} className="dashboard-page-header">
+          <div className="min-w-0">
+            <h1 className="dashboard-page-title">Payment Methods</h1>
+            <p className="dashboard-page-subtitle">
+              Saved INR payout destinations.
+            </p>
+          </div>
+        </motion.div>
 
-      {renderSection("cdm", cdmAccounts)}
-      {renderSection("upi", upiAccounts)}
-      {renderSection("bank", bankAccounts)}
+        {renderSection("cdm", cdmAccounts)}
+        {renderSection("upi", upiAccounts)}
+        {renderSection("bank", bankAccounts)}
+      </div>
 
       <AnimatePresence>
         {isModalOpen && (
@@ -317,13 +328,14 @@ export default function PaymentMethodsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: premiumEase }}
           />
           <motion.div
             className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto -translate-y-1/2 rounded-[1.5rem] border border-sidebar-border bg-sidebar p-6 shadow-2xl"
             initial={{ opacity: 0, scale: 0.96, y: "-46%" }}
             animate={{ opacity: 1, scale: 1, y: "-50%" }}
             exit={{ opacity: 0, scale: 0.96, y: "-46%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            transition={{ duration: 0.2, ease: premiumEase }}
           >
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-sidebar-foreground">

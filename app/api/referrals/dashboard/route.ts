@@ -7,6 +7,7 @@ import type {
   ReferralRewardRow,
 } from '@/lib/db/types'
 import { REFERRAL_RATE_PER_TRANSACTION } from '@/lib/referrals/config'
+import { jsonError } from '@/lib/security/api'
 
 type ReferralProfile = Pick<
   Profile,
@@ -44,7 +45,7 @@ export async function GET() {
   } = await supabase.auth.getUser()
 
   if (userError || !user) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
+    return jsonError('Authentication required.', 401)
   }
 
   const db = createOptionalServiceClient() ?? supabase
@@ -74,16 +75,16 @@ export async function GET() {
   ])
 
   if (profileRes.error) {
-    return NextResponse.json({ error: profileRes.error.message }, { status: 500 })
+    return jsonError('Could not load referral dashboard.', 500)
   }
   if (rewardsRes.error) {
-    return NextResponse.json({ error: rewardsRes.error.message }, { status: 500 })
+    return jsonError('Could not load referral dashboard.', 500)
   }
   if (payoutsRes.error) {
-    return NextResponse.json({ error: payoutsRes.error.message }, { status: 500 })
+    return jsonError('Could not load referral dashboard.', 500)
   }
   if (referralsRes.error) {
-    return NextResponse.json({ error: referralsRes.error.message }, { status: 500 })
+    return jsonError('Could not load referral dashboard.', 500)
   }
 
   const profile = profileRes.data as ReferralProfile
@@ -110,7 +111,7 @@ export async function GET() {
       .order('created_at', { ascending: false })
 
     if (ordersRes.error) {
-      return NextResponse.json({ error: ordersRes.error.message }, { status: 500 })
+      return jsonError('Could not load referral dashboard.', 500)
     }
     orderRows = ordersRes.data ?? []
   }

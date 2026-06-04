@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
+import { jsonError } from '@/lib/security/api'
 
 function readNumber(value: string | undefined, fallback: number) {
   const parsed = Number(value)
@@ -15,7 +16,7 @@ export async function GET() {
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
 
   const { data, error } = await supabase
@@ -25,7 +26,7 @@ export async function GET() {
     .maybeSingle()
 
   if (error) {
-    return NextResponse.json({ error: 'Could not load deposit wallet settings.' }, { status: 500 })
+    return jsonError('Could not load deposit wallet settings.', 500)
   }
 
   const config = parseWalletDepositConfig(data?.value)

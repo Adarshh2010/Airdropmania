@@ -31,10 +31,6 @@ export async function GET(request: NextRequest) {
   })
 
   if (error) {
-    console.info('[AMOTCX password recovery] server verifyOtp failed', {
-      type,
-      error: error.message,
-    })
     return recoveryRedirect(request, RECOVERY_ERROR_PATH)
   }
 

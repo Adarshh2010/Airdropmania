@@ -88,25 +88,26 @@ export default function ProfilePage() {
       };
 
   return (
-    <div className="min-h-screen bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
-      <motion.div {...reveal} className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6">
-        <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-sidebar-foreground">
-          Profile
-        </h1>
-        <p className="text-sidebar-foreground/60 mt-2 text-sm leading-6">
-          Account, security, and preferences.
-        </p>
-      </motion.div>
+    <div className="dashboard-page">
+      <div className="dashboard-page-inner">
+        <motion.div {...reveal} className="dashboard-page-header">
+          <div className="min-w-0">
+            <h1 className="dashboard-page-title">Profile</h1>
+            <p className="dashboard-page-subtitle">
+              Identity, contact, and security settings.
+            </p>
+          </div>
+        </motion.div>
 
       {/* Profile Info */}
       <motion.div
         {...reveal}
         className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
       >
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
+          <h2 className="dashboard-section-title">
             <User className="w-5 h-5" />
-            Personal Information
+            Identity details
           </h2>
           {!isEditing && (
             <Button
@@ -120,8 +121,8 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <div className="flex items-center gap-4 sm:gap-6 mb-6">
-          <div className="w-20 h-20 rounded-3xl bg-sidebar-primary/20 flex items-center justify-center shadow-[0_14px_40px_rgba(12,94,55,0.14)]">
+        <div className="mb-6 flex items-center gap-4 sm:gap-6">
+          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-sidebar-accent shadow-[0_18px_42px_-34px_rgba(18,25,32,0.42)] ring-1 ring-sidebar-border">
             <span className="text-2xl font-semibold text-sidebar-primary">
               {user.initials || getInitials(formData.name, formData.email)}
             </span>
@@ -136,9 +137,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-6">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
           <div>
-            <Label className="text-sidebar-foreground/60 text-sm">
+            <Label className="dashboard-label">
               Full Name
             </Label>
             {isEditing ? (
@@ -147,7 +148,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                className="mt-2 bg-white border-sidebar-border text-sidebar-foreground"
+                className="dashboard-field mt-2"
               />
             ) : (
               <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
@@ -158,7 +159,7 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <Label className="text-sidebar-foreground/60 text-sm">
+            <Label className="dashboard-label">
               Email Address
             </Label>
             {isEditing ? (
@@ -166,7 +167,7 @@ export default function ProfilePage() {
                 type="email"
                 value={formData.email}
                 readOnly
-                className="mt-2 bg-white border-sidebar-border text-sidebar-foreground"
+                className="dashboard-field mt-2"
               />
             ) : (
               <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
@@ -177,8 +178,8 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <Label className="text-sidebar-foreground/60 text-sm">
-              Phone Number
+            <Label className="dashboard-label">
+              Verified phone
             </Label>
             {isEditing ? (
               <Input
@@ -187,7 +188,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
                 }
-                className="mt-2 bg-white border-sidebar-border text-sidebar-foreground"
+                className="dashboard-field mt-2"
               />
             ) : (
               <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
@@ -234,19 +235,19 @@ export default function ProfilePage() {
         {...reveal}
         className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
       >
-        <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2 mb-6">
+        <h2 className="dashboard-section-title mb-5 sm:mb-6">
           <Bell className="w-5 h-5" />
-          Notification Preferences
+          Notifications
         </h2>
 
-        <div className="space-y-4">
-          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
+        <div className="space-y-3 sm:space-y-4">
+          <div className="premium-row flex items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent p-4">
             <div>
               <p className="font-medium text-sidebar-foreground">
                 Order updates
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Status changes and payouts.
+                    Wallet credits, reviews, and payout status.
               </p>
             </div>
             <Switch
@@ -257,13 +258,13 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent p-4">
             <div>
               <p className="font-medium text-sidebar-foreground">
-                Promotions
+                    Product updates
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Offers and announcements.
+                    Important platform announcements.
               </p>
             </div>
             <Switch
@@ -274,13 +275,13 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent p-4">
             <div>
               <p className="font-medium text-sidebar-foreground">
                 Security alerts
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Account access and changes.
+                    Login and account-change notices.
               </p>
             </div>
             <Switch
@@ -298,19 +299,19 @@ export default function ProfilePage() {
         {...reveal}
         className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
       >
-        <h2 className="text-lg font-semibold text-sidebar-foreground flex items-center gap-2 mb-6">
+        <h2 className="dashboard-section-title mb-5 sm:mb-6">
           <Lock className="w-5 h-5" />
           Security
         </h2>
 
         <div className="space-y-4">
-          <div className="premium-row flex items-center justify-between gap-4 p-4 rounded-2xl bg-sidebar-accent">
+          <div className="premium-row flex items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent p-4">
             <div>
               <p className="font-medium text-sidebar-foreground">
-                Change Password
+              Change password
               </p>
               <p className="text-sm text-sidebar-foreground/60">
-                Update your password.
+              Keep account access secure.
               </p>
             </div>
             <Button
@@ -324,6 +325,7 @@ export default function ProfilePage() {
 
         </div>
       </motion.div>
+      </div>
     </div>
   );
 }

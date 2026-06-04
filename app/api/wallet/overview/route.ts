@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { jsonError } from '@/lib/security/api'
 
 export async function GET() {
   const supabase = await createClient()
@@ -9,7 +10,7 @@ export async function GET() {
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
 
   const [balanceRes, transactionsRes, depositsRes] = await Promise.all([
@@ -34,13 +35,13 @@ export async function GET() {
   ])
 
   if (balanceRes.error) {
-    return NextResponse.json({ error: balanceRes.error.message }, { status: 500 })
+    return jsonError('Could not load wallet balance.', 500)
   }
   if (transactionsRes.error) {
-    return NextResponse.json({ error: transactionsRes.error.message }, { status: 500 })
+    return jsonError('Could not load wallet activity.', 500)
   }
   if (depositsRes.error) {
-    return NextResponse.json({ error: depositsRes.error.message }, { status: 500 })
+    return jsonError('Could not load deposit activity.', 500)
   }
 
   return NextResponse.json({

@@ -8,6 +8,14 @@ import {
 } from '@/lib/db/wallet'
 import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
 import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
+import {
+  getClientIp,
+  hashForLog,
+  jsonError,
+  rateLimit,
+  requireSameOrigin,
+  safeErrorMessage,
+} from '@/lib/security/api'
 
 async function getWalletAddress(
   supabase: SupabaseClient,
@@ -54,6 +62,15 @@ function createBearerClient(accessToken: string) {
 }
 
 export async function POST(request: Request) {
+  const originError = requireSameOrigin(request)
+  if (originError) return originError
+
+  const ipLimit = rateLimit('wallet-deposit-ip', getClientIp(request), {
+    limit: 180,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
   const cookieSupabase = await createClient()
   const bearerToken = getBearerToken(request)
   let supabase: SupabaseClient = bearerToken ? createBearerClient(bearerToken) : cookieSupabase
@@ -71,19 +88,19 @@ export async function POST(request: Request) {
     }
   }
 
-  console.info('[wallet:deposit] auth checked', {
-    hasBearerToken: Boolean(bearerToken),
-    hasUser: Boolean(user),
-    authError: authError?.message ?? null,
-  })
-
   if (authError || !user) {
     console.warn('[wallet:deposit] unauthorized verification request', {
       hasBearerToken: Boolean(bearerToken),
-      authError: authError?.message ?? null,
+      authFailed: Boolean(authError),
     })
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
+
+  const userLimit = rateLimit('wallet-deposit-user', user.id, {
+    limit: 80,
+    windowMs: 60_000,
+  })
+  if (userLimit) return userLimit
 
   try {
     const body = (await request.json()) as {
@@ -96,9 +113,9 @@ export async function POST(request: Request) {
     const receiverWallet = await getWalletAddress(supabase, network)
 
     console.info('[wallet:deposit] verification requested', {
-      userId: user.id,
+      user: hashForLog(user.id),
       network,
-      txHash,
+      tx: hashForLog(txHash),
     })
 
     const existing = await supabase
@@ -109,27 +126,21 @@ export async function POST(request: Request) {
 
     if (existing.error) {
       console.error('[wallet:deposit] duplicate check failed', {
-        userId: user.id,
+        user: hashForLog(user.id),
         network,
-        txHash,
+        tx: hashForLog(txHash),
         error: existing.error.message,
       })
-      return NextResponse.json(
-        { error: 'Could not verify transaction status.' },
-        { status: 400 },
-      )
+      return jsonError('Could not verify transaction status.', 400)
     }
 
     if (existing.data) {
       console.warn('[wallet:deposit] duplicate transaction rejected', {
-        userId: user.id,
+        user: hashForLog(user.id),
         network,
-        txHash,
+        tx: hashForLog(txHash),
       })
-      return NextResponse.json(
-        { error: 'Already credited' },
-        { status: 409 },
-      )
+      return jsonError('Already credited', 409)
     }
 
     const verification = await verifyWalletDeposit({
@@ -139,10 +150,7 @@ export async function POST(request: Request) {
     })
 
     if (!verification.amount || verification.amount <= 0) {
-      return NextResponse.json(
-        { error: 'No USDT amount was detected in this transaction.' },
-        { status: 422 },
-      )
+      return jsonError('No USDT amount was detected in this transaction.', 422)
     }
 
     const { data, error } = await supabase.rpc('credit_wallet_deposit', {
@@ -155,9 +163,9 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error('[wallet:deposit] credit rpc failed', {
-        userId: user.id,
+        user: hashForLog(user.id),
         network,
-        txHash,
+        tx: hashForLog(txHash),
         amount: verification.amount,
         error: error.message,
       })
@@ -165,9 +173,9 @@ export async function POST(request: Request) {
         error.code === '23505' ||
         /duplicate|deposit_requests_tx_hash_unique_idx|tx_hash/i.test(error.message)
       ) {
-        return NextResponse.json({ error: 'Already credited' }, { status: 409 })
+        return jsonError('Already credited', 409)
       }
-      return NextResponse.json({ error: error.message }, { status: 400 })
+      return jsonError(safeErrorMessage(error, 'Deposit verification failed.'), 400)
     }
 
     const { data: balance } = await supabase
@@ -178,9 +186,9 @@ export async function POST(request: Request) {
       .maybeSingle()
 
     console.info('[wallet:deposit] deposit credited', {
-      userId: user.id,
+      user: hashForLog(user.id),
       network,
-      txHash,
+      tx: hashForLog(txHash),
       amount: verification.amount,
       balance: Number(balance?.available_balance ?? 0),
     })
@@ -191,12 +199,9 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error('[wallet:deposit] verification failed', {
-      userId: user.id,
-      error: error instanceof Error ? error.message : 'Deposit verification failed.',
+      user: hashForLog(user.id),
+      error: safeErrorMessage(error, 'Deposit verification failed.'),
     })
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Deposit verification failed.' },
-      { status: 400 },
-    )
+    return jsonError(safeErrorMessage(error, 'Deposit verification failed.'), 400)
   }
 }

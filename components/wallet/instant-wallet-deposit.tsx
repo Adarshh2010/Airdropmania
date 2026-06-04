@@ -168,9 +168,7 @@ async function getSupabaseAccessToken() {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) {
-    console.warn("[AMOTCX instant deposit] Unable to read Supabase session", {
-      message: error.message,
-    });
+    return null;
   }
 
   return data.session?.access_token ?? null;
@@ -353,26 +351,6 @@ export function InstantWalletDeposit({
           : "Connect wallet";
 
   useEffect(() => {
-    console.log("[AMOTCX instant deposit wallet]", {
-      selectedNetwork: network,
-      walletType: connectedWallet.walletType,
-      walletAddress: connectedWallet.walletAddress,
-      solanaPublicKey: connectedWallet.solanaPublicKey,
-      connectedChainId,
-      expectedChainId: target?.chainId ?? null,
-      isConnected: connectedWallet.isConnected,
-    });
-  }, [
-    connectedChainId,
-    connectedWallet.isConnected,
-    connectedWallet.solanaPublicKey,
-    connectedWallet.walletAddress,
-    connectedWallet.walletType,
-    network,
-    target?.chainId,
-  ]);
-
-  useEffect(() => {
     if (connectedWallet.isCompatible && staleWalletError) {
       setError(null);
     }
@@ -421,12 +399,7 @@ export function InstantWalletDeposit({
         const walletClient = await primaryWallet.getWalletClient(String(target.chainId));
         const chainId = await walletClient.getChainId();
         if (!cancelled) setConnectedChainId(Number(chainId));
-      } catch (err) {
-        console.warn("[AMOTCX instant deposit wallet] Unable to read EVM chain", {
-          selectedNetwork: network,
-          expectedChainId: target.chainId,
-          message: err instanceof Error ? err.message : String(err),
-        });
+      } catch {
         if (!cancelled) setConnectedChainId(null);
       } finally {
         if (!cancelled) setCheckingChain(false);
@@ -507,12 +480,6 @@ export function InstantWalletDeposit({
     for (let attempt = 0; attempt < 45; attempt += 1) {
       try {
         const accessToken = await getSupabaseAccessToken();
-        console.info("[AMOTCX instant deposit] verifying transaction", {
-          network,
-          txHash: nextTxHash,
-          attempt: attempt + 1,
-          hasAccessToken: Boolean(accessToken),
-        });
         const result = await submitWalletDeposit({ network, txHash: nextTxHash, accessToken });
         clearWalletOverviewCache();
         const creditedAmount = Number(result.deposit?.amount ?? 0);
@@ -917,36 +884,29 @@ export function InstantWalletDeposit({
               animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, y: 12, scale: 0.985 }}
               transition={{ duration: 0.24, ease: "easeOut" }}
-              className="w-full max-w-md rounded-[1.5rem] border border-emerald-200/70 bg-white p-5 text-sidebar-foreground shadow-[0_30px_90px_-50px_rgba(0,0,0,0.6)] dark:border-emerald-400/15 dark:bg-[#06140d] dark:text-emerald-50"
+              className="w-full max-w-md rounded-[1.5rem] border border-sidebar-border/70 bg-white p-5 text-sidebar-foreground shadow-[0_30px_90px_-50px_rgba(0,0,0,0.6)] dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)]"
             >
-              <span className="relative mx-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-[0_16px_32px_-20px_rgba(16,185,129,0.9)]">
-                {!prefersReducedMotion && (
-                  <m.span
-                    className="absolute inset-0 rounded-2xl bg-emerald-400/45"
-                    animate={{ scale: [1, 1.55], opacity: [0.45, 0] }}
-                    transition={{ duration: 1.1, repeat: 2, ease: "easeOut" }}
-                  />
-                )}
+              <span className="relative mx-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_42px_-30px_rgba(12,94,55,0.58)] ring-1 ring-emerald-100/70 dark:text-[#06120c] dark:ring-emerald-400/20">
                 <CheckCircle2 className="relative h-7 w-7" />
               </span>
               <div className="mt-4 text-center">
                 <h3 className="text-xl font-semibold">Funds Added Successfully</h3>
-                <p className="mt-1 text-sm text-sidebar-foreground/55 dark:text-emerald-50/60">Your AMOTCX balance has been updated.</p>
+                <p className="mt-1 text-sm text-sidebar-foreground/55">Your AMOTCX balance has been updated.</p>
               </div>
               <div className="mt-5 rounded-2xl bg-sidebar-accent/60 p-4 text-sm dark:bg-white/[0.04]">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sidebar-foreground/55 dark:text-emerald-50/60">Amount deposited</span>
+                  <span className="text-sidebar-foreground/55">Amount deposited</span>
                   <span className="font-semibold">
                     {formatWalletUsdt(credited?.amount ?? numericAmount)} USDT
                   </span>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-sidebar-foreground/55 dark:text-emerald-50/60">Network</span>
+                  <span className="text-sidebar-foreground/55">Network</span>
                   <span className="font-semibold">{target.label}</span>
                 </div>
                 {txHash && (
-                  <Link href={`${target.explorerTxUrl}${txHash}`} target="_blank" className="mt-3 flex items-center justify-between gap-3 text-sidebar-primary underline-offset-4 hover:underline dark:text-emerald-200">
-                    <span className="text-sidebar-foreground/55 no-underline dark:text-emerald-50/60">TX hash</span>
+                  <Link href={`${target.explorerTxUrl}${txHash}`} target="_blank" className="mt-3 flex items-center justify-between gap-3 text-sidebar-primary underline-offset-4 hover:underline">
+                    <span className="text-sidebar-foreground/55 no-underline">TX hash</span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold">
                       {truncateAddress(txHash)}
                       <ExternalLink className="h-3.5 w-3.5" />

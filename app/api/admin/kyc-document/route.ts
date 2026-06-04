@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/auth/admin'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import { getClientIp, jsonError, rateLimit } from '@/lib/security/api'
 
 function normalizeStoragePath(value: string) {
   const decoded = decodeURIComponent(value)
@@ -10,24 +11,41 @@ function normalizeStoragePath(value: string) {
 
   const marker = '/kyc-documents/'
   const idx = decoded.indexOf(marker)
-  if (idx < 0) return decoded
+  if (idx < 0) return null
   return decoded.slice(idx + marker.length).split('?')[0].replace(/^\/+/, '')
+}
+
+function isSafeStoragePath(value: string | null): value is string {
+  return Boolean(
+    value &&
+      value.length <= 512 &&
+      !value.startsWith('http') &&
+      !value.includes('..') &&
+      !value.includes('//') &&
+      /^[A-Za-z0-9/_ .@-]+$/.test(value),
+  )
 }
 
 export async function GET(request: NextRequest) {
   const { supabase, isAdmin } = await requireAdmin()
   if (!isAdmin) {
-    return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })
+    return jsonError('Admin access required.', 403)
   }
+
+  const ipLimit = rateLimit('admin-kyc-document-ip', getClientIp(request), {
+    limit: 120,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
 
   const rawStoragePath = request.nextUrl.searchParams.get('path')?.trim()
   if (!rawStoragePath) {
-    return NextResponse.json({ error: 'Document path is required.' }, { status: 400 })
+    return jsonError('Document path is required.', 400)
   }
   const storagePath = normalizeStoragePath(rawStoragePath)
 
-  if (storagePath.startsWith('http')) {
-    return NextResponse.json({ signedUrl: storagePath })
+  if (!isSafeStoragePath(storagePath)) {
+    return jsonError('Invalid document path.', 400)
   }
 
   const db = createOptionalServiceClient() ?? supabase
@@ -47,10 +65,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      { error: error?.message ?? 'Could not create document preview URL.' },
-      { status: 500 },
-    )
+    return jsonError('Could not create document preview URL.', 500)
   }
 
   return NextResponse.json({ signedUrl: data.signedUrl })

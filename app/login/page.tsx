@@ -8,7 +8,7 @@ import { Eye, EyeOff, ArrowLeft, ArrowRight, BadgeCheck, Check, Sparkles } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInWithEmail } from "@/lib/auth";
+import { describeAuthError, signInWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
@@ -271,7 +271,7 @@ export default function LoginPage() {
       if (error) {
         submitLockedRef.current = false;
         setIsLoading(false);
-        setAuthError(error.message);
+        setAuthError(describeAuthError(error));
         setShakeKey((k) => k + 1); // trigger shake
         return;
       }

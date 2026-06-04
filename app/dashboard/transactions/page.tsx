@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
-import { fetchUserOrders } from "@/lib/db/orders";
+import { fetchUserOrders } from "@/lib/db/order-queries";
 import { formatInrCompact, orderToUiTransaction } from "@/lib/db/format";
 import type { UiTransaction } from "@/lib/db/types";
 import {
@@ -77,7 +77,7 @@ const statusConfig = {
 const filters = [
   { id: "all", label: "All" },
   { id: "awaiting_verification", label: "Awaiting" },
-  { id: "usdt_received", label: "USDT" },
+  { id: "usdt_received", label: "Verified" },
   { id: "inr_sent", label: "INR Sent" },
   { id: "completed", label: "Completed" },
   { id: "refund_support", label: "Refund" },
@@ -135,26 +135,26 @@ export default function TransactionsPage() {
   });
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--dashboard-bg)] p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto w-full min-w-0 max-w-6xl">
+    <div className="dashboard-page">
+      <div className="dashboard-page-inner">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: "easeOut" }}
-          className="dashboard-hero-panel mb-6 rounded-[1.75rem] p-5 sm:p-6"
+          className="dashboard-page-header"
         >
-          <h1 className="text-2xl font-semibold tracking-tight text-sidebar-foreground lg:text-3xl">
-            Transactions
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-sidebar-foreground/60">
-            Track orders, payouts, and settlement status.
-          </p>
+          <div className="min-w-0">
+            <h1 className="dashboard-page-title">Transactions</h1>
+            <p className="dashboard-page-subtitle">
+              Track withdrawals and settlement status.
+            </p>
+          </div>
         </motion.div>
 
         <div className="mb-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Total Transactions" value={String(transactions.length)} />
           <Stat
-            label="In Verification"
+            label="Under Review"
             value={String(
               transactions.filter((t) =>
                 ["awaiting_verification", "usdt_received", "inr_sent"].includes(
@@ -167,14 +167,14 @@ export default function TransactionsPage() {
             label="Completed"
             value={String(transactions.filter((t) => t.status === "completed").length)}
           />
-          <Stat label="Total Volume" value={totalVolume} />
+          <Stat label="Total INR Settled" value={totalVolume} />
         </div>
 
         <div className="mb-5 flex min-w-0 flex-col gap-3 lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sidebar-foreground/35" />
             <Input
-              placeholder="Search transactions or CDM payout mode"
+              placeholder="Search order, amount, or payout method"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               className="h-12 rounded-2xl border-sidebar-border bg-white pl-12 text-sidebar-foreground shadow-sm dark:bg-white/[0.04]"
@@ -187,9 +187,9 @@ export default function TransactionsPage() {
                 variant={statusFilter === filter.id ? "default" : "outline"}
                 size="sm"
                 onClick={() => setStatusFilter(filter.id)}
-                className={`h-11 shrink-0 rounded-xl ${
+                className={`premium-tap h-11 shrink-0 rounded-xl ${
                   statusFilter === filter.id
-                    ? "bg-sidebar-primary text-white"
+                    ? "bg-sidebar-primary text-white shadow-[0_14px_30px_-24px_rgba(12,94,55,0.68)]"
                     : "border-sidebar-border bg-white text-sidebar-foreground/70 hover:bg-sidebar-accent dark:bg-white/[0.04]"
                 }`}
               >
@@ -228,7 +228,7 @@ export default function TransactionsPage() {
               >
                 <button
                   onClick={() => setExpandedTxn(isExpanded ? null : txn.id)}
-                  className="premium-row w-full max-w-full p-4 text-left hover:bg-emerald-50/35 dark:hover:bg-emerald-400/[0.04] sm:p-5"
+                  className="premium-row w-full max-w-full p-4 text-left hover:bg-sidebar-accent/55 dark:hover:bg-white/[0.04] sm:p-5"
                 >
                   <div className="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap">
                     <div
@@ -241,7 +241,7 @@ export default function TransactionsPage() {
                         <p className="min-w-0 truncate font-semibold text-sidebar-foreground">
                           {txn.amount}
                         </p>
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
+                        <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-xs font-medium text-sidebar-foreground/60 ring-1 ring-sidebar-border">
                           {txn.chain}
                         </span>
                       </div>
@@ -277,7 +277,7 @@ export default function TransactionsPage() {
                     animate={prefersReducedMotion ? undefined : { opacity: 1, height: "auto" }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, height: 0 }}
                     transition={{ duration: 0.22, ease: "easeOut" }}
-                    className="overflow-hidden border-t border-emerald-950/10 dark:border-emerald-400/15"
+                    className="overflow-hidden border-t border-sidebar-border/70 dark:border-white/10"
                   >
                   <div className="p-4 sm:p-5">
                     <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -287,9 +287,9 @@ export default function TransactionsPage() {
                       <Detail label="Date & Time" value={txn.date} />
                     </div>
 
-                    <div className="mt-5 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-emerald-950/10">
+                    <div className="mt-5 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
                       <p className="mb-4 text-sm font-semibold text-sidebar-foreground">
-                        Status Timeline
+                        Settlement timeline
                       </p>
                       {txn.status === "refund_support" ? (
                         <div className="flex items-start gap-3 rounded-2xl bg-rose-50 p-4 text-sm ring-1 ring-rose-100">
@@ -314,7 +314,7 @@ export default function TransactionsPage() {
                                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                                     isDone
                                       ? "bg-sidebar-primary text-white"
-                                      : "bg-white text-sidebar-foreground/35 ring-1 ring-slate-200"
+                                      : "bg-white text-sidebar-foreground/35 ring-1 ring-slate-200 dark:bg-white/[0.04] dark:ring-white/10"
                                   }`}
                                 >
                                   {isDone ? <CheckCircle className="h-4 w-4" /> : index + 1}
@@ -348,9 +348,14 @@ export default function TransactionsPage() {
           })}
 
           {!loading && filteredTransactions.length === 0 && (
-            <div className="dashboard-card rounded-[1.35rem] py-12 text-center">
-              <Filter className="mx-auto mb-4 h-12 w-12 text-sidebar-foreground/30" />
-              <p className="text-sidebar-foreground/60">No transactions found</p>
+            <div className="dashboard-card rounded-[1.35rem] px-6 py-12 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-accent text-sidebar-foreground/45 ring-1 ring-sidebar-border">
+                <Filter className="h-7 w-7" />
+              </div>
+              <p className="font-semibold text-sidebar-foreground">No matching activity</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-sidebar-foreground/55">
+                Try another status, order reference, amount, or payout method.
+              </p>
             </div>
           )}
         </div>
@@ -361,8 +366,8 @@ export default function TransactionsPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-[0_10px_35px_rgba(16,24,40,0.05)]">
-      <p className="text-xs text-sidebar-foreground/55">{label}</p>
+    <div className="dashboard-compact-card min-w-0 overflow-hidden p-4">
+      <p className="dashboard-label">{label}</p>
       <p className="mt-1 truncate text-[clamp(1rem,4.5vw,1.25rem)] font-semibold text-sidebar-foreground">{value}</p>
     </div>
   );
@@ -378,8 +383,8 @@ function Detail({
   hash?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-      <p className="mb-1 text-xs text-sidebar-foreground/55">{label}</p>
+    <div className="dashboard-compact-card min-w-0 p-3">
+      <p className="dashboard-label mb-1">{label}</p>
       <div className="flex min-w-0 items-center gap-2">
         <p
           className={`min-w-0 truncate text-sm text-sidebar-foreground ${

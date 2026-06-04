@@ -1,4 +1,5 @@
 import type { WalletDepositNetwork } from '@/lib/db/wallet'
+import { hashForLog } from '@/lib/security/api'
 
 type VerificationInput = {
   network: WalletDepositNetwork
@@ -292,15 +293,15 @@ async function verifyTronTransfer(input: VerificationInput) {
 
   if (expectedReceiverHex !== configuredReceiverHex) {
     console.warn('[wallet:trc20] platform wallet differs from TRON_DEPOSIT_ADDRESS', {
-      txHash: input.txHash,
-      platformWallet: input.receiverWallet,
-      tronDepositAddress: expectedReceiver,
+      tx: hashForLog(input.txHash),
+      platformWallet: hashForLog(input.receiverWallet),
+      tronDepositAddress: hashForLog(expectedReceiver),
     })
   }
 
   console.info('[wallet:trc20] verifying deposit with TronGrid', {
-    txHash: input.txHash,
-    expectedReceiver,
+    tx: hashForLog(input.txHash),
+    expectedReceiver: hashForLog(expectedReceiver),
     contract: TRON_USDT_CONTRACT,
   })
 
@@ -323,7 +324,7 @@ async function verifyTronTransfer(input: VerificationInput) {
     }
 
     console.info('[wallet:trc20] deposit verified', {
-      txHash: input.txHash,
+      tx: hashForLog(input.txHash),
       amount,
       blockNumber: info.blockNumber,
       blockTimeStamp: info.blockTimeStamp,
@@ -339,7 +340,7 @@ async function verifyTronTransfer(input: VerificationInput) {
     } satisfies DepositVerificationResult
   } catch (error) {
     console.error('[wallet:trc20] verification failed', {
-      txHash: input.txHash,
+      tx: hashForLog(input.txHash),
       error: error instanceof Error ? error.message : 'Unknown verification error',
     })
     throw error
@@ -436,15 +437,15 @@ async function verifySolanaTransfer(input: VerificationInput) {
 
   if (envReceiver && configuredReceiver && configuredReceiver !== envReceiver) {
     console.warn('[wallet:sol] platform wallet differs from SOLANA_DEPOSIT_ADDRESS', {
-      txHash: input.txHash,
-      platformWallet: configuredReceiver,
-      solanaDepositAddress: envReceiver,
+      tx: hashForLog(input.txHash),
+      platformWallet: hashForLog(configuredReceiver),
+      solanaDepositAddress: hashForLog(envReceiver),
     })
   }
 
   console.info('[wallet:sol] verifying deposit with Solana RPC', {
-    txHash: input.txHash,
-    expectedReceiver,
+    tx: hashForLog(input.txHash),
+    expectedReceiver: hashForLog(expectedReceiver),
     mint: usdtMint,
   })
 
@@ -490,10 +491,10 @@ async function verifySolanaTransfer(input: VerificationInput) {
     }> = []
 
     console.info('[wallet:sol] transaction token mints detected', {
-      txHash: input.txHash,
+      tx: hashForLog(input.txHash),
       expectedMint: usdtMint,
       detectedMints,
-      expectedReceiver,
+      expectedReceiver: hashForLog(expectedReceiver),
     })
 
     let sawUsdt = false
@@ -544,11 +545,15 @@ async function verifySolanaTransfer(input: VerificationInput) {
 
     if (amountRaw <= ZERO_BIGINT) {
       console.warn('[wallet:sol] no matching USDT deposit found', {
-        txHash: input.txHash,
+        tx: hashForLog(input.txHash),
         expectedMint: usdtMint,
         detectedMints,
-        expectedReceiver,
-        positiveUsdtCandidates,
+        expectedReceiver: hashForLog(expectedReceiver),
+        positiveUsdtCandidates: positiveUsdtCandidates.map((candidate) => ({
+          ...candidate,
+          tokenAccount: hashForLog(candidate.tokenAccount),
+          owner: hashForLog(candidate.owner),
+        })),
         sawExpectedReceiverTokenBalance,
       })
       if (sawUsdt && sawExpectedReceiverTokenBalance) {
@@ -568,7 +573,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
     const amount = parseUnits(amountRaw, decimals)
 
     console.info('[wallet:sol] deposit verified', {
-      txHash: input.txHash,
+      tx: hashForLog(input.txHash),
       amount,
       slot: transaction.slot,
       confirmations,
@@ -584,7 +589,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
     } satisfies DepositVerificationResult
   } catch (error) {
     console.error('[wallet:sol] verification failed', {
-      txHash: input.txHash,
+      tx: hashForLog(input.txHash),
       error: error instanceof Error ? error.message : 'Unknown verification error',
     })
     throw error

@@ -118,7 +118,7 @@ const depositSteps = [
   },
   {
     title: "Verify",
-    text: "Paste TX hash",
+    text: "Paste transaction hash",
     icon: ClipboardPaste,
   },
   {
@@ -127,6 +127,8 @@ const depositSteps = [
     icon: CheckCircle2,
   },
 ];
+
+const premiumEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 const emptyOverview: WalletOverview = {
   balance: 0,
@@ -270,7 +272,7 @@ export function WalletPage() {
       const text = await navigator.clipboard.readText();
       if (text) setTxHash(text.trim());
     } catch {
-      setError("Paste TX hash manually.");
+      setError("Paste the transaction hash to continue.");
     }
   }
 
@@ -314,8 +316,8 @@ export function WalletPage() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--dashboard-bg)] p-3 sm:p-6 lg:p-8">
-        <div className="mx-auto max-w-7xl space-y-3 sm:space-y-4 lg:space-y-5">
+      <div className="dashboard-page">
+        <div className="dashboard-page-inner dashboard-page-inner-wide space-y-3 sm:space-y-4 lg:space-y-5">
 
           <m.section
             initial={motionInitial}
@@ -365,7 +367,7 @@ export function WalletPage() {
             </div>
           </m.section>
 
-          <section className="rounded-[1.35rem] border border-sidebar-primary/20 bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(251,250,246,0.76))] p-3 shadow-[0_22px_58px_-46px_rgba(12,40,24,0.58)] backdrop-blur dark:border-emerald-400/20 dark:bg-[linear-gradient(180deg,rgba(3,18,11,0.96),rgba(3,12,8,0.92))] sm:rounded-[2rem] sm:p-4">
+          <section className="rounded-[1.35rem] border border-sidebar-border/70 bg-[var(--dashboard-panel-bg)] p-3 shadow-[0_22px_58px_-48px_rgba(18,25,32,0.34)] backdrop-blur dark:border-white/10 sm:rounded-[2rem] sm:p-4">
             <div className="flex items-center gap-3 px-1 pb-3 sm:px-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sm font-bold text-white shadow-[0_12px_26px_-18px_rgba(12,94,55,0.85)]">
                 1
@@ -380,7 +382,7 @@ export function WalletPage() {
               </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto rounded-[1.15rem] bg-sidebar-accent/55 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-emerald-950/35 sm:grid sm:grid-cols-4 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2 overflow-x-auto rounded-[1.15rem] bg-sidebar-accent/55 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-white/[0.04] sm:grid sm:grid-cols-4 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
               {networks.map((item) => {
                 const selected = network === item.id;
                 return (
@@ -397,15 +399,15 @@ export function WalletPage() {
                     className={cn(
                       "relative min-w-[154px] overflow-hidden rounded-[1rem] px-3 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40 active:scale-[0.985] sm:min-w-0 sm:px-4",
                       selected
-                        ? "text-sidebar-foreground shadow-[0_18px_40px_-32px_rgba(12,94,55,0.78)] dark:text-emerald-50"
-                        : "text-sidebar-foreground/64 hover:bg-white/45 dark:text-emerald-50/55 dark:hover:bg-emerald-400/[0.06]",
+                        ? "text-sidebar-foreground shadow-[0_18px_40px_-34px_rgba(18,25,32,0.42)]"
+                        : "text-sidebar-foreground/64 hover:bg-white/45 dark:hover:bg-white/[0.05]",
                     )}
                   >
                     {selected && (
                       <m.span
                         layoutId="wallet-network-segment"
-                        className="absolute inset-0 rounded-[1rem] border border-sidebar-primary/45 bg-white shadow-sm dark:border-emerald-400/30 dark:bg-[#06140d]"
-                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        className="absolute inset-0 rounded-[1rem] border border-sidebar-primary/35 bg-white shadow-sm dark:border-emerald-400/20 dark:bg-[var(--dashboard-panel-bg-strong)]"
+                        transition={{ duration: 0.2, ease: premiumEase }}
                       />
                     )}
                     <span className="relative flex items-center gap-3">
@@ -419,10 +421,10 @@ export function WalletPage() {
                         />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-sidebar-foreground dark:text-emerald-50">
+                        <span className="block text-sm font-semibold text-sidebar-foreground">
                           {item.label}
                         </span>
-                        <span className="mt-0.5 block text-xs text-sidebar-foreground/52 dark:text-emerald-50/50">
+                        <span className="mt-0.5 block text-xs text-sidebar-foreground/52">
                           {item.fee} · {item.speed}
                         </span>
                       </span>
@@ -439,7 +441,7 @@ export function WalletPage() {
                   animate={motionEnter}
                   exit={motionExit}
                   transition={{ duration: 0.24, ease: "easeOut" }}
-                  className="mt-3 flex flex-col gap-2 rounded-2xl border border-sidebar-border/70 bg-white/58 p-2.5 dark:border-emerald-400/15 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between"
+                  className="mt-3 flex flex-col gap-2 rounded-2xl border border-sidebar-border/70 bg-white/58 p-2.5 dark:border-white/10 dark:bg-white/[0.04] sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-2 px-1">
                     <CheckCircle2 className="h-4 w-4 text-sidebar-primary dark:text-emerald-300" />
@@ -465,7 +467,7 @@ export function WalletPage() {
             initial={motionInitial}
             animate={motionEnter}
             transition={{ duration: 0.26, ease: "easeOut" }}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-sidebar-border bg-white/72 p-1 shadow-sm backdrop-blur dark:border-emerald-400/15 dark:bg-[rgba(3,18,11,0.72)]"
+            className="grid grid-cols-2 gap-2 rounded-2xl border border-sidebar-border bg-white/72 p-1 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.04]"
           >
             {[
               { id: "deposit" as const, label: "Deposit", icon: ArrowDownCircle },
@@ -487,7 +489,7 @@ export function WalletPage() {
                     <m.span
                       layoutId="wallet-view-tab"
                       className="absolute inset-0 rounded-xl bg-sidebar-primary shadow-[0_12px_26px_-20px_rgba(12,94,55,0.75)]"
-                      transition={{ type: "spring", stiffness: 430, damping: 36 }}
+                      transition={{ duration: 0.2, ease: premiumEase }}
                     />
                   )}
                   <span className="relative inline-flex items-center gap-2">
@@ -511,8 +513,8 @@ export function WalletPage() {
                   initial={prefersReducedMotion ? false : { opacity: 0, x: 42, scale: 0.985 }}
                   animate={prefersReducedMotion ? undefined : { opacity: 1, x: 0, scale: 1 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, x: -42, scale: 0.985 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.9 }}
-                  className="rounded-[1.35rem] border border-sidebar-border/70 bg-white/72 p-3 shadow-[0_18px_52px_-46px_rgba(12,40,24,0.46)] backdrop-blur dark:border-emerald-400/15 dark:bg-[linear-gradient(180deg,rgba(3,18,11,0.9),rgba(3,12,8,0.82))] sm:rounded-[2rem] sm:p-4"
+                  transition={{ duration: 0.22, ease: premiumEase }}
+                  className="rounded-[1.35rem] border border-sidebar-border/70 bg-white/72 p-3 shadow-[0_18px_52px_-46px_rgba(18,25,32,0.34)] backdrop-blur dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] sm:rounded-[2rem] sm:p-4"
                 >
                   <div className="mb-3 flex items-center gap-3 px-1 sm:px-2">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sm font-bold text-white shadow-[0_12px_26px_-18px_rgba(12,94,55,0.85)]">
@@ -538,11 +540,11 @@ export function WalletPage() {
                     className={cn(
                       "relative overflow-hidden rounded-[1.25rem] border p-4 text-left transition-all duration-200 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40",
                       depositMethod === "instant"
-                        ? "border-sidebar-primary/45 bg-sidebar-primary/[0.06] shadow-[0_14px_34px_-24px_rgba(12,94,55,0.65)] dark:border-emerald-400/30 dark:bg-emerald-400/[0.07]"
-                        : "border-sidebar-border/70 bg-white/72 dark:border-emerald-400/10 dark:bg-emerald-950/20",
+                        ? "border-sidebar-primary/40 bg-sidebar-primary/[0.055] shadow-[0_14px_34px_-26px_rgba(12,94,55,0.48)] dark:border-emerald-400/20 dark:bg-white/[0.05]"
+                        : "border-sidebar-border/70 bg-white/72 dark:border-white/10 dark:bg-white/[0.035]",
                       instantDisabled
                         ? "cursor-not-allowed opacity-60"
-                        : "hover:-translate-y-0.5 hover:scale-[1.01]",
+                        : "hover:border-sidebar-primary/35",
                     )}
                   >
                     {depositMethod === "instant" && (
@@ -588,10 +590,10 @@ export function WalletPage() {
                       setError(null);
                     }}
                     className={cn(
-                      "relative overflow-hidden rounded-[1.25rem] border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.01] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40",
+                      "relative overflow-hidden rounded-[1.25rem] border p-4 text-left transition-all duration-200 hover:border-sidebar-primary/35 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40",
                       depositMethod === "manual"
-                        ? "border-sidebar-primary/45 bg-sidebar-primary/[0.06] shadow-[0_14px_34px_-24px_rgba(12,94,55,0.65)] dark:border-emerald-400/30 dark:bg-emerald-400/[0.07]"
-                        : "border-sidebar-border/70 bg-white/72 dark:border-emerald-400/10 dark:bg-emerald-950/20",
+                        ? "border-sidebar-primary/40 bg-sidebar-primary/[0.055] shadow-[0_14px_34px_-26px_rgba(12,94,55,0.48)] dark:border-emerald-400/20 dark:bg-white/[0.05]"
+                        : "border-sidebar-border/70 bg-white/72 dark:border-white/10 dark:bg-white/[0.035]",
                     )}
                   >
                     {depositMethod === "manual" && (
@@ -625,8 +627,8 @@ export function WalletPage() {
                   initial={prefersReducedMotion ? false : { opacity: 0, x: 42, scale: 0.985 }}
                   animate={prefersReducedMotion ? undefined : { opacity: 1, x: 0, scale: 1 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, x: -42, scale: 0.985 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.9 }}
-                  className="rounded-[1.35rem] border border-sidebar-border/70 bg-white/72 p-3 pb-24 shadow-[0_18px_52px_-46px_rgba(12,40,24,0.46)] backdrop-blur dark:border-emerald-400/15 dark:bg-[linear-gradient(180deg,rgba(3,18,11,0.9),rgba(3,12,8,0.82))] sm:rounded-[2rem] sm:p-4 sm:pb-4"
+                  transition={{ duration: 0.22, ease: premiumEase }}
+                  className="rounded-[1.35rem] border border-sidebar-border/70 bg-white/72 p-3 pb-24 shadow-[0_18px_52px_-46px_rgba(18,25,32,0.34)] backdrop-blur dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] sm:rounded-[2rem] sm:p-4 sm:pb-4"
                 >
                   <div className="mb-3 rounded-[1.15rem] border border-sidebar-border/70 bg-white/60 p-3 dark:border-white/10 dark:bg-white/[0.04]">
                     <div className="flex items-center justify-between gap-3">
@@ -755,7 +757,7 @@ export function WalletPage() {
                                 type="button"
                                 onClick={copyAddress}
                                 disabled={!activeAddress}
-                                className="absolute right-2 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 text-xs font-semibold text-sidebar-primary shadow-sm ring-1 ring-emerald-100 transition-all duration-200 hover:scale-[1.02] hover:bg-emerald-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25 sm:h-10 sm:gap-2 sm:px-3 sm:text-sm"
+                                className="absolute right-2 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 text-xs font-semibold text-sidebar-primary shadow-sm ring-1 ring-emerald-100 transition-all duration-200 hover:bg-emerald-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25 sm:h-10 sm:gap-2 sm:px-3 sm:text-sm"
                                 aria-label="Copy deposit address"
                               >
                                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -774,7 +776,7 @@ export function WalletPage() {
                             <div className="flex gap-3">
                               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-200" />
                               <p className="leading-6">
-                                Send only {activeNetwork.label} USDT.
+                                Send only USDT on {activeNetwork.label}.
                               </p>
                             </div>
                           </div>
@@ -802,7 +804,7 @@ export function WalletPage() {
 
                       <div className={cn(
                         "mt-5 rounded-[1.35rem] border border-sidebar-border/70 bg-white/62 p-4 shadow-sm dark:bg-black/14 sm:p-5",
-                        error && "motion-safe:animate-pulse",
+                        error && "border-rose-200/70 dark:border-rose-400/20",
                       )}>
                         <div className="flex items-center justify-between gap-3">
                           <div>
@@ -810,7 +812,7 @@ export function WalletPage() {
                               Verify
                             </p>
                             <h3 className="mt-1 text-lg font-semibold text-sidebar-foreground">
-                              Paste TX hash
+                              Paste transaction hash
                             </h3>
                           </div>
                           {message && (
@@ -834,7 +836,7 @@ export function WalletPage() {
                             type="button"
                             variant="outline"
                             onClick={() => void pasteTxHash()}
-                            className="h-[52px] min-h-[52px] rounded-2xl border-sidebar-border px-5 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                            className="h-[52px] min-h-[52px] rounded-2xl border-sidebar-border px-5 transition-all duration-200 active:scale-[0.98]"
                           >
                             <ClipboardPaste className="mr-2 h-4 w-4" />
                             Paste
@@ -884,7 +886,7 @@ export function WalletPage() {
                         <Button
                           onClick={() => void submitDeposit()}
                           disabled={submitting || !txHash.trim() || !activeAddress}
-                          className="mt-4 h-[52px] min-h-[52px] w-full rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.8)] transition-all duration-200 hover:scale-[1.01] hover:bg-sidebar-primary/90 active:scale-[0.985] disabled:scale-100"
+                          className="mt-4 h-[52px] min-h-[52px] w-full rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.7)] transition-all duration-200 hover:bg-sidebar-primary/90 active:scale-[0.985] disabled:scale-100"
                         >
                           {submitting ? (
                             <span className="inline-flex items-center gap-2">
@@ -927,7 +929,7 @@ export function WalletPage() {
                   <button
                     type="button"
                     onClick={() => void load()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border bg-white/70 px-3 py-2 text-xs font-semibold text-sidebar-foreground/60 transition-all duration-200 hover:scale-[1.02] hover:text-sidebar-foreground active:scale-[0.98] dark:bg-white/5"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border bg-white/70 px-3 py-2 text-xs font-semibold text-sidebar-foreground/60 transition-all duration-200 hover:text-sidebar-foreground active:scale-[0.98] dark:bg-white/5"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Refresh

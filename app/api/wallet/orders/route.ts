@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { PaymentSnapshot } from '@/lib/db/types'
+import {
+  getClientIp,
+  jsonError,
+  rateLimit,
+  requireSameOrigin,
+  safeErrorMessage,
+} from '@/lib/security/api'
 
 const UPI_MIN_INR = 3000
 const STANDARD_PAYOUT_MIN_INR = 10000
@@ -27,6 +34,15 @@ function startOfTodayUtc() {
 }
 
 export async function POST(request: Request) {
+  const originError = requireSameOrigin(request)
+  if (originError) return originError
+
+  const ipLimit = rateLimit('wallet-order-ip', getClientIp(request), {
+    limit: 30,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -34,8 +50,14 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
+
+  const userLimit = rateLimit('wallet-order-user', user.id, {
+    limit: 12,
+    windowMs: 60_000,
+  })
+  if (userLimit) return userLimit
 
   try {
     const body = (await request.json()) as {
@@ -66,6 +88,9 @@ export async function POST(request: Request) {
       inrAmount < STANDARD_PAYOUT_MIN_INR
     ) {
       throw new Error('Minimum ₹10,000 required.')
+    }
+    if (paymentMode !== 'upi' && paymentMode !== 'cdm' && paymentMode !== 'bank') {
+      throw new Error('Select a valid payment method before submitting.')
     }
 
     const { data: profile } = await supabase
@@ -110,7 +135,7 @@ export async function POST(request: Request) {
     })
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 })
+      return jsonError(safeErrorMessage(error, 'Could not create wallet order.'), 400)
     }
 
     const { data: balance } = await supabase
@@ -125,9 +150,6 @@ export async function POST(request: Request) {
       balance: Number(balance?.available_balance ?? 0),
     })
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Could not create wallet order.' },
-      { status: 400 },
-    )
+    return jsonError(safeErrorMessage(error, 'Could not create wallet order.'), 400)
   }
 }

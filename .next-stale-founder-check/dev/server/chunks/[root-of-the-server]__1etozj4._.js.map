@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 76, "column": 0}, "map": {"version":3,"sources":["file:///Users/adarshupadhyay/Desktop/files/otc-crypto-ui-polish/proxy.ts"],"sourcesContent":["import { NextResponse, type NextRequest } from 'next/server'\n\nexport async function proxy(request: NextRequest) {\n  if (process.env.NODE_ENV === 'development') {\n    return NextResponse.next()\n  }\n\n  const { middleware: authMiddleware } = await import('./lib/supabase/root-middleware')\n  return authMiddleware(request)\n}\n\nexport const config = {\n  matcher: [\n    '/((?!_next/static|_next/image|favicon.ico|.*\\\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',\n  ],\n}\n"],"names":["proxy","request","next","authMiddleware","config","matcher"],"mappings":";;;;;;AAAA;;AAEO,eAAeA,MAAMC,OAAoB;IAC9C,wCAA4C;QAC1C,OAAO,+SAAY,CAACC,IAAI;IAC1B;;;IAEA,MAAoBC;AAEtB;AAEO,MAAMC,SAAS;IACpBC,SAAS;QACP;KACD;AACH"}}]
-}

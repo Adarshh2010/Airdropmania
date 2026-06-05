@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Gift,
   CalendarClock,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -259,47 +260,58 @@ export default function DashboardPage() {
         initial={reveal}
         animate={show}
         transition={{ duration: 0.24, ease: "easeOut" }}
-        className="mb-5 grid gap-3 sm:grid-cols-3 lg:mb-8"
+        className="mb-5 grid gap-3 md:grid-cols-3 lg:mb-8"
       >
-        <Link href="/wallet" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Wallet</p>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
-            {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
-          </p>
-          <p className="mt-1 text-sm text-sidebar-foreground/55">Verified funds ready to withdraw</p>
-        </Link>
-        <Link href="/swp" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-                Upcoming Withdrawal
-              </p>
-              <p className="mt-2 truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
-                {loading
-                  ? "..."
-                  : swpPlan
-                    ? formatInr(swpPlan.amount)
-                    : "Set SWP"}
-              </p>
-              <p className="mt-1 truncate text-sm text-sidebar-foreground/55">
-                {swpPlan
-                  ? `${formatSwpShortDate(swpPlan.next_execution_date)} · In ${daysUntilSwp(swpPlan.next_execution_date) ?? 0} days`
-                  : "Monthly payout"}
-              </p>
-            </div>
-            <CalendarClock className="h-5 w-5 shrink-0 text-sidebar-primary" />
+        <Link href="/wallet" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Wallet balance</p>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
+              <Wallet className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+              {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
+            </p>
+            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Verified funds ready to withdraw</p>
           </div>
         </Link>
-        <Link href="/create-order" className="dashboard-card premium-tap rounded-[1.4rem] p-4">
+        <Link href="/swp" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
-              <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
-              <p className="mt-1 text-sm text-sidebar-foreground/55">Choose amount and payout account.</p>
-            </div>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-28px_rgba(12,94,55,0.8)]">
-              <ArrowRight className="h-5 w-5" />
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+              SWP
+            </p>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
+              <CalendarClock className="h-4 w-4" />
             </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+              {loading
+                ? "..."
+                : swpPlan
+                  ? formatInr(swpPlan.amount)
+                  : "Set SWP"}
+            </p>
+            <p className="mt-1 truncate text-sm leading-5 text-sidebar-foreground/55">
+              {swpPlan
+                ? `${formatSwpShortDate(swpPlan.next_execution_date)} · In ${daysUntilSwp(swpPlan.next_execution_date) ?? 0} days`
+                : "Monthly payout"}
+            </p>
+          </div>
+        </Link>
+        <Link href="/create-order" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-28px_rgba(12,94,55,0.8)]">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
+            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Choose amount and payout account.</p>
           </div>
         </Link>
       </motion.div>

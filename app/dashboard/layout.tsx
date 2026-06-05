@@ -46,6 +46,8 @@ const navItems = [
   { name: "How It Works",    href: "/how-it-works",     icon: BookOpenText,    short: "Guide" },
 ];
 
+const userPanelPrefetchRoutes = Array.from(new Set(navItems.map((item) => item.href)));
+
 function guideHrefForPath(pathname: string) {
   if (pathname === "/dashboard") return "/how-it-works#dashboard";
   if (pathname.startsWith("/wallet")) return "/how-it-works#wallet";
@@ -301,9 +303,11 @@ function SidebarContent({
 function MobileDrawer({
   open,
   onClose,
+  onNavClick,
 }: {
   open: boolean;
   onClose: () => void;
+  onNavClick: (href: string) => void;
 }) {
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -329,16 +333,22 @@ function MobileDrawer({
       <aside
         className="lg:hidden fixed inset-y-0 left-0 z-50 w-[270px] flex flex-col overflow-hidden"
         style={{
-          transform: open ? "translateX(0)" : "translateX(-100%)",
+          transform: open ? "translate3d(0,0,0)" : "translate3d(-100%,0,0)",
           transition: "transform 0.26s cubic-bezier(0.32, 0, 0.15, 1)",
           background: "var(--dashboard-shell)",
           backdropFilter: "blur(28px) saturate(200%)",
           WebkitBackdropFilter: "blur(28px) saturate(200%)",
           borderRight: "1px solid var(--dashboard-border-soft)",
           boxShadow: "var(--dashboard-shadow)",
+          willChange: open ? "transform" : "auto",
         }}
       >
-        <SidebarContent onNavClick={() => onClose()} />
+        <SidebarContent
+          onNavClick={(href) => {
+            onNavClick(href);
+            onClose();
+          }}
+        />
       </aside>
     </>
   );
@@ -353,10 +363,41 @@ export default function DashboardLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const router = useRouter();
 
   const pathname = usePathname();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const prefetchUserPanelRoutes = () => {
+      if (cancelled) return;
+      userPanelPrefetchRoutes.forEach((href) => {
+        router.prefetch(href);
+      });
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      const idleId = idleWindow.requestIdleCallback(prefetchUserPanelRoutes, { timeout: 1800 });
+      return () => {
+        cancelled = true;
+        idleWindow.cancelIdleCallback?.(idleId);
+      };
+    }
+
+    const timeoutId = window.setTimeout(prefetchUserPanelRoutes, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [router]);
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {
@@ -464,6 +505,7 @@ export default function DashboardLayout({
       <MobileDrawer
         open={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        onNavClick={handleNavClick}
       />
 
       <PageGuideButton />
@@ -478,20 +520,20 @@ export default function DashboardLayout({
               initial={
                 shouldReduceMotion
                   ? { opacity: 1 }
-                  : { opacity: 0, y: 10, scale: 0.997, filter: "blur(4px)" }
+                  : { opacity: 0, y: 6 }
               }
               animate={
                 shouldReduceMotion
                   ? { opacity: 1 }
-                  : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+                  : { opacity: 1, y: 0 }
               }
               exit={
                 shouldReduceMotion
                   ? { opacity: 1 }
-                  : { opacity: 0, y: -6, scale: 0.998, filter: "blur(2px)" }
+                  : { opacity: 0, y: -4 }
               }
               transition={{
-                duration: shouldReduceMotion ? 0 : 0.22,
+                duration: shouldReduceMotion ? 0 : 0.16,
                 ease: [0.22, 1, 0.36, 1],
               }}
             >

@@ -13,7 +13,6 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
@@ -681,7 +680,6 @@ export function InstantWalletDeposit({
           </h2>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-          <Sparkles className="h-3.5 w-3.5" />
           {target?.label ?? network.toUpperCase()}
         </span>
       </div>

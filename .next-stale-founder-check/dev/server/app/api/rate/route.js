@@ -1,0 +1,10 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/rate/route.js")
+R.c("server/chunks/app_api_rate_route_ts_0b1iw0c._.js")
+R.c("server/chunks/0o1p_next_11jjpc_._.js")
+R.c("server/chunks/01gf_@supabase_postgrest-js_dist_index_mjs_0k2eoz8._.js")
+R.c("server/chunks/1p9y_@supabase_auth-js_dist_module_0jju3px._.js")
+R.c("server/chunks/node_modules__pnpm_09c9at7._.js")
+R.c("server/chunks/[root-of-the-server]__11oqmvv._.js")
+R.c("server/chunks/_next-internal_server_app_api_rate_route_actions_05_lmrv.js")
+R.m("[project]/node_modules/.pnpm/next@16.2.7_@babel+core@7.29.7_react-dom@19.2.6_react@19.2.6__react@19.2.6/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/api/rate/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)")
+module.exports=R.m("[project]/node_modules/.pnpm/next@16.2.7_@babel+core@7.29.7_react-dom@19.2.6_react@19.2.6__react@19.2.6/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/api/rate/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

@@ -13,6 +13,7 @@ import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-cli
 import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 
 /* ─── variants ──────────────────────────────────────────────── */
@@ -366,9 +367,7 @@ export default function LoginPage() {
                 {/* Brand */}
                 <motion.div variants={itemUp} className="flex items-center gap-2.5 mb-8">
                   <BrandMark size="lg" />
-                  <span className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]">
-                    AMOTCX
-                  </span>
+                  <BrandWordmark className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]" />
                   
                 </motion.div>
 

@@ -10,6 +10,7 @@ import { Menu, X, Activity, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRate } from "@/components/rate-provider";
 import { BrandMark } from "@/components/brand-mark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_ROUTES } from "@/lib/domain";
 
@@ -51,9 +52,7 @@ export function Navbar() {
         <div className="flex items-center justify-between h-16 lg:h-20">
           <Link href="/" className="flex items-center gap-2.5 group">
             <BrandMark size="lg" />
-            <span className="text-xl font-extrabold text-foreground hidden sm:block tracking-[-0.02em]">
-              AMOTCX
-            </span>
+            <BrandWordmark className="hidden text-xl font-extrabold tracking-[-0.02em] text-foreground sm:block" />
           </Link>
 
           <div className="hidden xl:flex items-center gap-1 rounded-full bg-white/78 px-2 py-2 shadow-sm ring-1 ring-border/70 dark:bg-white/10 dark:ring-white/10">

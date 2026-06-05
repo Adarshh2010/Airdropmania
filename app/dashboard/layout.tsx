@@ -28,6 +28,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ReferralSync } from "@/components/referral-sync";
 import { useRate } from "@/components/rate-provider";
@@ -117,9 +118,7 @@ function SidebarContent({
           onClick={() => onNavClick?.("/")}
         >
           <BrandMark size="sm" />
-          <span className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]">
-            AMOTCX
-          </span>
+          <BrandWordmark className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--sidebar-foreground)]" />
         </Link>
       </div>
 
@@ -471,9 +470,7 @@ export default function DashboardLayout({
       >
         <Link href={MARKETING_BASE_URL} className="flex items-center gap-2.5 group">
           <BrandMark size="sm" />
-          <span className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]">
-            AMOTCX
-          </span>
+          <BrandWordmark className="text-[14px] font-semibold tracking-[-0.025em] text-[var(--sidebar-foreground)]" />
         </Link>
 
         <div className="flex items-center gap-2">

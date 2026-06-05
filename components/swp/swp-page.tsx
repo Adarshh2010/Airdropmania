@@ -22,10 +22,10 @@ import {
   Trash2,
   Landmark,
   Smartphone,
-  LockKeyhole,
   Info,
   History,
   CircleDollarSign,
+  ChevronDown,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
@@ -77,6 +77,24 @@ const STEPS: { id: FormStep; label: string; short: string }[] = [
 ];
 
 const emptyOverview: SwpOverview = { plans: [], logs: [] };
+
+const swpFaqItems = [
+  {
+    question: "When does AMOTCX create the withdrawal?",
+    answer:
+      "On your scheduled date, AMOTCX checks your wallet balance and creates the withdrawal order only when sufficient balance is available.",
+  },
+  {
+    question: "What happens if the balance is low?",
+    answer:
+      "The payout is skipped in history as insufficient balance. Funds are not deducted, and the next monthly schedule remains in place.",
+  },
+  {
+    question: "Can I pause or edit my SWP?",
+    answer:
+      "Pause, resume, and delete are available anytime. Plan edits are limited to 2 changes within a rolling 15-day period.",
+  },
+] as const;
 
 /* ────────────────────────────────────────────────────────────
    MOTION PRESETS  — 180 ms, decelerate (no bounce)
@@ -605,11 +623,6 @@ export function SwpPage() {
           transition: width 0.6s cubic-bezier(0.22,1,0.36,1);
         }
 
-        .swp-trust-grid {
-          display: grid; grid-template-columns: 1fr; gap: 8px;
-        }
-        @media (min-width: 640px) { .swp-trust-grid { grid-template-columns: repeat(3, 1fr); } }
-
         .swp-soft-panel {
           border: 1px solid var(--dashboard-panel-border);
           background: var(--dashboard-chip-bg);
@@ -751,6 +764,15 @@ export function SwpPage() {
               </ul>
             )}
           </Card>
+        </motion.div>
+
+        {/* ── FAQ ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: DUR, ease: EASE, delay: 0.12 }}
+          className="swp-section"
+        >
+          <SwpFaqSection />
         </motion.div>
 
       </div>
@@ -984,11 +1006,12 @@ function EmptyHero({ onCreateClick }: { onCreateClick: () => void }) {
         </div>
       </div>
 
-      <div className="swp-trust-grid mt-5">
-        <TrustNote icon={<LockKeyhole className="h-3.5 w-3.5" />} text="Consent required before activation" />
-        <TrustNote icon={<Wallet className="h-3.5 w-3.5" />} text="Funds remain in wallet until payout" />
-        <TrustNote icon={<ShieldCheck className="h-3.5 w-3.5" />} text="Runs only with sufficient balance" />
-      </div>
+      <SwpCompactNote
+        className="mt-5"
+        icon={<ShieldCheck className="h-4 w-4" />}
+        title="Protected monthly setup"
+        text="Consent is required before activation. Funds stay in your wallet and payouts run only when balance is sufficient."
+      />
 
       <div className="mt-5">
         <button type="button" onClick={onCreateClick} className="swp-tappable swp-btn-primary sm:!w-auto sm:px-6">
@@ -1070,11 +1093,12 @@ function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
         </div>
       </div>
 
-      <div className="swp-trust-grid mt-3">
-        <TrustNote icon={<Repeat2 className="h-3.5 w-3.5" />} text="Automatic monthly processing" />
-        <TrustNote icon={<Wallet className="h-3.5 w-3.5" />} text="Funds stay in your wallet until execution" />
-        <TrustNote icon={<ShieldCheck className="h-3.5 w-3.5" />} text="Runs only when balance is sufficient" />
-      </div>
+      <SwpCompactNote
+        className="mt-3"
+        icon={<Repeat2 className="h-4 w-4" />}
+        title="Automatic, not prepaid"
+        text="AMOTCX processes the schedule monthly. Funds stay in your wallet until execution and run only when balance is sufficient."
+      />
     </Card>
   );
 }
@@ -1100,12 +1124,68 @@ function buildTimeline(nextDate: string | null | undefined) {
   });
 }
 
-function TrustNote({ icon, text }: { icon: React.ReactNode; text: string }) {
+function SwpCompactNote({
+  icon,
+  title,
+  text,
+  className,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  className?: string;
+}) {
   return (
-    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-2 text-xs text-sidebar-foreground/55">
-      <span className="shrink-0 text-sidebar-foreground/45">{icon}</span>
-      <span>{text}</span>
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-[16px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3.5 py-3.5",
+        className,
+      )}
+    >
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary/10 text-sidebar-primary">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold tracking-[-0.01em] text-sidebar-foreground">{title}</p>
+        <p className="mt-0.5 text-xs leading-5 text-sidebar-foreground/50">{text}</p>
+      </div>
     </div>
+  );
+}
+
+function SwpFaqSection() {
+  return (
+    <Card noPad>
+      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+            FAQ
+          </p>
+          <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
+            Common SWP questions
+          </h2>
+        </div>
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
+          <Info className="h-4 w-4" />
+        </span>
+      </div>
+
+      <Divider />
+
+      <div className="divide-y divide-[var(--dashboard-panel-border)]">
+        {swpFaqItems.map((item) => (
+          <details key={item.question} className="group">
+            <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-sm font-semibold tracking-[-0.01em] text-sidebar-foreground transition-colors duration-200 hover:text-sidebar-primary sm:px-6 [&::-webkit-details-marker]:hidden">
+              <span>{item.question}</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-sidebar-foreground/38 transition-transform duration-200 group-open:rotate-180 group-hover:text-sidebar-primary" />
+            </summary>
+            <p className="px-5 pb-4 text-xs leading-5 text-sidebar-foreground/52 sm:px-6">
+              {item.answer}
+            </p>
+          </details>
+        ))}
+      </div>
+    </Card>
   );
 }
 

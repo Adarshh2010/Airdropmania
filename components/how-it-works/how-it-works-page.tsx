@@ -21,6 +21,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@/components/brand-wordmark";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -81,10 +82,10 @@ export function HowItWorksPage() {
             <div>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1.5 text-xs font-semibold text-sidebar-foreground/55">
                 <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
-                AMOTCX Learning Center
+                <span><BrandWordmark /> Learning Center</span>
               </div>
               <h1 className="max-w-3xl text-3xl font-bold tracking-[-0.045em] text-sidebar-foreground sm:text-5xl">
-                Understand AMOTCX in less than five minutes.
+                Understand <BrandWordmark /> in less than five minutes.
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-sidebar-foreground/58 sm:text-base sm:leading-7">
                 A simple product guide for wallet deposits, INR withdrawals, Smart Withdrawal Plans, transactions, payout destinations, referrals, support, and security.

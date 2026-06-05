@@ -21,6 +21,7 @@ import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import {
   REFERRAL_STORAGE_KEY,
   normalizeReferralCode,
@@ -686,9 +687,7 @@ export default function SignupPage() {
                   <motion.div variants={stagger} initial="hidden" animate="visible">
                     <motion.div variants={itemUp} className="flex items-center gap-2.5 mb-7">
                       <BrandMark size="lg" />
-                      <span className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]">
-                        AMOTCX
-                      </span>
+                      <BrandWordmark className="font-serif text-lg font-semibold text-foreground tracking-[-0.02em]" />
                       
                     </motion.div>
 

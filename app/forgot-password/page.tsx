@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, Mail, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { sendPasswordResetEmail } from "@/lib/auth";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 
@@ -82,9 +83,7 @@ export default function ForgotPasswordPage() {
           <div className="px-7 pb-8 pt-8 sm:px-8">
             <div className="mb-8 flex items-center gap-2.5">
               <BrandMark size="lg" />
-              <span className="font-serif text-lg font-semibold tracking-[-0.02em] text-foreground">
-                AMOTCX
-              </span>
+              <BrandWordmark className="font-serif text-lg font-semibold tracking-[-0.02em] text-foreground" />
             </div>
 
             <div className="mb-7">

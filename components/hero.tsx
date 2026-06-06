@@ -8,11 +8,10 @@
  *
  * Below-fold sections appended (Framer Motion scroll reveals):
  *   1. SettlementFlow  — 4-step process
- *   2. TrustStats      — 6 animated metric cards
- *   3. InfraVisual     — OTC explainer + rail card visual
- *   4. TrustPillars    — 6-pillar security grid
- *   5. JourneyTimeline — milestone roadmap
- *   6. CtaBlock        — final CTA
+ *   2. InfraVisual     — OTC explainer + rail card visual
+ *   3. TrustPillars    — security grid
+ *   4. JourneyTimeline — milestone roadmap
+ *   5. SwpHomeSection  — SWP product highlight
  *
  * Typography: untouched — font-serif extrabold tracking-[-0.055em] everywhere.
  * Mobile-first: useInView margin "-40px", stagger 60ms, no 3D transforms.
@@ -31,10 +30,7 @@ import {
   BadgeIndianRupee,
   Wallet,
   Shield,
-  Zap,
   Lock,
-  Globe,
-  Users,
   TrendingUp,
   Star,
   ChevronRight,
@@ -45,6 +41,7 @@ import {
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
 import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
+import { SwpHomeSection } from "@/components/swp-home-section";
 import { TELEGRAM_SUPPORT_URL } from "@/lib/support-links";
 import { APP_ROUTES } from "@/lib/domain";
 
@@ -336,7 +333,7 @@ function HeroSection() {
               <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
               <span className="text-sm text-muted-foreground font-semibold leading-snug">
                 Trusted OTC settlement for{" "}
-                <strong className="text-foreground">800+</strong> Indian clients
+                <strong className="text-foreground"></strong> Indian clients
               </span>
             </div>
 
@@ -345,16 +342,16 @@ function HeroSection() {
               <br />
               <span className="gradient-text">to INR</span> with
               <br />
-              trusted payouts
+              secured payouts
             </h1>
 
             <p className="mt-5 hidden text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65] sm:block lg:mx-0">
               OTC settlement so clean it feels like a product, not a chat
-              thread. Three years of dealing experience, zero transaction fees,
+              thread. Years of dealing experience, zero transaction fees,
               and fast INR payouts through CDM, UPI, IMPS, and bank rails.
             </p>
             <p className="mx-auto mt-5 max-w-sm text-[1.02rem] leading-[1.6] text-muted-foreground sm:hidden">
-              Three years of dealing experience, zero fees, safe INR payouts,
+             Thousands of dealing experience, zero fees, safe INR payouts,
               and refund support if anything goes wrong.
             </p>
 
@@ -577,71 +574,6 @@ function SettlementFlow() {
         </Reveal>
             </div>
   </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────────
-   2. TRUST STATS
-───────────────────────────────────────────────────────────────── */
-
-const metrics = [
-  { value: "3", suffix: " yrs", label: "Dealing experience", icon: Star },
-  { value: "₹4cr", suffix: "+", label: "Volume settled", icon: TrendingUp },
-  { value: "800", suffix: "+", label: "Clients served", icon: Users },
-  { value: "0", suffix: " fee", label: "Platform charge", icon: Zap },
-  { value: "100", suffix: "%", label: "Safety guarantee", icon: Shield },
-  { value: "<15", suffix: "m", label: "Avg settlement", icon: Zap },
-];
-
-function TrustStats() {
-  return (
-    <section className="relative py-16 sm:py-20 overflow-hidden">
-      <div className="absolute bottom-0 -right-40 w-[500px] h-[400px] bg-primary/10 rounded-full blur-[56px] pointer-events-none" />
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
-        <Reveal className="text-center mb-10">
-          <motion.div variants={fadeUp} custom={0}>
-            <SectionLabel>By the numbers</SectionLabel>
-          </motion.div>
-          <motion.h2
-            variants={fadeUp}
-            custom={1}
-            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-[-0.045em] leading-[1.05]"
-          >
-            Years of doing this{" "}
-            <span className="gradient-text">right</span>
-          </motion.h2>
-        </Reveal>
-
-        <Reveal
-          stagger
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4"
-        >
-          {metrics.map((m, i) => {
-            const Icon = m.icon;
-            return (
-              <motion.div
-                key={m.label}
-                variants={fadeIn}
-                custom={i}
-                className="premium-card hover-lift rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center gap-1.5"
-              >
-                <span className="flex size-8 items-center justify-center rounded-xl bg-[#f2f0ff] text-[#5142f4] mb-0.5">
-                  <Icon className="w-4 h-4" />
-                </span>
-                <p className="font-serif text-2xl sm:text-3xl font-extrabold text-foreground tracking-[-0.04em] leading-none">
-                  {m.value}
-                  <span className="text-accent">{m.suffix}</span>
-                </p>
-                <p className="text-[11px] text-muted-foreground font-semibold leading-snug">
-                  {m.label}
-                </p>
-              </motion.div>
-            );
-          })}
-        </Reveal>
-      </div>
-    </section>
   );
 }
 
@@ -917,7 +849,7 @@ function JourneyTimeline() {
             custom={2}
             className="mt-3 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65]"
           >
-            Three years of compounding trust — one settlement at a time.
+            Years of compounding trust — one settlement at a time.
           </motion.p>
         </Reveal>
 
@@ -994,9 +926,9 @@ export function Hero() {
     <>
       <HeroSection />
       <SettlementFlow />
-      <TrustStats />
       <InfraVisual />
       <TrustPillars />
+      <SwpHomeSection />
       <JourneyTimeline />
       
     </>

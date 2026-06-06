@@ -6,7 +6,9 @@
  * Removed: fake live rate interval — only recalculates when amount/chain changes (static demo rate).
  */
 import { useEffect, useState } from "react";
-import { ArrowDown, Sparkles, ShieldCheck } from "lucide-react";
+import Image from "next/image";
+import { Activity, ArrowDown, ShieldCheck } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,10 +17,10 @@ import { useRate } from "@/components/rate-provider";
 import { APP_ROUTES } from "@/lib/domain";
 
 const chains = [
-  { id: "trc20", name: "TRC20 (Tron)", fee: "0 USDT" },
-  { id: "bep20", name: "BEP20 (BSC)", fee: "0 USDT" },
-  { id: "erc20", name: "ERC20 (Ethereum)", fee: "0 USDT" },
-  { id: "sol", name: "SOL (Solana)", fee: "0 USDT" },
+  { id: "trc20", code: "TRC20", network: "Tron", fee: "0 fee", logo: "/chains/trc.png" },
+  { id: "bep20", code: "BEP20", network: "BSC", fee: "0 fee", logo: "/chains/bnb.png" },
+  { id: "erc20", code: "ERC20", network: "Ethereum", fee: "0 fee", logo: "/chains/eth.svg" },
+  { id: "sol", code: "SOL", network: "Solana", fee: "0 fee", logo: "/chains/sol.svg" },
 ];
 
 function formatAmount(value: number, decimals = 2) {
@@ -28,10 +30,13 @@ function formatAmount(value: number, decimals = 2) {
 
 export function Calculator() {
   const { rate, loading: rateLoading } = useRate();
+  const reduceMotion = useReducedMotion();
   const [amount, setAmount] = useState("1000");
   const [inrAmount, setInrAmount] = useState("");
   const [selectedChain, setSelectedChain] = useState("trc20");
   const [lastEdited, setLastEdited] = useState<"usdt" | "inr">("usdt");
+  const selectedChainMeta = chains.find((chain) => chain.id === selectedChain) ?? chains[0];
+  const conversionKey = `${selectedChain}-${amount}-${inrAmount}`;
 
   useEffect(() => {
     if (rateLoading) return;
@@ -60,28 +65,38 @@ export function Calculator() {
   };
 
   return (
-    <section className="py-16 px-4 sm:px-6 lg:px-8 lg:py-24 bg-background">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8 sm:mb-12">
-          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm">
+    <section className="bg-background px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6 text-center sm:mb-8">
+          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-white/75 px-3.5 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-border/70 shadow-sm sm:text-sm">
             <ShieldCheck className="h-4 w-4 text-accent" />
             Preview before you transfer
           </div>
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-foreground">
+          <h2 className="font-serif text-3xl font-semibold text-foreground sm:text-4xl">
             Live Rate Calculator
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             See exactly what you&apos;ll receive before you sell
           </p>
         </div>
 
-        <div className="premium-card rounded-3xl p-4 sm:p-8 lg:p-12">
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8 rounded-2xl bg-accent/10 px-4 py-3 ring-1 ring-accent/15">
-            <Sparkles className="w-5 h-5 text-accent" />
-            <span className="text-muted-foreground">Live Rate:</span>
-            <span className="font-semibold text-foreground text-xl">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="premium-card rounded-[1.75rem] p-4 sm:p-5 lg:p-6"
+        >
+          <motion.div
+            animate={reduceMotion ? undefined : { opacity: [0.9, 1, 0.9] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+            className="mb-5 flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-accent/10 px-3 py-2.5 ring-1 ring-accent/15"
+          >
+            <Activity className="h-4 w-4 text-accent" />
+            <span className="text-sm font-medium text-muted-foreground">Live Rate</span>
+            <span className="text-lg font-semibold text-foreground">
               {rateLoading ? (
-                <Skeleton className="inline-block h-7 w-24 align-middle" />
+                <Skeleton className="inline-block h-6 w-24 align-middle" />
               ) : (
                 <>
                   1 USDT = {"\u20B9"}
@@ -89,65 +104,127 @@ export function Calculator() {
                 </>
               )}
             </span>
-          </div>
+          </motion.div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
+              <label className="mb-2 block text-sm font-semibold text-muted-foreground">
                 You Sell
               </label>
-              <div className="relative">
+              <motion.div
+                className="relative transition-transform duration-150 focus-within:scale-[1.005]"
+              >
                 <Input
                   type="number"
-                        value={amount}
-                        disabled={rateLoading}
+                  value={amount}
+                  disabled={rateLoading}
                   onChange={(e) => handleUsdtChange(e.target.value)}
-                  className="h-14 rounded-xl bg-background pr-20 text-xl font-semibold border-border focus:border-accent sm:h-16 sm:text-2xl"
+                  className="h-12 rounded-2xl border-border bg-background pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
                   USDT
                 </span>
-              </div>
+              </motion.div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <label className="block text-sm font-semibold text-muted-foreground">
                 Select Network
               </label>
-              <div className="grid gap-3 sm:grid-cols-3">
+                <motion.span
+                  key={selectedChain}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-bold text-accent ring-1 ring-accent/15"
+                >
+                  <Image
+                    src={selectedChainMeta.logo}
+                    alt=""
+                    width={14}
+                    height={14}
+                    className="h-3.5 w-3.5 rounded-full object-contain"
+                  />
+                  {selectedChainMeta.code}
+                </motion.span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {chains.map((chain) => (
-                  <button
+                  <motion.button
                     key={chain.id}
                     type="button"
                     onClick={() => setSelectedChain(chain.id)}
-                    className={`p-4 rounded-xl border transition-all text-left active:scale-[0.985] sm:hover:-translate-y-0.5 ${
+                    whileHover={reduceMotion ? undefined : { y: -2 }}
+                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                    transition={{ duration: 0.16 }}
+                    className={`relative overflow-hidden rounded-2xl border p-2.5 text-left transition-colors duration-200 ${
                       selectedChain === chain.id
                         ? "border-accent bg-accent/10 shadow-sm"
-                        : "border-border bg-white/70 hover:border-accent/50"
+                        : "border-border bg-white/70 hover:border-accent/50 dark:bg-white/[0.04]"
                     }`}
                   >
-                    <span className="block font-medium text-sm">{chain.name}</span>
-                    <span className="block text-xs text-muted-foreground mt-1">
-                      Fee from us: {chain.fee}
+                    {selectedChain === chain.id && (
+                      <motion.span
+                        layoutId="calculator-chain-active"
+                        className="absolute inset-0 bg-accent/[0.08]"
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    )}
+                    <span className="relative flex items-center gap-2">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-border/70 dark:bg-white/10">
+                        <Image
+                          src={chain.logo}
+                          alt={`${chain.network} logo`}
+                          width={22}
+                          height={22}
+                          className="h-5 w-5 rounded-full object-contain"
+                        />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold leading-tight text-foreground">
+                          {chain.code}
+                        </span>
+                        <span className="block truncate text-[11px] font-medium leading-tight text-muted-foreground">
+                          {chain.network}
+                        </span>
+                      </span>
                     </span>
-                  </button>
+                    <span className="relative mt-2 block rounded-full bg-secondary px-2 py-0.5 text-center text-[10px] font-bold text-muted-foreground">
+                      {chain.fee}
+                    </span>
+                  </motion.button>
                 ))}
               </div>
             </div>
 
             <div className="flex justify-center">
-              <div className="w-12 h-12 rounded-full bg-white border border-border flex items-center justify-center shadow-sm">
-                <ArrowDown className="w-5 h-5 text-muted-foreground" />
-              </div>
+              <motion.div
+                key={conversionKey}
+                initial={reduceMotion ? false : { y: -4, opacity: 0.65 }}
+                animate={reduceMotion ? undefined : { y: 0, opacity: 1 }}
+                transition={{ duration: 0.18 }}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white shadow-sm dark:bg-white/[0.05]"
+              >
+                <ArrowDown className="h-4 w-4 text-muted-foreground" />
+              </motion.div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
+              <label className="mb-2 block text-sm font-semibold text-muted-foreground">
                 You Receive
               </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 z-10 -translate-y-1/2 text-2xl font-semibold text-accent">
+              <motion.div
+                animate={
+                  !reduceMotion && lastEdited === "usdt"
+                    ? { scale: [1, 1.006, 1] }
+                    : undefined
+                }
+                transition={{ duration: 0.2 }}
+                className="relative transition-transform duration-150 focus-within:scale-[1.005]"
+              >
+                <span className="absolute left-4 top-1/2 z-10 -translate-y-1/2 text-xl font-semibold text-accent">
                   {"\u20B9"}
                 </span>
                   <Input
@@ -155,29 +232,31 @@ export function Calculator() {
                   value={rateLoading ? "" : inrAmount}
                   onChange={(e) => handleInrChange(e.target.value)}
                   disabled={rateLoading}
-                  className="h-14 rounded-xl bg-accent/5 pl-10 pr-20 text-xl font-semibold border-accent/20 focus:border-accent sm:h-16 sm:text-2xl"
+                  className="h-12 rounded-2xl border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
                   INR
                 </span>
-              </div>
+              </motion.div>
             </div>
 
             <Link href={APP_ROUTES.createOrder} className="block">
-              <Button
-                size="lg"
-                className="w-full h-14 text-lg rounded-xl bg-primary hover:bg-primary/90"
-              >
-                Start Selling
-              </Button>
+              <motion.div whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
+                <Button
+                  size="lg"
+                  className="h-12 w-full rounded-2xl bg-primary text-base font-bold hover:bg-primary/90 sm:h-14 sm:text-lg"
+                >
+                  Start Selling
+                </Button>
+              </motion.div>
             </Link>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-xs font-medium text-muted-foreground sm:text-sm">
               Only transact in round figures for a better experience
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

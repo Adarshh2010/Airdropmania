@@ -161,8 +161,8 @@ const trustStats = [
 const heroProofPoints = [
   "Live rate preview",
   "Verified wallet deposits",
-  "INR payout tracking",
-  "Telegram support",
+  "Payout tracking",
+  "Instant support",
 ];
 
 const qrCells = Array.from({ length: 121 }, (_, index) => {
@@ -323,24 +323,24 @@ function HeroSection() {
             <div className="inline-flex max-w-full items-center justify-center gap-2.5 rounded-full bg-white/90 px-4 py-2.5 shadow-[0_16px_45px_-30px_rgba(20,35,45,0.45)] ring-1 ring-border/70 mb-5 sm:mb-6">
               <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
               <span className="text-sm text-muted-foreground font-semibold leading-snug">
-                Verified USDT-INR settlement infrastructure
+                Secured stablecoin settlement infrastructure
               </span>
             </div>
 
             <h1 className="font-serif text-[2.8rem] sm:text-5xl lg:text-6xl xl:text-[4.6rem] font-[780] text-foreground leading-[0.98] tracking-[-0.048em]">
               Move USDT
               <br />
-              <span className="gradient-text">to INR</span> with
+              <span className="gradient-text">to Fiat</span> with
               <br />
               confidence
             </h1>
 
             <p className="mt-5 hidden text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65] sm:block lg:mx-0">
-              Create an order, deposit USDT, and track INR payout from one
+              Create an order, deposit USDT, and track payout from one
               secure AMOTCX workspace.
             </p>
             <p className="mx-auto mt-5 max-w-sm text-[1.02rem] leading-[1.6] text-muted-foreground sm:hidden">
-              Deposit USDT. Track verification. Receive INR with clear status.
+              Deposit USDT. Track verification. Receive Fiat with clear status.
             </p>
 
             <div className="mt-5 hidden flex-wrap justify-center gap-2.5 sm:flex lg:justify-start">
@@ -470,7 +470,7 @@ const flowSteps = [
   {
     num: "04",
     icon: BadgeIndianRupeeIcon,
-    title: "Receive INR",
+    title: "Receive payments",
     desc: "Track payout to your account.",
     accent: "bg-amber-50 text-amber-600",
     

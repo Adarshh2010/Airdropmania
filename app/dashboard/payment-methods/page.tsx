@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DashboardEmptyState } from "@/components/dashboard/premium-states";
 
 type ModalType = "cdm" | "upi" | "bank";
 const premiumEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
@@ -38,21 +39,21 @@ const sectionMeta = {
     title: "CDM Cash Deposit",
     addLabel: "Add CDM",
     empty: "No CDM details added yet",
-  emptyHelp: "Add bank details exactly as they should be used for CDM payouts.",
+    emptyHelp: "Add bank details for cash deposit payouts.",
     icon: BadgeIndianRupee,
   },
   upi: {
     title: "UPI IDs",
     addLabel: "Add UPI",
     empty: "No UPI IDs added yet",
-  emptyHelp: "Use UPI for eligible smaller payouts.",
+    emptyHelp: "Use UPI for eligible smaller payouts.",
     icon: Smartphone,
   },
   bank: {
     title: "Bank Accounts",
     addLabel: "Add Bank",
     empty: "No bank accounts added yet",
-  emptyHelp: "Use bank accounts for larger INR settlements.",
+    emptyHelp: "Use bank accounts for larger INR settlements.",
     icon: Building,
   },
 } as const;
@@ -215,7 +216,7 @@ export default function PaymentMethodsPage() {
         layout
         className="dashboard-card premium-row rounded-[1.35rem] p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center"
       >
-        <div className="w-12 h-12 rounded-2xl bg-sidebar-accent flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 rounded-2xl bg-sidebar-accent flex items-center justify-center flex-shrink-0 ring-1 ring-sidebar-border">
           <Icon className="w-6 h-6 text-sidebar-foreground/60" />
         </div>
         <div className="flex-1 min-w-0">
@@ -287,15 +288,11 @@ export default function PaymentMethodsPage() {
             {methods.map((method) => renderMethodCard(method, type))}
           </AnimatePresence>
           {methods.length === 0 && (
-            <div className="dashboard-card rounded-[1.35rem] px-6 py-9 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-accent text-sidebar-foreground/45 ring-1 ring-sidebar-border">
-                <Icon className="h-7 w-7" />
-              </div>
-              <p className="font-semibold text-sidebar-foreground">{sectionMeta[type].empty}</p>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-sidebar-foreground/55">
-                {sectionMeta[type].emptyHelp}
-              </p>
-            </div>
+            <DashboardEmptyState
+              icon={Icon}
+              title={sectionMeta[type].empty}
+              description={sectionMeta[type].emptyHelp}
+            />
           )}
         </div>
       </motion.section>
@@ -331,7 +328,7 @@ export default function PaymentMethodsPage() {
             transition={{ duration: 0.18, ease: premiumEase }}
           />
           <motion.div
-            className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto -translate-y-1/2 rounded-[1.5rem] border border-sidebar-border bg-sidebar p-6 shadow-2xl"
+            className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto max-h-[calc(100svh-2rem)] -translate-y-1/2 overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:p-6"
             initial={{ opacity: 0, scale: 0.96, y: "-46%" }}
             animate={{ opacity: 1, scale: 1, y: "-50%" }}
             exit={{ opacity: 0, scale: 0.96, y: "-46%" }}
@@ -355,18 +352,18 @@ export default function PaymentMethodsPage() {
               {modalType !== "upi" ? (
                 <>
                   <div>
-                    <Label className="text-sidebar-foreground">Bank Name</Label>
+                    <Label className="dashboard-label">Bank Name</Label>
                     <Input
                       value={formData.bankName}
                       onChange={(event) =>
                         setFormData({ ...formData, bankName: event.target.value })
                       }
                       placeholder="e.g., HDFC Bank"
-                      className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   <div>
-                    <Label className="text-sidebar-foreground">
+                    <Label className="dashboard-label">
                       Account Number
                     </Label>
                     <Input
@@ -375,24 +372,24 @@ export default function PaymentMethodsPage() {
                         setFormData({ ...formData, accountNumber: event.target.value })
                       }
                       placeholder="Enter account number"
-                      className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   {modalType === "bank" && (
                     <div>
-                      <Label className="text-sidebar-foreground">IFSC Code</Label>
+                      <Label className="dashboard-label">IFSC Code</Label>
                       <Input
                         value={formData.ifscCode}
                         onChange={(event) =>
                           setFormData({ ...formData, ifscCode: event.target.value })
                         }
                         placeholder="e.g., HDFC0001234"
-                        className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                        className="dashboard-field mt-2"
                       />
                     </div>
                   )}
                   <div>
-                    <Label className="text-sidebar-foreground">
+                    <Label className="dashboard-label">
                       Account Holder Name
                     </Label>
                     <Input
@@ -401,25 +398,25 @@ export default function PaymentMethodsPage() {
                         setFormData({ ...formData, accountHolder: event.target.value })
                       }
                       placeholder="Name as per bank records"
-                      className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                 </>
               ) : (
                 <>
                   <div>
-                    <Label className="text-sidebar-foreground">UPI ID</Label>
+                    <Label className="dashboard-label">UPI ID</Label>
                     <Input
                       value={formData.upiId}
                       onChange={(event) =>
                         setFormData({ ...formData, upiId: event.target.value })
                       }
                       placeholder="e.g., yourname@upi"
-                      className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   <div>
-                    <Label className="text-sidebar-foreground">
+                    <Label className="dashboard-label">
                       Account Holder Name
                     </Label>
                     <Input
@@ -428,7 +425,7 @@ export default function PaymentMethodsPage() {
                         setFormData({ ...formData, accountHolder: event.target.value })
                       }
                       placeholder="Your name"
-                      className="mt-2 bg-sidebar-accent border-sidebar-border text-sidebar-foreground"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                 </>
@@ -448,7 +445,7 @@ export default function PaymentMethodsPage() {
                   className="min-h-11 flex-1 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
                 >
                   <Check className="w-4 h-4" />
-                  {isSaving ? "Saving..." : "Save"}
+                  {isSaving ? "Saving" : "Save"}
                 </Button>
               </div>
             </div>

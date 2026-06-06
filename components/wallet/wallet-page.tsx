@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useRate } from "@/components/rate-provider";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
@@ -333,7 +334,7 @@ export function WalletPage() {
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">Balance</p>
                   {loading ? (
-                    <Skeleton className="mt-1 h-7 w-36 rounded-xl" />
+                    <Skeleton className="premium-shimmer mt-1 h-7 w-36 rounded-xl" />
                   ) : (
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
@@ -767,9 +768,10 @@ export function WalletPage() {
                           </div>
 
                           {!loading && !hasWalletSettings && (
-                            <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
-                              Address missing. Contact support.
-                            </p>
+                            <DashboardAlert
+                              title="Deposit address unavailable"
+                              description="Contact support before sending funds."
+                            />
                           )}
 
                           <div className="rounded-2xl border border-amber-200/70 bg-amber-50/70 p-3.5 text-xs text-amber-950 shadow-sm dark:border-amber-300/15 dark:bg-amber-400/10 dark:text-amber-100 sm:text-sm">
@@ -871,16 +873,10 @@ export function WalletPage() {
                         </AnimatePresence>
 
                         {message && (
-                          <p className="mt-3 flex items-start gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-100 dark:ring-emerald-400/20">
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                            {message}
-                          </p>
+                          <DashboardAlert tone="success" title={message} />
                         )}
                         {error && (
-                          <p className="mt-3 flex items-start gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
-                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                            {error}
-                          </p>
+                          <DashboardAlert title={error} />
                         )}
 
                         <Button
@@ -940,7 +936,7 @@ export function WalletPage() {
                   {loading ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {Array.from({ length: 4 }).map((_, index) => (
-                        <Skeleton key={index} className="h-24 rounded-3xl" />
+                        <Skeleton key={index} className="premium-shimmer h-24 rounded-3xl" />
                       ))}
                     </div>
                   ) : overview.transactions.length ? (
@@ -999,14 +995,11 @@ export function WalletPage() {
                       })}
                     </div>
                   ) : (
-                    <div className="rounded-[1.75rem] border border-dashed border-sidebar-border bg-white/45 p-8 text-center dark:bg-black/10">
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                        <ShieldCheck className="h-8 w-8" />
-                      </div>
-                      <p className="mt-5 font-semibold text-sidebar-foreground">
-                        No activity
-                      </p>
-                    </div>
+                    <DashboardEmptyState
+                      icon={ShieldCheck}
+                      title="No wallet activity yet"
+                      description="Deposits, credits, and balance updates will appear here."
+                    />
                   )}
                 </div>
               </m.section>

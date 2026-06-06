@@ -318,7 +318,7 @@ function MobileDrawer({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="lg:hidden fixed inset-0 z-40 transition-[opacity,backdrop-filter] duration-300"
+        className="lg:hidden fixed inset-0 z-40 transition-[opacity,backdrop-filter] duration-200"
         style={{
           pointerEvents: open ? "auto" : "none",
           opacity: open ? 1 : 0,
@@ -333,10 +333,10 @@ function MobileDrawer({
         className="lg:hidden fixed inset-y-0 left-0 z-50 w-[270px] flex flex-col overflow-hidden"
         style={{
           transform: open ? "translate3d(0,0,0)" : "translate3d(-100%,0,0)",
-          transition: "transform 0.26s cubic-bezier(0.32, 0, 0.15, 1)",
+          transition: "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)",
           background: "var(--dashboard-shell)",
-          backdropFilter: "blur(28px) saturate(200%)",
-          WebkitBackdropFilter: "blur(28px) saturate(200%)",
+          backdropFilter: "blur(16px) saturate(165%)",
+          WebkitBackdropFilter: "blur(16px) saturate(165%)",
           borderRight: "1px solid var(--dashboard-border-soft)",
           boxShadow: "var(--dashboard-shadow)",
           willChange: open ? "transform" : "auto",
@@ -421,7 +421,7 @@ export default function DashboardLayout({
 
       {/* Progress bar */}
       <div
-        className={`fixed left-0 right-0 top-0 z-[70] h-[2px] origin-left transition-transform duration-500 ease-out ${
+        className={`fixed left-0 right-0 top-0 z-[70] h-[2px] origin-left transition-transform duration-200 ease-out ${
           navigatingHref ? "scale-x-100" : "scale-x-0"
         }`}
         style={{
@@ -445,8 +445,8 @@ export default function DashboardLayout({
         className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 w-52"
         style={{
           background: "var(--dashboard-shell)",
-          backdropFilter: "blur(28px) saturate(180%)",
-          WebkitBackdropFilter: "blur(28px) saturate(180%)",
+          backdropFilter: "blur(16px) saturate(160%)",
+          WebkitBackdropFilter: "blur(16px) saturate(160%)",
           borderRight: "1px solid var(--dashboard-border-soft)",
           boxShadow: "var(--dashboard-shadow)",
         }}
@@ -462,8 +462,8 @@ export default function DashboardLayout({
         className="lg:hidden fixed top-0 left-0 right-0 z-40 h-[54px] flex items-center justify-between px-4"
         style={{
           background: "var(--dashboard-shell)",
-          backdropFilter: "blur(24px) saturate(180%)",
-          WebkitBackdropFilter: "blur(24px) saturate(180%)",
+          backdropFilter: "blur(14px) saturate(155%)",
+          WebkitBackdropFilter: "blur(14px) saturate(155%)",
           borderBottom: "1px solid var(--dashboard-border-soft)",
           boxShadow: "var(--dashboard-topbar-shadow)",
         }}
@@ -483,13 +483,13 @@ export default function DashboardLayout({
             style={{ border: "1px solid var(--dashboard-border-soft)" }}
           >
             <span
-              className="transition-all duration-200"
+              className="transition-all duration-150"
               style={{ opacity: isSidebarOpen ? 0 : 1, position: "absolute" }}
             >
               <Menu className="w-[17px] h-[17px]" />
             </span>
             <span
-              className="transition-all duration-200"
+              className="transition-all duration-150"
               style={{ opacity: isSidebarOpen ? 1 : 0, position: "absolute" }}
             >
               <X className="w-[17px] h-[17px]" />

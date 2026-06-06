@@ -11,7 +11,6 @@ import {
   Building2,
   Smartphone,
   BadgeIndianRupee,
-  Wallet,
   Shield,
   Lock,
   TrendingUp,
@@ -417,20 +416,6 @@ function HeroSection() {
           <div className="relative hidden flex-col items-center gap-4 lg:flex">
             <DashboardMockup />
             <LiveSettlements />
-            <div className="w-full max-w-md premium-card rounded-2xl p-3.5 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
-                <Wallet className="w-4 h-4 text-blue-600" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  Settlement rails available
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  UPI, IMPS, CDM, and bank transfer
-                </p>
-              </div>
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 opacity-90" />
-            </div>
           </div>
         </div>
       </div>
@@ -479,7 +464,7 @@ const flowSteps = [
 
 function SettlementFlow() {
   return (
-    <section className="relative py-16 sm:py-24 overflow-hidden">
+    <section className="home-section home-section-soft home-section-divider relative py-16 sm:py-24 overflow-hidden">
       <div className="absolute inset-0 mesh-bg opacity-60" />
       <GridTexture />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-accent/10 rounded-full blur-[56px] pointer-events-none" />
@@ -560,7 +545,7 @@ function SettlementFlow() {
 
 function InfraVisual() {
   return (
-    <section className="relative py-16 sm:py-24 overflow-hidden">
+    <section className="home-section home-section-depth home-section-divider relative py-16 sm:py-24 overflow-hidden">
       <div className="absolute inset-0 mesh-bg opacity-50" />
       <GridTexture />
       <div className="absolute top-1/2 -left-40 w-[500px] h-[500px] bg-accent/15 rounded-full blur-[48px] pointer-events-none" />
@@ -630,7 +615,7 @@ function InfraVisual() {
                   {[
                     { rail: "UPI", time: "~ instant", color: "bg-emerald-500", icon: Smartphone },
                     { rail: "IMPS", time: "~5 min", color: "bg-blue-500", icon: Building2 },
-                    { rail: "Bank Transfer", time: "~10 min", color: "bg-amber-500", icon: Wallet },
+                    { rail: "Bank Transfer", time: "~10 min", color: "bg-amber-500", icon: Wallet2 },
                     { rail: "CDM", time: "~45 min", color: "bg-violet-500", icon: BadgeIndianRupee },
                     
                   ].map(({ rail, time, color, icon: RailIcon }, idx) => (
@@ -707,7 +692,7 @@ const pillars = [
 
 function TrustPillars() {
   return (
-    <section className="relative py-16 sm:py-24 overflow-hidden">
+    <section className="home-section home-section-muted home-section-divider relative py-16 sm:py-24 overflow-hidden">
       <div className="absolute top-1/2 -right-40 w-[500px] h-[600px] bg-accent/10 rounded-full blur-[56px] pointer-events-none" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
@@ -803,7 +788,7 @@ const milestones = [
 
 function JourneyTimeline() {
   return (
-    <section className="relative py-16 sm:py-24 overflow-hidden">
+    <section className="home-section home-section-soft home-section-divider relative py-16 sm:py-24 overflow-hidden">
       <div className="absolute inset-0 mesh-bg opacity-60" />
       <GridTexture />
       <div className="absolute bottom-0 left-1/3 w-[400px] h-[300px] bg-primary/10 rounded-full blur-[48px] pointer-events-none" />

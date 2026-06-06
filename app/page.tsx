@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
-import { TrustTicker } from "@/components/trust-ticker";
 
 import { Calculator } from "@/components/calculator";
 import { Reviews } from "@/components/reviews";
@@ -16,10 +15,6 @@ export default function HomePage() {
       <section id="home" className="scroll-mt-24">
         <Hero/>
       </section>
-
-      <TrustTicker />
-
-
 
       <section id="sell-usdt" className="mobile-scroll-reveal scroll-mt-24">
         <Calculator />

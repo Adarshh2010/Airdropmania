@@ -35,6 +35,7 @@ import type { KycStatus, OrderRow } from "@/lib/db/types";
 import { KycVerificationSection } from "@/components/kyc/kyc-verification-section";
 import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
+import { DashboardEmptyState } from "@/components/dashboard/premium-states";
 
 const statusColors = {
   completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
@@ -243,7 +244,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white ring-1 ring-[var(--dashboard-chip-border)] dark:bg-black/25">
                   <div
-                    className="h-full rounded-full bg-sidebar-primary transition-all duration-500"
+                    className="h-full rounded-full bg-sidebar-primary transition-all duration-200"
                     style={{ width: `${rewards.tierPercent}%` }}
                   />
                 </div>
@@ -348,7 +349,7 @@ export default function DashboardPage() {
 
             {/* Value */}
             {loading || (stat.name === "Live Rate" && rateLoading) ? (
-              <Skeleton className="h-6 w-16 mb-1 rounded-lg" />
+              <Skeleton className="premium-shimmer h-6 w-16 mb-1 rounded-lg" />
             ) : (
               <p className="financial-nums truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
                 {stat.value}
@@ -400,25 +401,31 @@ export default function DashboardPage() {
 
           {/* Empty state */}
           {!loading && recentTransactions.length === 0 && (
-            <div className="px-4 py-10 text-center text-[13px] text-sidebar-foreground/45">
-              No wallet activity yet.{" "}
-              <Link href="/create-order" className="font-medium text-sidebar-primary underline underline-offset-2">
-                Add USDT
-              </Link>
+            <div className="p-4 sm:p-6">
+              <DashboardEmptyState
+                icon={Wallet}
+                title="No wallet activity yet"
+                description="Verified deposits and INR withdrawals will appear here."
+                action={
+                  <Link href="/wallet" className="inline-flex h-10 items-center justify-center rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white">
+                    Add funds
+                  </Link>
+                }
+              />
             </div>
           )}
 
           {/* Loading skeletons */}
           {loading && Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="px-4 py-3.5 lg:px-6 lg:py-4 flex min-w-0 items-center gap-3">
-              <Skeleton className="w-8 h-8 rounded-xl flex-shrink-0" />
+                <Skeleton className="premium-shimmer w-8 h-8 rounded-xl flex-shrink-0" />
               <div className="min-w-0 flex-1 space-y-1.5">
-                <Skeleton className="h-4 w-28 rounded" />
-                <Skeleton className="h-3 w-40 rounded" />
+                <Skeleton className="premium-shimmer h-4 w-28 rounded" />
+                <Skeleton className="premium-shimmer h-3 w-40 rounded" />
               </div>
               <div className="flex flex-col items-end gap-1.5">
-                <Skeleton className="h-4 w-16 rounded" />
-                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="premium-shimmer h-4 w-16 rounded" />
+                <Skeleton className="premium-shimmer h-5 w-20 rounded-full" />
               </div>
             </div>
           ))}

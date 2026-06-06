@@ -46,6 +46,7 @@ import { formatOrderId } from "@/lib/db/format";
 import type { OrderRow, PaymentSnapshot } from "@/lib/db/types";
 import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
+import { DashboardAlert } from "@/components/dashboard/premium-states";
 
 const STEPS = ["Wallet", "Amount", "Review", "Success"] as const;
 const RATE_LOCK_SEC = 50;
@@ -89,7 +90,7 @@ function AnimatedInr({ value }: { value: string }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2, ease: premiumEase }}
-        className="text-2xl font-semibold tracking-tight text-sidebar-primary sm:text-3xl"
+        className="financial-nums text-2xl font-semibold tracking-tight text-sidebar-primary sm:text-3xl"
       >
         {formatted}
       </m.p>
@@ -679,9 +680,9 @@ export function CheckoutFlow() {
                     Available Balance
                   </p>
                   {walletLoading ? (
-                    <Skeleton className="mt-2 h-10 w-44 rounded-xl" />
+                    <Skeleton className="premium-shimmer mt-2 h-10 w-44 rounded-xl" />
                   ) : (
-                    <p className="mt-1 text-3xl font-bold tracking-tight text-sidebar-foreground">
+                    <p className="financial-nums mt-1 text-3xl font-bold tracking-tight text-sidebar-foreground">
                       {formatWalletUsdt(walletBalance)} USDT
                     </p>
                   )}
@@ -747,7 +748,7 @@ export function CheckoutFlow() {
                     You receive
                   </p>
                   {rateLoading ? (
-                    <Skeleton className="mt-2 h-9 w-44 rounded-xl" />
+                    <Skeleton className="premium-shimmer mt-2 h-9 w-44 rounded-xl" />
                   ) : (
                     <AnimatedInr value={inrAmount} />
                   )}
@@ -760,7 +761,7 @@ export function CheckoutFlow() {
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {rateRefreshing ? (
-                      <Skeleton className="h-7 w-36 rounded-full" />
+                      <Skeleton className="premium-shimmer h-7 w-36 rounded-full" />
                     ) : rateLockRemaining > 0 ? (
                       <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-sidebar-border dark:bg-white/[0.06] dark:text-emerald-200 dark:ring-white/10">
                         Rate locked for {rateLockRemaining}s
@@ -787,18 +788,18 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="financial-nums h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-sidebar-foreground/55">
+                      <span className="financial-nums font-medium text-sidebar-foreground/55">
                         Available: {formatWalletUsdt(walletBalance)} USDT
                       </span>
                       <span
-                        className={`font-semibold ${
+                        className={`financial-nums font-semibold ${
                           insufficientBalance ? "text-rose-600" : "text-sidebar-primary"
                         }`}
                       >
@@ -829,7 +830,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="financial-nums h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -995,7 +996,7 @@ export function CheckoutFlow() {
                         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
                           Wallet debit
                         </p>
-                        <p className="mt-1 text-2xl font-bold text-sidebar-foreground">
+                        <p className="financial-nums mt-1 text-2xl font-bold text-sidebar-foreground">
                           {formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT
                         </p>
                       </div>
@@ -1003,7 +1004,7 @@ export function CheckoutFlow() {
                         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
                           Remaining Balance
                         </p>
-                        <p className="mt-1 text-lg font-semibold text-sidebar-primary">
+                        <p className="financial-nums mt-1 text-lg font-semibold text-sidebar-primary">
                           {formatWalletUsdt(remainingBalance)} USDT
                         </p>
                       </div>
@@ -1025,11 +1026,7 @@ export function CheckoutFlow() {
               </div>
 
 
-              {submitError && (
-                <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-100">
-                  {submitError}
-                </p>
-              )}
+              {submitError && <DashboardAlert title={submitError} />}
               <StickyCta
                 label="Confirm withdrawal"
                 disabled={!canSubmit}

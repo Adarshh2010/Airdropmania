@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardEmptyState } from "@/components/dashboard/premium-states";
 
 const timelineSteps = [
   "Awaiting Verification",
@@ -203,12 +204,12 @@ export default function TransactionsPage() {
           {loading && Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="dashboard-card rounded-[1.35rem] p-4">
               <div className="flex items-center gap-3">
-                <Skeleton className="h-11 w-11 rounded-2xl" />
+                <Skeleton className="premium-shimmer h-11 w-11 rounded-2xl" />
                 <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-32 rounded" />
-                  <Skeleton className="h-3 w-44 rounded" />
+                  <Skeleton className="premium-shimmer h-4 w-32 rounded" />
+                  <Skeleton className="premium-shimmer h-3 w-44 rounded" />
                 </div>
-                <Skeleton className="h-8 w-20 rounded-full" />
+                <Skeleton className="premium-shimmer h-8 w-20 rounded-full" />
               </div>
             </div>
           ))}
@@ -348,15 +349,11 @@ export default function TransactionsPage() {
           })}
 
           {!loading && filteredTransactions.length === 0 && (
-            <div className="dashboard-card rounded-[1.35rem] px-6 py-12 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-accent text-sidebar-foreground/45 ring-1 ring-sidebar-border">
-                <Filter className="h-7 w-7" />
-              </div>
-              <p className="font-semibold text-sidebar-foreground">No matching activity</p>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-sidebar-foreground/55">
-                Try another status, order reference, amount, or payout method.
-              </p>
-            </div>
+            <DashboardEmptyState
+              icon={Filter}
+              title="No matching activity"
+              description="Try another status, order reference, amount, or payout method."
+            />
           )}
         </div>
       </div>

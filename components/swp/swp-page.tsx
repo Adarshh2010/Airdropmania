@@ -28,6 +28,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { formatInr } from "@/lib/db/format";
 import { maskAccountNumber } from "@/lib/db/format";
@@ -670,10 +671,10 @@ export function SwpPage() {
       <AnimatePresence>
         {error && (
           <motion.div {...fadeSlideUp} className="dashboard-page-inner">
-            <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/8 px-4 py-3">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-            </div>
+            <DashboardAlert
+              title="SWP unavailable"
+              description="Refresh and try again. Your existing plan is unchanged."
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -745,13 +746,11 @@ export function SwpPage() {
               <div className="p-5"><SkeletonRows n={3} h="h-14" /></div>
             ) : overview.logs.length === 0 ? (
               <div className="flex flex-col items-center px-5 py-10 text-center sm:px-6">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/40">
-                  <CircleDollarSign className="h-6 w-6" />
-                </div>
-                <p className="mt-4 text-sm font-semibold text-sidebar-foreground">No withdrawals yet</p>
-                <p className="mt-1 max-w-xs text-xs leading-5 text-sidebar-foreground/45">
-                  Completed, processing, failed, and skipped withdrawals will appear here after your first scheduled payout runs.
-                </p>
+                <DashboardEmptyState
+                  icon={CircleDollarSign}
+                  title="No withdrawals yet"
+                  description="Scheduled payout history will appear here."
+                />
               </div>
             ) : (
               <ul>

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { KycVerificationSection } from "@/components/kyc/kyc-verification-section";
+import { DashboardAlert } from "@/components/dashboard/premium-states";
 
 function formatMemberSince(iso?: string) {
   if (!iso) return "Member";
@@ -41,6 +42,7 @@ export default function ProfilePage() {
   const prefersReducedMotion = useReducedMotion();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -75,6 +77,8 @@ export default function ProfilePage() {
       });
       await user.refresh();
       setIsEditing(false);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2200);
     } finally {
       setIsSaving(false);
     }
@@ -104,6 +108,11 @@ export default function ProfilePage() {
         {...reveal}
         className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
       >
+        {saved && (
+          <div className="mb-5">
+            <DashboardAlert tone="success" title="Profile updated" />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
           <h2 className="dashboard-section-title">
             <User className="w-5 h-5" />

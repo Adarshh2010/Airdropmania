@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { SUPPORT_EMAIL, TELEGRAM_SUPPORT_URL, WHATSAPP_SUPPORT_URL } from "@/lib/support-links";
 import { marketingUrl } from "@/lib/domain";
+import { DashboardSuccessPanel } from "@/components/dashboard/premium-states";
 
 const faqs = [
   {
@@ -182,31 +183,20 @@ export default function SupportPage() {
               {isSubmitted ? (
               <motion.div
                 key="success"
-                className="text-center py-8"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
-                  <Send className="w-8 h-8" />
-                </div>
-                <h3 className="text-lg font-semibold text-sidebar-foreground mb-2">
-                  Ticket sent
-                </h3>
-                <p className="text-sidebar-foreground/60 mb-6">
-                  We will reply soon.
-                </p>
-                <Button
-                  onClick={() => {
+                <DashboardSuccessPanel
+                  title="Request sent"
+                  description="Support will review it and reply soon."
+                  actionLabel="New request"
+                  onAction={() => {
                     setIsSubmitted(false);
                     setFormData({ subject: "", orderId: "", message: "" });
                   }}
-                  variant="outline"
-                  className="min-h-11 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
-                >
-                  New ticket
-                </Button>
+                />
               </motion.div>
             ) : (
               <motion.form

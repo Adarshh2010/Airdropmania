@@ -44,7 +44,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-[9999] transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-[9999] transition-all duration-200 ${
         isScrolled ? "bg-background/86 backdrop-blur-md shadow-[0_18px_44px_-32px_rgba(20,40,36,0.35)]" : "bg-background/70 backdrop-blur-sm"
       }`}
     >

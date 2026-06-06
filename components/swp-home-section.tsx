@@ -134,7 +134,7 @@ function FeatureBadge() {
         animate={reduceMotion ? undefined : { opacity: [0.55, 1, 0.55], scale: [1, 1.12, 1] }}
         transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
       />
-      NEW FEATURE
+      Smart Withdrawal Plan
     </motion.div>
   );
 }

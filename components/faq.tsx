@@ -12,7 +12,7 @@ const faqs = [
   {
     question: "How are rates calculated?",
     answer:
-      "The app uses the current global USD/INR market rate and adds a fixed ₹1 spread. For example, if live USD/INR is ₹90.40, your USDT to INR rate is ₹91.40."
+      "The app uses the current global USD/INR market rate and adds a fixed ₹1 spread. For example, if live USD/INR is ₹90.40, your USDT to INR rate is ₹91.40. Sometimes rate may vary according to market conditions, but it will always be clearly displayed before you confirm the transaction.",
   },
   {
     question: "How long do payouts take?",
@@ -29,11 +29,7 @@ const faqs = [
     answer:
       "Yes, every transaction is manually verified by our team after blockchain confirmation. This ensures security and protects both parties from fraudulent transactions.",
   },
-  {
-    question: "What happens after sending USDT?",
-    answer:
-      "After sending USDT, paste the transaction hash. AMOTCX checks the blockchain transfer and credits verified funds to your wallet for withdrawal.",
-  },
+  
   {
     question: "How can I contact support?",
     answer:
@@ -49,11 +45,7 @@ const faqs = [
     answer:
       "UPI orders start from ₹3,000. CDM cash deposit and bank transfer orders require a minimum of ₹10,000. There is no maximum limit, but transactions above 10L INR may require additional KYC verification.",
   },
-  {
-    question: "What if blockchain confirmation is delayed?",
-    answer:
-      "Network congestion can sometimes cause delays. If your transaction is pending for more than 30 minutes, please contact support with your TX hash. We monitor all pending transactions.",
-  },
+
 ];
 
 export function FAQ() {

@@ -336,10 +336,10 @@ export function WalletPage() {
                     <Skeleton className="mt-1 h-7 w-36 rounded-xl" />
                   ) : (
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <p className="text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
+                      <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
                         {formatWalletUsdt(overview.balance)} USDT
                       </p>
-                      <p className="text-xs font-semibold text-sidebar-foreground/45">
+                      <p className="financial-nums text-xs font-semibold text-sidebar-foreground/45">
                         {rateLoading ? "Rate loading" : formatInr(inrEquivalent)}
                       </p>
                     </div>
@@ -976,7 +976,7 @@ export function WalletPage() {
                                   </div>
                                   <p
                                     className={cn(
-                                      "shrink-0 text-right text-sm font-bold",
+                                      "financial-nums shrink-0 text-right text-sm font-bold",
                                       positive ? "text-emerald-700 dark:text-emerald-200" : "text-sidebar-foreground",
                                     )}
                                   >
@@ -988,7 +988,7 @@ export function WalletPage() {
                                   <span className="rounded-full bg-sidebar-accent px-2.5 py-1 text-[11px] font-semibold text-sidebar-foreground/55">
                                     {formatRelativeTime(entry.created_at)}
                                   </span>
-                                  <span className="text-xs text-sidebar-foreground/45">
+                                  <span className="financial-nums text-xs text-sidebar-foreground/45">
                                     {formatWalletUsdt(Number(entry.balance_after))} USDT
                                   </span>
                                 </div>

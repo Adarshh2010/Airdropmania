@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Manrope } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
 import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
@@ -8,9 +8,9 @@ import { ReferralCapture } from "@/components/referral-capture";
 import Script from "next/script";
 import "./globals.css";
 
-const manrope = Manrope({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-manrope",
+  variable: "--font-inter",
   display: "swap",
 });
 export const metadata: Metadata = {
@@ -129,7 +129,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${manrope.variable} ${initialTheme === "dark" ? "dark" : ""} bg-background`}
+      className={`${inter.variable} ${initialTheme === "dark" ? "dark" : ""} bg-background`}
       style={{ colorScheme: initialTheme }}
       data-scroll-behavior="smooth"
     >

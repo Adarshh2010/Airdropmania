@@ -94,7 +94,7 @@ export function Calculator() {
           >
             <Activity className="h-4 w-4 text-accent" />
             <span className="text-sm font-medium text-muted-foreground">Live Rate</span>
-            <span className="text-lg font-semibold text-foreground">
+            <span className="financial-nums text-lg font-semibold text-foreground">
               {rateLoading ? (
                 <Skeleton className="inline-block h-6 w-24 align-middle" />
               ) : (
@@ -119,7 +119,7 @@ export function Calculator() {
                   value={amount}
                   disabled={rateLoading}
                   onChange={(e) => handleUsdtChange(e.target.value)}
-                  className="h-12 rounded-2xl border-border bg-background pr-20 text-xl font-semibold focus:border-accent sm:h-14"
+                  className="financial-nums h-12 rounded-2xl border-border bg-background pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
@@ -232,7 +232,7 @@ export function Calculator() {
                   value={rateLoading ? "" : inrAmount}
                   onChange={(e) => handleInrChange(e.target.value)}
                   disabled={rateLoading}
-                  className="h-12 rounded-2xl border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
+                  className="financial-nums h-12 rounded-2xl border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">

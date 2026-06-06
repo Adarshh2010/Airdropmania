@@ -127,7 +127,7 @@ function FeatureBadge() {
     <motion.div
       variants={reveal}
       custom={0}
-      className="mx-auto inline-flex items-center gap-2 rounded-full border border-sidebar-primary/20 bg-sidebar-primary/8 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-sidebar-primary shadow-[0_12px_34px_-28px_rgba(12,94,55,0.45)]"
+      className="mx-auto inline-flex items-center gap-2 rounded-full border border-sidebar-primary/20 bg-sidebar-primary/8 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-sidebar-primary shadow-[0_12px_34px_-28px_rgba(12,94,55,0.36)]"
     >
       <motion.span
         className="h-2 w-2 rounded-full bg-sidebar-primary"
@@ -162,19 +162,19 @@ function ThreeStepFlow() {
       text: "Select how much you want withdrawn monthly.",
       visual: (
         <div className="rounded-2xl border border-sidebar-border/70 bg-white/70 p-4 shadow-sm dark:bg-white/[0.04]">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
             Monthly amount
           </p>
           <AnimatedNumber
             value={swpAmounts[amountIndex]}
             prefix="₹"
-            className="mt-2 block text-3xl font-extrabold tracking-[-0.05em] text-foreground"
+            className="financial-nums mt-2 block text-3xl font-[760] tracking-[-0.044em] text-foreground"
           />
           <div className="mt-3 grid grid-cols-3 gap-1.5">
             {swpAmounts.map((amount, index) => (
               <span
                 key={amount}
-                className={`rounded-full px-2 py-1 text-center text-[10px] font-bold transition-colors duration-200 ${
+                className={`financial-nums rounded-full px-2 py-1 text-center text-[10px] font-bold transition-colors duration-200 ${
                   index === amountIndex
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "bg-secondary text-muted-foreground"
@@ -210,10 +210,10 @@ function ThreeStepFlow() {
                     : "border-sidebar-border/70 bg-white/70 dark:bg-white/[0.04]"
                 }`}
               >
-                <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                   Day
                 </span>
-                <span className="mt-1 block text-2xl font-extrabold tracking-[-0.05em] text-foreground">
+                <span className="financial-nums mt-1 block text-2xl font-[760] tracking-[-0.044em] text-foreground">
                   {date}
                 </span>
               </motion.div>
@@ -249,10 +249,10 @@ function ThreeStepFlow() {
             </span>
           </div>
           <div className="mt-4 rounded-2xl border border-sidebar-border/70 bg-background/70 p-3">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
               Bank credit
             </p>
-            <p className="mt-1 text-lg font-extrabold tracking-[-0.04em] text-foreground">
+            <p className="financial-nums mt-1 text-lg font-[760] tracking-[-0.035em] text-foreground">
               ₹50,000 scheduled
             </p>
           </div>
@@ -282,10 +282,10 @@ function ThreeStepFlow() {
                       <Icon className="h-5 w-5" />
                     </span>
                     <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                         {step.label}
                       </p>
-                      <h3 className="mt-1 text-xl font-extrabold tracking-[-0.045em] text-foreground">
+                      <h3 className="mt-1 text-xl font-[760] tracking-[-0.038em] text-foreground">
                         {step.title}
                       </h3>
                     </div>
@@ -342,7 +342,7 @@ function ProductShowcase() {
             key={indicator.label}
             variants={cardReveal}
             custom={index}
-            className={`absolute z-20 hidden items-center gap-2 rounded-full border border-sidebar-border/70 bg-white/85 px-3 py-2 text-xs font-extrabold text-foreground shadow-[0_18px_44px_-30px_rgba(18,25,32,0.45)] backdrop-blur dark:bg-white/[0.08] sm:flex ${indicator.className}`}
+            className={`absolute z-20 hidden items-center gap-2 rounded-full border border-sidebar-border/70 bg-white/85 px-3 py-2 text-xs font-bold text-foreground shadow-[0_18px_44px_-30px_rgba(18,25,32,0.36)] backdrop-blur dark:bg-white/[0.08] sm:flex ${indicator.className}`}
           >
             <Check className="h-3.5 w-3.5 text-sidebar-primary" />
             {indicator.label}
@@ -357,10 +357,10 @@ function ProductShowcase() {
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Smart Withdrawal Plan
               </p>
-              <h3 className="mt-1 text-2xl font-extrabold tracking-[-0.055em] text-foreground">
+              <h3 className="mt-1 text-2xl font-[760] tracking-[-0.044em] text-foreground">
                 Monthly payout
               </h3>
             </div>
@@ -371,10 +371,10 @@ function ProductShowcase() {
           </div>
 
           <div className="rounded-[1.6rem] border border-sidebar-border/70 bg-background/74 p-4 shadow-sm dark:bg-black/18">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
               You receive
             </p>
-            <p className="mt-2 text-4xl font-extrabold tracking-[-0.06em] text-foreground">
+            <p className="financial-nums mt-2 text-4xl font-[760] tracking-[-0.05em] text-foreground">
               ₹50,000
             </p>
             <p className="mt-1 text-sm font-semibold text-muted-foreground">Every month on Day 5</p>
@@ -383,17 +383,17 @@ function ProductShowcase() {
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-sidebar-border/70 bg-background/70 p-3 dark:bg-white/[0.035]">
               <CalendarDays className="h-4 w-4 text-sidebar-primary" />
-              <p className="mt-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Next payout
               </p>
-              <p className="mt-1 text-sm font-extrabold text-foreground">5 days</p>
+              <p className="mt-1 text-sm font-bold text-foreground">5 days</p>
             </div>
             <div className="rounded-2xl border border-sidebar-border/70 bg-background/70 p-3 dark:bg-white/[0.035]">
               <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
-              <p className="mt-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Balance rule
               </p>
-              <p className="mt-1 text-sm font-extrabold text-foreground">Only if funded</p>
+              <p className="mt-1 text-sm font-bold text-foreground">Only if funded</p>
             </div>
           </div>
 
@@ -418,7 +418,7 @@ function ProductShowcase() {
           {indicators.map((indicator) => (
             <div
               key={indicator.label}
-              className="flex items-center gap-2 rounded-2xl border border-sidebar-border/70 bg-white/80 px-3 py-2 text-[11px] font-extrabold text-foreground shadow-sm dark:bg-white/[0.06]"
+              className="flex items-center gap-2 rounded-2xl border border-sidebar-border/70 bg-white/80 px-3 py-2 text-[11px] font-bold text-foreground shadow-sm dark:bg-white/[0.06]"
             >
               <Check className="h-3.5 w-3.5 shrink-0 text-sidebar-primary" />
               <span className="min-w-0 leading-tight">{indicator.label}</span>
@@ -437,7 +437,7 @@ function FinalCta() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_82%_20%,rgba(12,94,55,0.12),transparent_30%)] dark:bg-[radial-gradient(circle_at_82%_20%,rgba(63,143,184,0.15),transparent_30%)]" />
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h3 className="text-3xl font-extrabold tracking-[-0.06em] text-foreground sm:text-4xl lg:text-5xl">
+            <h3 className="text-3xl font-[760] tracking-[-0.05em] text-foreground sm:text-4xl lg:text-5xl">
               Let your crypto work on a schedule.
             </h3>
             <p className="mt-3 max-w-2xl text-base leading-[1.7] text-muted-foreground sm:text-lg">
@@ -449,14 +449,14 @@ function FinalCta() {
           <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
             <Link
               href={APP_ROUTES.register}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sidebar-primary px-5 text-sm font-extrabold text-sidebar-primary-foreground shadow-[0_20px_46px_-30px_rgba(12,94,55,0.72)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_24px_52px_-28px_rgba(12,94,55,0.78)] active:translate-y-0"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sidebar-primary px-5 text-sm font-bold text-sidebar-primary-foreground shadow-[0_20px_46px_-30px_rgba(12,94,55,0.62)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_24px_52px_-28px_rgba(12,94,55,0.68)] active:translate-y-0"
             >
               Create SWP Plan
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/how-it-works#swp"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-sidebar-border bg-white/70 px-5 text-sm font-extrabold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0 dark:bg-white/[0.05]"
+              className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-sidebar-border bg-white/70 px-5 text-sm font-bold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0 dark:bg-white/[0.05]"
             >
               Learn More
             </Link>
@@ -477,7 +477,7 @@ export function SwpHomeSection() {
           <motion.h2
             variants={reveal}
             custom={0.04}
-            className="mt-5 font-serif text-[2.3rem] font-extrabold leading-[0.98] tracking-[-0.065em] text-foreground sm:text-5xl lg:text-6xl"
+            className="mt-5 font-serif text-[2.3rem] font-[780] leading-[0.99] tracking-[-0.052em] text-foreground sm:text-5xl lg:text-6xl"
           >
             Turn your crypto into a monthly{" "}
             <span className="text-sidebar-primary">paycheck</span>.

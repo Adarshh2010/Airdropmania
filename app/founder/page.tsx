@@ -164,7 +164,7 @@ export default function FounderPage() {
                   </span>
                   <ShieldCheck className="h-5 w-5 text-sidebar-primary" />
                 </div>
-                <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-card-surface)] text-5xl font-black tracking-[-0.08em] text-foreground shadow-[var(--dashboard-panel-shadow)] sm:h-40 sm:w-40 sm:text-6xl">
+                <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-card-surface)] text-5xl font-[780] tracking-[-0.065em] text-foreground shadow-[var(--dashboard-panel-shadow)] sm:h-40 sm:w-40 sm:text-6xl">
                   AU
                 </div>
                 <div>
@@ -183,7 +183,7 @@ export default function FounderPage() {
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-sidebar-primary">
               Adarsh Upadhyay
             </p>
-            <h1 className="mt-4 text-[2.6rem] font-black leading-[0.95] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-4 text-[2.6rem] font-[780] leading-[0.96] tracking-[-0.048em] text-foreground sm:text-6xl lg:text-7xl">
               Building Real-World Crypto Utility
             </h1>
             <p className="mt-5 max-w-2xl text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-xl">
@@ -239,7 +239,7 @@ export default function FounderPage() {
 
           <section className="rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 shadow-[var(--dashboard-panel-shadow)] sm:p-8">
             <SectionLabel>Mission</SectionLabel>
-            <h2 className="mt-4 text-3xl font-black tracking-[-0.045em] text-foreground sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-[760] tracking-[-0.038em] text-foreground sm:text-4xl">
               Making Crypto Useful Beyond Trading
             </h2>
             <div className="mt-6 grid gap-2">
@@ -265,7 +265,7 @@ export default function FounderPage() {
               {journey.map((item, index) => (
                 <div key={item} className="flex gap-4">
                   <div className="flex flex-col items-center">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-sidebar-primary/20 bg-sidebar-primary/12 text-xs font-black text-sidebar-primary">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-sidebar-primary/20 bg-sidebar-primary/12 text-xs font-bold text-sidebar-primary">
                       {index + 1}
                     </div>
                     {index < journey.length - 1 && (
@@ -282,7 +282,7 @@ export default function FounderPage() {
 
           <section className="rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 shadow-[var(--dashboard-panel-shadow)] sm:p-8">
             <SectionLabel>Vision</SectionLabel>
-            <blockquote className="mt-4 text-2xl font-black leading-tight tracking-[-0.045em] text-foreground sm:text-4xl">
+            <blockquote className="mt-4 text-2xl font-[760] leading-tight tracking-[-0.038em] text-foreground sm:text-4xl">
               &ldquo;I believe the future of crypto adoption will be driven by products
               that solve real problems for real users.&rdquo;
             </blockquote>
@@ -301,7 +301,7 @@ export default function FounderPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <SectionLabel>Links</SectionLabel>
-              <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] text-foreground">
+              <h2 className="mt-3 text-3xl font-[760] tracking-[-0.038em] text-foreground">
                 Connect with Adarsh Upadhyay
               </h2>
             </div>
@@ -336,7 +336,7 @@ export default function FounderPage() {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-black uppercase tracking-[0.16em] text-sidebar-primary">
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-sidebar-primary">
       {children}
     </p>
   );

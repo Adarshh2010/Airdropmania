@@ -192,7 +192,7 @@ export default function DashboardPage() {
             {user.loading ? "..." : `Hi, ${firstName}`}
           </h1>
           <p className="dashboard-page-subtitle">
-            Wallet and settlement overview
+            Wallet, payouts, and settlement status.
           </p>
         </div>
 
@@ -270,10 +270,10 @@ export default function DashboardPage() {
             </span>
           </div>
           <div className="min-w-0">
-            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+            <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
               {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
             </p>
-            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Verified funds ready to withdraw</p>
+            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Ready to withdraw</p>
           </div>
         </Link>
         <Link href="/swp" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
@@ -286,7 +286,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <div className="min-w-0">
-            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+            <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
               {loading
                 ? "..."
                 : swpPlan
@@ -311,7 +311,7 @@ export default function DashboardPage() {
           </div>
           <div className="min-w-0">
             <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
-            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Choose amount and payout account.</p>
+            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Amount and payout account</p>
           </div>
         </Link>
       </motion.div>
@@ -350,7 +350,7 @@ export default function DashboardPage() {
             {loading || (stat.name === "Live Rate" && rateLoading) ? (
               <Skeleton className="h-6 w-16 mb-1 rounded-lg" />
             ) : (
-              <p className="truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
+              <p className="financial-nums truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
                 {stat.value}
               </p>
             )}
@@ -453,7 +453,7 @@ export default function DashboardPage() {
                 {/* Info */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
+                    <p className="financial-nums text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
                       {txn.amount}
                     </p>
                       <span
@@ -473,7 +473,7 @@ export default function DashboardPage() {
 
                 {/* Right: INR + badge */}
                 <div className="flex max-w-[42%] flex-shrink-0 flex-col items-end gap-1">
-                  <p className="max-w-full truncate text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
+                  <p className="financial-nums max-w-full truncate text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
                     {txn.inr}
                   </p>
                   <span
@@ -503,7 +503,7 @@ function RewardMetric({ label, value }: { label: string; value: string }) {
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
         {label}
       </p>
-      <p className="mt-1 text-base font-bold text-sidebar-foreground">
+      <p className="financial-nums mt-1 text-base font-bold text-sidebar-foreground">
         {value}
       </p>
     </div>
@@ -545,7 +545,7 @@ function AnimatedNumber({
   }, [value]);
 
   return (
-    <span className="tabular-nums">
+    <span className="financial-nums tabular-nums">
       {display.toLocaleString("en-IN", {
         maximumFractionDigits: decimals,
         minimumFractionDigits: decimals,

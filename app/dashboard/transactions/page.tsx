@@ -146,7 +146,7 @@ export default function TransactionsPage() {
           <div className="min-w-0">
             <h1 className="dashboard-page-title">Transactions</h1>
             <p className="dashboard-page-subtitle">
-              Track withdrawals and settlement status.
+              Track settlement status.
             </p>
           </div>
         </motion.div>
@@ -238,7 +238,7 @@ export default function TransactionsPage() {
                     </div>
                     <div className="min-w-0 flex-[1_1_12rem]">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="min-w-0 truncate font-semibold text-sidebar-foreground">
+                        <p className="financial-nums min-w-0 truncate font-semibold text-sidebar-foreground">
                           {txn.amount}
                         </p>
                         <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-xs font-medium text-sidebar-foreground/60 ring-1 ring-sidebar-border">
@@ -253,7 +253,7 @@ export default function TransactionsPage() {
                       </p>
                     </div>
                     <div className="ml-14 flex min-w-0 max-w-[calc(100%-3.5rem)] flex-1 flex-wrap items-center justify-between gap-2 text-left sm:ml-0 sm:block sm:max-w-none sm:flex-none sm:shrink-0 sm:text-right">
-                      <p className="min-w-0 truncate font-semibold text-sidebar-foreground">
+                      <p className="financial-nums min-w-0 truncate font-semibold text-sidebar-foreground">
                         {txn.inr}
                       </p>
                       <span
@@ -368,7 +368,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="dashboard-compact-card min-w-0 overflow-hidden p-4">
       <p className="dashboard-label">{label}</p>
-      <p className="mt-1 truncate text-[clamp(1rem,4.5vw,1.25rem)] font-semibold text-sidebar-foreground">{value}</p>
+      <p className="financial-nums mt-1 truncate text-[clamp(1rem,4.5vw,1.25rem)] font-semibold text-sidebar-foreground">{value}</p>
     </div>
   );
 }

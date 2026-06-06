@@ -1,22 +1,5 @@
 "use client";
 
-/**
- * hero.tsx — single file, home page
- *
- * Original Hero section preserved exactly (phone mockup, QrPattern, RailBadge,
- * DashboardMockup, LiveSettlements, LiveRateText, trust stat cards, both CTAs).
- *
- * Below-fold sections appended (Framer Motion scroll reveals):
- *   1. SettlementFlow  — 4-step process
- *   2. InfraVisual     — OTC explainer + rail card visual
- *   3. TrustPillars    — security grid
- *   4. JourneyTimeline — milestone roadmap
- *   5. SwpHomeSection  — SWP product highlight
- *
- * Typography: untouched — font-serif extrabold tracking-[-0.055em] everywhere.
- * Mobile-first: useInView margin "-40px", stagger 60ms, no 3D transforms.
- */
-
 import { useRef, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { motion, useInView, type Variants } from "framer-motion";
@@ -174,6 +157,14 @@ const trustStats = [
     image: "/chains/sol.svg",
   },
 ];
+
+const heroProofPoints = [
+  "Live rate preview",
+  "Verified wallet deposits",
+  "INR payout tracking",
+  "Telegram support",
+];
+
 const qrCells = Array.from({ length: 121 }, (_, index) => {
   const row = Math.floor(index / 11);
   const col = index % 11;
@@ -210,14 +201,14 @@ function RailBadge({
 }) {
   return (
     <div
-      className={`absolute z-20 rounded-2xl border-2 border-foreground/80 bg-white px-5 py-3 shadow-[8px_8px_0_rgba(81,66,244,0.35)] ${className}`}
+      className={`absolute z-20 rounded-2xl border border-foreground/10 bg-white px-5 py-3 shadow-[8px_8px_0_rgba(63,143,184,0.16),0_18px_42px_-30px_rgba(15,23,42,0.35)] ${className}`}
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-full bg-[#f2f0ff] text-[#5142f4]">
+        <span className="flex size-9 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary">
           {icon}
         </span>
         <div>
-          <p className="text-lg font-extrabold tracking-[-0.03em] text-foreground">
+          <p className="text-lg font-bold tracking-[-0.025em] text-foreground">
             {label}
           </p>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
@@ -232,9 +223,9 @@ function RailBadge({
 function DashboardMockup() {
   return (
     <div className="relative mx-auto flex min-h-[220px] w-full max-w-xl items-center justify-center sm:min-h-[500px]">
-      <div className="absolute inset-x-10 top-8 h-40 rounded-full bg-[#5142f4]/12 blur-3xl sm:top-20 sm:h-80" />
-      <div className="absolute h-[190px] w-[190px] rounded-full border-2 border-[#5142f4]/45 sm:h-[360px] sm:w-[360px]" />
-      <div className="absolute h-[140px] w-[140px] rounded-full border border-dashed border-[#5142f4]/35 sm:h-[270px] sm:w-[270px]" />
+      <div className="absolute inset-x-10 top-8 h-40 rounded-full bg-sidebar-primary/10 blur-3xl sm:top-20 sm:h-80" />
+      <div className="absolute h-[190px] w-[190px] rounded-full border border-sidebar-primary/25 sm:h-[360px] sm:w-[360px]" />
+      <div className="absolute h-[140px] w-[140px] rounded-full border border-dashed border-sidebar-primary/20 sm:h-[270px] sm:w-[270px]" />
 
       <RailBadge
         className="left-0 top-28 hidden sm:block -rotate-6"
@@ -259,8 +250,8 @@ function DashboardMockup() {
         <div className="rounded-[1.3rem] bg-white p-2.5 sm:rounded-[1.8rem] sm:p-4">
           <div className="mx-auto mb-2 h-3.5 w-14 rounded-full bg-neutral-950 sm:mb-4 sm:h-5 sm:w-20" />
           <div className="text-center">
-            <p className="text-sm font-extrabold tracking-[-0.03em] text-foreground sm:text-lg">
-              Scan & Sell
+            <p className="text-sm font-bold tracking-[-0.025em] text-foreground sm:text-lg">
+              Deposit USDT
             </p>
             <p className="mt-1 text-[10px] font-semibold text-muted-foreground sm:text-xs">
               USDT to INR settlement
@@ -271,29 +262,29 @@ function DashboardMockup() {
             <QrPattern />
           </div>
 
-          <div className="mx-auto mt-2 w-fit rounded-full border border-[#5142f4]/25 px-2 py-0.5 text-[9px] font-extrabold text-[#5142f4] sm:mt-4 sm:px-3 sm:py-1 sm:text-xs">
-            Upload TX hash
+          <div className="mx-auto mt-2 w-fit rounded-full border border-sidebar-primary/25 bg-sidebar-primary/5 px-2 py-0.5 text-[9px] font-bold text-sidebar-primary sm:mt-4 sm:px-3 sm:py-1 sm:text-xs">
+            Verify transfer
           </div>
 
           <div className="mt-3 hidden space-y-1.5 rounded-2xl bg-secondary/70 p-2.5 sm:mt-6 sm:block sm:space-y-3 sm:p-4">
             <div className="flex items-center justify-between text-[10px] sm:text-xs">
               <span className="font-semibold text-muted-foreground">You sell</span>
-              <span className="font-extrabold text-foreground">1,000 USDT</span>
+              <span className="financial-nums font-bold text-foreground">1,000 USDT</span>
             </div>
             <div className="flex items-center justify-between text-[10px] sm:text-xs">
               <span className="font-semibold text-muted-foreground">Rate</span>
-              <LiveRateText className="font-extrabold text-foreground" />
+              <LiveRateText className="financial-nums font-bold text-foreground" />
             </div>
             <div className="h-px bg-border" />
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">
                 You receive
               </span>
-              <LiveRatePreview className="text-sm font-extrabold text-accent sm:text-lg" />
+              <LiveRatePreview className="financial-nums text-sm font-bold text-accent sm:text-lg" />
             </div>
           </div>
 
-          <div className="mt-3 flex h-8 items-center justify-center rounded-xl bg-[#5142f4] text-[11px] font-extrabold text-white shadow-lg shadow-[#5142f4]/20 sm:mt-4 sm:h-11 sm:text-sm">
+          <div className="mt-3 flex h-8 items-center justify-center rounded-xl bg-sidebar-primary text-[11px] font-bold text-white shadow-lg shadow-sidebar-primary/15 sm:mt-4 sm:h-11 sm:text-sm">
             Confirm payout
           </div>
         </div>
@@ -332,36 +323,28 @@ function HeroSection() {
             <div className="inline-flex max-w-full items-center justify-center gap-2.5 rounded-full bg-white/90 px-4 py-2.5 shadow-[0_16px_45px_-30px_rgba(20,35,45,0.45)] ring-1 ring-border/70 mb-5 sm:mb-6">
               <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
               <span className="text-sm text-muted-foreground font-semibold leading-snug">
-                Trusted OTC settlement for{" "}
-                <strong className="text-foreground"></strong> Indian clients
+                Verified USDT-INR settlement infrastructure
               </span>
             </div>
 
-            <h1 className="font-serif text-[2.8rem] sm:text-5xl lg:text-6xl xl:text-[4.6rem] font-extrabold text-foreground leading-[0.98] tracking-[-0.055em]">
-              Sell USDT
+            <h1 className="font-serif text-[2.8rem] sm:text-5xl lg:text-6xl xl:text-[4.6rem] font-[780] text-foreground leading-[0.98] tracking-[-0.048em]">
+              Move USDT
               <br />
               <span className="gradient-text">to INR</span> with
               <br />
-              secured payouts
+              confidence
             </h1>
 
             <p className="mt-5 hidden text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65] sm:block lg:mx-0">
-              OTC settlement so clean it feels like a product, not a chat
-              thread. Years of dealing experience, zero transaction fees,
-              and fast INR payouts through CDM, UPI, IMPS, and bank rails.
+              Create an order, deposit USDT, and track INR payout from one
+              secure AMOTCX workspace.
             </p>
             <p className="mx-auto mt-5 max-w-sm text-[1.02rem] leading-[1.6] text-muted-foreground sm:hidden">
-             Thousands of dealing experience, zero fees, safe INR payouts,
-              and refund support if anything goes wrong.
+              Deposit USDT. Track verification. Receive INR with clear status.
             </p>
 
             <div className="mt-5 hidden flex-wrap justify-center gap-2.5 sm:flex lg:justify-start">
-              {[
-                "100% safe payment process",
-                "No bank-freeze worries",
-                "Start with just 30$",
-                "Gas fee covered by us",
-              ].map((item) => (
+              {heroProofPoints.map((item) => (
                 <span
                   key={item}
 
@@ -382,8 +365,8 @@ function HeroSection() {
                 href={APP_ROUTES.register}
                 className="w-full sm:w-auto"
               >
-                <Button className="w-full bg-[#5142f4] hover:bg-[#4435e8] text-white px-8 py-6 text-base rounded-2xl shadow-xl shadow-[#5142f4]/20 transition-all duration-200 group hover:-translate-y-0.5 sm:w-auto">
-                  Start Selling USDT
+                <Button className="w-full bg-sidebar-primary hover:bg-sidebar-primary/90 text-white px-8 py-6 text-base rounded-2xl shadow-xl shadow-sidebar-primary/20 transition-all duration-200 group hover:-translate-y-0.5 sm:w-auto">
+                  Start settlement
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
@@ -395,24 +378,19 @@ function HeroSection() {
               >
                 <Button className="w-full px-8 py-6 text-base rounded-2xl border border-border bg-white/90 hover:bg-white transition-all duration-200 group shadow-sm sm:w-auto">
                   <Headphones className="mr-2 w-5 h-5" />
-                  Talk to Support
+                  Talk to support
                 </Button>
               </Link>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3 sm:hidden">
-              {[
-                "100% safe payments",
-                "No bank-freeze worries",
-                "Highest rates always",
-                "Gas fee covered",
-              ].map((item) => (
+              {heroProofPoints.map((item) => (
                 <div
                   key={item}
                   className="rounded-2xl bg-white/92 p-3 text-left shadow-[0_14px_36px_-28px_rgba(20,35,45,0.55)] ring-1 ring-border/70"
                 >
                   <CheckCircle className="mb-2 h-4 w-4 text-accent" />
-                  <p className="text-sm font-bold leading-snug text-foreground">
+                  <p className="text-sm font-semibold leading-snug text-foreground">
                     {item}
                   </p>
                 </div>
@@ -444,11 +422,11 @@ function HeroSection() {
                 <Wallet className="w-4 h-4 text-blue-600" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-bold text-foreground">
-                  CDM recommended for primary settlement
+                <p className="text-sm font-semibold text-foreground">
+                  Settlement rails available
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  UPI, IMPS, and bank rails remain available
+                  UPI, IMPS, CDM, and bank transfer
                 </p>
               </div>
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 opacity-90" />
@@ -469,7 +447,7 @@ const flowSteps = [
     num: "01",
     icon: FileTextIcon,
     title: "Create order",
-    desc: "Pick your amount. Rate locks in immediately — no surprises.",
+    desc: "Enter amount. Preview rate instantly.",
     accent: "bg-[#e8fff1] text-[#16c964] border border-[#b6f3cc]",
     
   },
@@ -477,7 +455,7 @@ const flowSteps = [
     num: "02",
     icon: SendIcon,
     title: "Deposit USDT",
-    desc: "Add USDT to your AMOTCX wallet, paste the TX hash, and use verified funds for INR withdrawals.",
+    desc: "Send USDT to your AMOTCX wallet.",
     accent: "bg-blue-50 text-blue-600",
     
   },
@@ -485,7 +463,7 @@ const flowSteps = [
     num: "03",
     icon: Wallet2,
     title: "We verify",
-    desc: "Blockchain confirmation triggers automatic payout preparation",
+    desc: "Network confirmation is checked.",
     accent: "bg-emerald-50 text-emerald-600",
     
   },
@@ -493,7 +471,7 @@ const flowSteps = [
     num: "04",
     icon: BadgeIndianRupeeIcon,
     title: "Receive INR",
-    desc: "INR lands in your account via UPI, IMPS, CDM, or bank transfer.",
+    desc: "Track payout to your account.",
     accent: "bg-amber-50 text-amber-600",
     
   },
@@ -514,7 +492,7 @@ function SettlementFlow() {
           <motion.h2
             variants={fadeUp}
             custom={1}
-            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-[-0.045em] leading-[1.05]"
+            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.038em] leading-[1.05]"
           >
             Settlement in{" "}
             <span className="gradient-text">four clean steps</span>
@@ -522,10 +500,9 @@ function SettlementFlow() {
           <motion.p
             variants={fadeUp}
             custom={2}
-            className="mt-3 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65]"
+            className="mt-3 text-base sm:text-lg text-muted-foreground max-w-lg mx-auto leading-[1.6]"
           >
-            No back-and-forth DMs. No rate renegotiation. A single flow that
-            works every time.
+            A clear path from deposit to payout.
           </motion.p>
         </Reveal>
 
@@ -543,7 +520,7 @@ function SettlementFlow() {
                   custom={i}
                   className="group premium-card hover-lift rounded-2xl p-4 sm:p-6 flex flex-col gap-4 relative overflow-hidden"
                 >
-                  <span className="absolute top-3 right-4 text-5xl font-extrabold font-serif text-foreground/[0.04] select-none leading-none pointer-events-none">
+                  <span className="absolute top-3 right-4 text-5xl font-bold font-serif text-foreground/[0.04] select-none leading-none pointer-events-none">
                     {step.num}
                   </span>
                   <div className="relative">
@@ -557,7 +534,7 @@ function SettlementFlow() {
                     />
                   </div>
                   <div className="mt-2">
-                    <p className="font-extrabold text-foreground tracking-[-0.03em] leading-snug">
+                    <p className="font-semibold text-foreground tracking-[-0.02em] leading-snug">
                       {step.title}
                     </p>
                     <p className="mt-1.5 text-sm text-muted-foreground leading-[1.6]">
@@ -597,7 +574,7 @@ function InfraVisual() {
             <motion.h2
               variants={fadeUp}
               custom={1}
-              className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-[-0.045em] leading-[1.05]"
+              className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.038em] leading-[1.05]"
             >
               Multiple payout methods, 
               <br />
@@ -634,13 +611,13 @@ function InfraVisual() {
                 className="absolute -top-3 -right-3 w-full rounded-2xl border-2 border-foreground/10 bg-white/50 h-full"
                 style={{ zIndex: 0 }}
               />
-              <div className="relative z-10 rounded-2xl border-2 border-foreground/80 bg-white p-5 shadow-[8px_8px_0_rgba(81,66,244,0.35)]">
+              <div className="relative z-10 rounded-2xl border border-foreground/10 bg-white p-5 shadow-[8px_8px_0_rgba(63,143,184,0.14),0_18px_42px_-30px_rgba(15,23,42,0.32)]">
                 <div className="flex items-center gap-3 mb-5">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-[#f2f0ff] text-[#5142f4]">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary">
                     <Shield className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="text-[1.15rem] sm:text-[1.45rem] font-[650] tracking-[-0.035em] leading-[1.05]">
+                    <p className="text-[1.15rem] sm:text-[1.45rem] font-semibold tracking-[-0.028em] leading-[1.05]">
                        Secure settlements
                     </p>
                     <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
@@ -680,11 +657,11 @@ function InfraVisual() {
                 <motion.div
                   variants={fadeUp}
                   custom={6}
-                  className="mt-4 flex items-center gap-2 rounded-xl bg-[#f2f0ff] px-4 py-3"
+                  className="mt-4 flex items-center gap-2 rounded-xl bg-sidebar-primary/10 px-4 py-3"
                 >
-                  <BadgeCheck className="w-4 h-4 text-[#5142f4] shrink-0" />
-                  <p className="text-xs font-bold text-[#5142f4]">
-                     Get hassle free payouts
+                  <BadgeCheck className="w-4 h-4 text-sidebar-primary shrink-0" />
+                  <p className="text-xs font-semibold text-sidebar-primary">
+                    Payout status stays visible
                   </p>
                 </motion.div>
               </div>
@@ -703,27 +680,27 @@ function InfraVisual() {
 const pillars = [
   {
     icon: Shield,
-    title: "100% refund guarantee",
-    desc: "If we fail to settle, you get every rupee back. No exceptions, no fine print.",
-    accent: "text-[#5142f4] bg-[#f2f0ff]",
+    title: "Verified transfers",
+    desc: "Deposits are checked against network confirmation before wallet credit.",
+    accent: "text-sidebar-primary bg-sidebar-primary/10",
   },
   {
     icon: Lock,
-    title: "Protected payouts",
-    desc: "All payouts route through accounts built specifically for OTC settlement.",
+    title: "Protected payout flow",
+    desc: "Every withdrawal keeps status, amount, and destination visible.",
     accent: "text-emerald-600 bg-emerald-50",
   },
   {
     icon: TrendingUp,
-    title: "Best rates always",
-    desc: "Real time live INR rates. Benchmarked through our servers.",
+    title: "Transparent rate",
+    desc: "Preview the current settlement rate before creating an order.",
     accent: "text-blue-600 bg-blue-50",
   },
   
   {
     icon: Star,
-    title: "Reputation-backed",
-    desc: "Zero defaults. Our reputation is the product — we protect it fiercely.",
+    title: "Human support",
+    desc: "Support is available when a settlement needs manual review.",
     accent: "text-rose-600 bg-rose-50",
   },
 ];
@@ -736,15 +713,15 @@ function TrustPillars() {
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <Reveal className="text-center mb-10">
           <motion.div variants={fadeUp} custom={0}>
-            <SectionLabel>Why traders trust us</SectionLabel>
+            <SectionLabel>Trust layer</SectionLabel>
           </motion.div>
           <motion.h2
             variants={fadeUp}
             custom={1}
-            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-[-0.045em] leading-[1.05]"
+            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.038em] leading-[1.05]"
           >
-            Security{" "}
-            <span className="gradient-text">baked in</span>,
+            Clarity{" "}
+            <span className="gradient-text">at every step</span>,
             <br className="hidden sm:block" /> not bolted on
           </motion.h2>
         </Reveal>
@@ -765,7 +742,7 @@ function TrustPillars() {
                   <Icon className="w-5 h-5" />
                 </span>
                 <div>
-                  <p className="text-[1.1rem] sm:text-[1.45rem] font-[650] tracking-[-0.035em] leading-[1.05]">
+                  <p className="text-[1.1rem] sm:text-[1.45rem] font-semibold tracking-[-0.028em] leading-[1.05]">
                     {p.title}
                   </p>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-[1.6]">
@@ -807,7 +784,7 @@ const milestones = [
   {
     period: "2024",
     title: "₹4cr+ total volume",
-    desc: "Launched refund guarantee policy, expanded settlement capacity and added human support.",
+    desc: "Expanded settlement capacity, review handling, and human support.",
     status: "done" as const,
   },
   {
@@ -839,7 +816,7 @@ function JourneyTimeline() {
           <motion.h2
             variants={fadeUp}
             custom={1}
-            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-[-0.045em] leading-[1.05]"
+            className="font-serif text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.038em] leading-[1.05]"
           >
             Built slowly,{" "}
             <span className="gradient-text">deliberately</span>
@@ -849,7 +826,7 @@ function JourneyTimeline() {
             custom={2}
             className="mt-3 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-[1.65]"
           >
-            Years of compounding trust — one settlement at a time.
+            A practical settlement product, built step by step.
           </motion.p>
         </Reveal>
 
@@ -869,7 +846,7 @@ function JourneyTimeline() {
                         m.status === "done"
                           ? "bg-accent"
                           : m.status === "current"
-                          ? "bg-white border-2 border-accent shadow-[0_0_0_4px_rgba(81,66,244,0.18)]"
+                          ? "bg-white border-2 border-accent shadow-[0_0_0_4px_rgba(63,143,184,0.16)]"
                           : "bg-white border-2 border-border"
                       }`}
                     />
@@ -877,7 +854,7 @@ function JourneyTimeline() {
                   <div
                     className={`flex-1 rounded-2xl p-4 sm:p-5 border-2 ${
                       m.status === "current"
-                        ? "border-[#5142f4]/60 bg-white shadow-[4px_4px_0_rgba(81,66,244,0.2)]"
+                        ? "border-sidebar-primary/50 bg-white shadow-[4px_4px_0_rgba(63,143,184,0.14)]"
                         : m.status === "upcoming"
                         ? "border-border/50 bg-white/60 opacity-70"
                         : "border-border/40 bg-white/90"
@@ -887,7 +864,7 @@ function JourneyTimeline() {
                       <span
                         className={`text-[10px] font-bold uppercase tracking-[0.14em] rounded-full px-2.5 py-0.5 ${
                           m.status === "current"
-                            ? "bg-[#5142f4] text-white"
+                            ? "bg-sidebar-primary text-white"
                             : m.status === "upcoming"
                             ? "bg-secondary text-muted-foreground"
                             : "bg-accent/10 text-accent"
@@ -900,7 +877,7 @@ function JourneyTimeline() {
                           : m.period}
                       </span>
                     </div>
-                    <p className="text-[1.15rem] sm:text-[1.45rem] font-[650] tracking-[-0.035em] leading-[1.05]">
+                    <p className="text-[1.15rem] sm:text-[1.45rem] font-semibold tracking-[-0.028em] leading-[1.05]">
                       {m.title}
                     </p>
                     <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-[1.6]">

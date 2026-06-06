@@ -765,7 +765,7 @@ export function InstantWalletDeposit({
               if (status === "idle") setError(null);
             }}
             placeholder="0.00 USDT"
-            className="mt-2 h-16 rounded-2xl border-sidebar-border bg-white/90 px-4 text-2xl font-semibold shadow-sm transition-all focus-visible:ring-sidebar-primary/30 dark:bg-black/20"
+            className="financial-nums mt-2 h-16 rounded-2xl border-sidebar-border bg-white/90 px-4 text-2xl font-semibold shadow-sm transition-all focus-visible:ring-sidebar-primary/30 dark:bg-black/20"
           />
           <div className="mt-3 grid grid-cols-4 gap-2">
             {quickAmounts.map((item) => (
@@ -774,7 +774,7 @@ export function InstantWalletDeposit({
                 key={item}
                 onClick={() => setAmount(String(item))}
                 className={cn(
-                  "rounded-xl border px-2 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.96]",
+                  "financial-nums rounded-xl border px-2 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.96]",
                   amount === String(item)
                     ? "border-sidebar-primary/45 bg-sidebar-primary text-white shadow-[0_10px_22px_-18px_rgba(12,94,55,0.8)]"
                     : "border-sidebar-border bg-white/70 text-sidebar-foreground/65 hover:border-sidebar-primary/35 hover:text-sidebar-primary dark:bg-white/[0.04]",
@@ -894,7 +894,7 @@ export function InstantWalletDeposit({
               <div className="mt-5 rounded-2xl bg-sidebar-accent/60 p-4 text-sm dark:bg-white/[0.04]">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sidebar-foreground/55">Amount deposited</span>
-                  <span className="font-semibold">
+                  <span className="financial-nums font-semibold">
                     {formatWalletUsdt(credited?.amount ?? numericAmount)} USDT
                   </span>
                 </div>

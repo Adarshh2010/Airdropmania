@@ -65,7 +65,7 @@ export function Calculator() {
   };
 
   return (
-    <section className="bg-background px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    <section className="home-section home-section-depth home-section-divider bg-background px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 text-center sm:mb-8">
           <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-white/75 px-3.5 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-border/70 shadow-sm sm:text-sm">

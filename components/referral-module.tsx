@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import {
   claimReferralRewardsToWallet,
@@ -228,8 +229,11 @@ export function ReferralModule() {
         </div>
 
         {error && (
-          <div className="border-b border-red-200/70 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 lg:px-6">
-            {error}
+          <div className="border-b border-sidebar-border/60 px-4 py-3 lg:px-6">
+            <DashboardAlert
+              title="Referral data unavailable"
+              description="Refresh the page or contact support if this continues."
+            />
           </div>
         )}
 
@@ -257,11 +261,11 @@ export function ReferralModule() {
                     strokeLinecap="round"
                     strokeDasharray={`${2 * Math.PI * 50}`}
                     strokeDashoffset={`${2 * Math.PI * 50 * (1 - progressPercent / 100)}`}
-                    className="text-sidebar-primary transition-all duration-500 ease-out"
+                    className="text-sidebar-primary transition-all duration-200 ease-out"
                   />
                 </svg>
                 <div className="absolute text-center">
-                  <p className="text-xl font-bold text-sidebar-foreground">
+                  <p className="financial-nums text-xl font-bold text-sidebar-foreground">
                     {loading ? "…" : `${data?.activeReferrals ?? 0}/${MAX_REWARD_SLOTS}`}
                   </p>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
@@ -275,7 +279,7 @@ export function ReferralModule() {
                 </p>
                 <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl bg-white/70 p-2 ring-1 ring-[var(--dashboard-chip-border)] dark:bg-white/[0.04] dark:ring-white/10">
                   {loading && !referralLink ? (
-                    <Skeleton className="h-8 flex-1 rounded-lg" />
+                    <Skeleton className="premium-shimmer h-8 flex-1 rounded-lg" />
                   ) : (
                     <span className="min-w-0 flex-1 truncate px-2 text-xs font-semibold text-sidebar-foreground sm:text-sm">
                       {referralLink || "Referral link appears after your profile loads."}
@@ -305,7 +309,7 @@ export function ReferralModule() {
                 className="min-w-0 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)] dark:bg-white/[0.035] dark:ring-white/10"
               >
                 <item.icon className="mb-3 h-4 w-4 text-sidebar-primary" />
-                <p className="truncate text-lg font-bold tracking-[-0.02em] text-sidebar-foreground">
+                <p className="financial-nums truncate text-lg font-bold tracking-[-0.02em] text-sidebar-foreground">
                   {item.value}
                 </p>
                 <p className="mt-1 text-[11px] leading-tight text-sidebar-foreground/50">
@@ -333,7 +337,7 @@ export function ReferralModule() {
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-white ring-1 ring-[var(--dashboard-chip-border)] dark:bg-black/25 dark:ring-white/10">
               <div
-                className="h-full rounded-full bg-sidebar-primary transition-all duration-500"
+                className="h-full rounded-full bg-sidebar-primary transition-all duration-200"
                 style={{ width: `${claimProgress}%` }}
               />
             </div>
@@ -399,8 +403,8 @@ export function ReferralModule() {
             </div>
             {loading ? (
               <div className="space-y-2">
-                <Skeleton className="h-14 rounded-xl" />
-                <Skeleton className="h-14 rounded-xl" />
+                <Skeleton className="premium-shimmer h-14 rounded-xl" />
+                <Skeleton className="premium-shimmer h-14 rounded-xl" />
               </div>
             ) : data?.referredUsers.length ? (
               <div className="space-y-2">
@@ -415,7 +419,7 @@ export function ReferralModule() {
                           {referral.displayName}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-[10px] font-semibold text-sidebar-primary ring-1 ring-sidebar-border">
+                          <span className="financial-nums rounded-full bg-sidebar-accent px-2 py-0.5 text-[10px] font-semibold text-sidebar-primary ring-1 ring-sidebar-border">
                             Volume {formatUsd(referral.referredVolume)}
                           </span>
                           <span className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-sidebar-foreground/55 ring-1 ring-[var(--dashboard-chip-border)] dark:bg-black/25 dark:ring-white/10">
@@ -427,7 +431,7 @@ export function ReferralModule() {
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-semibold text-sidebar-primary">
+                        <p className="financial-nums text-sm font-semibold text-sidebar-primary">
                           {formatUsd(referral.generatedRewards)}
                         </p>
                       </div>
@@ -436,15 +440,11 @@ export function ReferralModule() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center dark:border-white/10 dark:bg-white/[0.03]">
-                <Users className="mx-auto mb-3 h-8 w-8 text-sidebar-foreground/25" />
-                <p className="text-sm font-semibold text-sidebar-foreground">
-                  No active referrals yet
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-sidebar-foreground/55">
-                  Referred users, completed volume, reward status, joining date, and generated rewards will appear here.
-                </p>
-              </div>
+              <DashboardEmptyState
+                icon={Users}
+                title="No active referrals yet"
+                description="Referred users and reward status will appear here."
+              />
             )}
           </div>
         </div>
@@ -465,7 +465,7 @@ export function ReferralModule() {
                     className="flex items-center justify-between gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-[var(--dashboard-chip-border)] dark:bg-white/[0.04] dark:ring-white/10"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-sidebar-foreground">
+                      <p className="financial-nums text-sm font-semibold text-sidebar-foreground">
                         {formatUsd(request.amount)}
                       </p>
                       <p className="text-xs text-sidebar-foreground/50">
@@ -481,15 +481,11 @@ export function ReferralModule() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-sidebar-border p-5 text-center dark:border-white/10 dark:bg-white/[0.03]">
-                <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-sidebar-foreground/25" />
-                <p className="text-sm font-semibold text-sidebar-foreground">
-                  No reward claims yet
-                </p>
-                <p className="mt-1 text-xs text-sidebar-foreground/55">
-                  Wallet reward credits appear here after claiming.
-                </p>
-              </div>
+              <DashboardEmptyState
+                icon={CheckCircle2}
+                title="No reward claims yet"
+                description="Wallet reward credits appear here after claiming."
+              />
             )}
           </div>
 

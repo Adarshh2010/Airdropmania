@@ -469,7 +469,7 @@ function FinalCta() {
 
 export function SwpHomeSection() {
   return (
-    <section id="swp-feature" className="relative overflow-hidden py-16 sm:py-24">
+    <section id="swp-feature" className="home-section home-section-light home-section-divider relative overflow-hidden py-16 sm:py-24">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(12,94,55,0.08),transparent_28%),radial-gradient(circle_at_92%_44%,rgba(63,143,184,0.08),transparent_26%)] dark:bg-[radial-gradient(circle_at_12%_18%,rgba(63,143,184,0.11),transparent_28%),radial-gradient(circle_at_92%_44%,rgba(118,184,148,0.08),transparent_26%)]" />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
         <SectionReveal className="mx-auto max-w-3xl text-center">

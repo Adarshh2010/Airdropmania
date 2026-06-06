@@ -27,7 +27,7 @@ export function AuthLoadingOverlay({ show }: { show: boolean }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center bg-background/88 px-6 backdrop-blur-xl transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[10000] flex items-center justify-center bg-background/88 px-6 backdrop-blur-md transition-opacity duration-200 ${
         show ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
       aria-live="polite"

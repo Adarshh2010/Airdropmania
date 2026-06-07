@@ -17,7 +17,7 @@ const faqs = [
   {
     question: "Which networks are supported?",
     answer:
-      "AMOTCX supports TRC20, BEP20, ERC20, and Solana where available. Use the network shown in the order flow.",
+      "AMOTCX supports TRC20, BEP20, ERC20, Solana, and Base USDC where available. Use the network shown in the order flow.",
   },
   {
     question: "Is manual verification required?",

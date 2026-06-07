@@ -1,6 +1,6 @@
 'use client'
 
-import { X, ExternalLink } from 'lucide-react'
+import { X, ExternalLink, Repeat2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { AdminOrderView } from '@/lib/db/admin'
 import { formatInr, formatUsdt, networkLabel, paymentLabel } from '@/lib/db/format'
@@ -42,6 +42,8 @@ export function OrderDetailsDialog({
 
   const snapshot = order.paymentSnapshot
   const paymentRows = [
+    ['Order Source', order.isSwpOrder ? 'Smart Withdrawal Plan' : 'Manual order'],
+    ['SWP Plan ID', order.swpPlanId ?? '—'],
     ['Payment Method Selected', paymentLabel(order.paymentMode)],
     ['Snapshot Method', snapshot?.method ? paymentLabel(snapshot.method) : '—'],
     ['Bank Name', snapshot?.bank_name ?? '—'],
@@ -76,6 +78,12 @@ export function OrderDetailsDialog({
         <div className="max-h-[calc(92vh-88px)] overflow-y-auto p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
+            {order.isSwpOrder && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-sky-800 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
+                <Repeat2 className="h-3.5 w-3.5" />
+                SWP order
+              </span>
+            )}
             {order.screenshotUrl && (
               <a
                 href={order.screenshotUrl}

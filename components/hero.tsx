@@ -155,6 +155,11 @@ const trustStats = [
     label: "Solana",
     image: "/chains/sol.svg",
   },
+  {
+    label: "Base",
+    image: "/chains/base.svg",
+    imageClassName: "h-7 w-7 sm:h-8 sm:w-8",
+  },
 ];
 
 const heroProofPoints = [
@@ -396,13 +401,13 @@ function HeroSection() {
               ))}
             </div>
 
-            <div className="mt-7 grid grid-cols-4 gap-2 sm:mt-9 sm:gap-4">
+            <div className="mt-7 grid grid-cols-3 gap-2 sm:mt-9 sm:grid-cols-5 sm:gap-4">
               {trustStats.map((stat) => (
-                <div key={stat.label} className="flex min-w-0 flex-col items-center gap-2 sm:gap-3">
+                <div key={stat.label} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 transition-transform duration-200 hover:-translate-y-0.5 sm:gap-3">
                   <img
                     src={stat.image}
                     alt={stat.label}
-                    className="h-8 w-8 object-contain sm:h-10 sm:w-10"
+                    className={`${stat.imageClassName ?? "h-8 w-8 sm:h-10 sm:w-10"} object-contain`}
                   />
 
                   <p className="max-w-full truncate text-center text-[0.7rem] font-semibold leading-tight text-foreground sm:text-sm">

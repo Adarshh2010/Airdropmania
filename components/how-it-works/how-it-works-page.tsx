@@ -35,7 +35,7 @@ type GuideSection = {
 const sections: GuideSection[] = [
   { id: "welcome", eyebrow: "Start here", title: "Welcome to AMOTCX", intro: "AMOTCX helps you move from USDT to INR through a clear wallet, withdrawal, and payout process." },
   { id: "dashboard", eyebrow: "Home base", title: "Dashboard", intro: "Your dashboard shows balance, recent activity, and fast actions so you always know what to do next." },
-  { id: "wallet", eyebrow: "Add funds", title: "Wallet", intro: "Deposit USDT, wait for verification, and use your wallet balance for withdrawals or SWP." },
+  { id: "wallet", eyebrow: "Add funds", title: "Wallet", intro: "Deposit supported stablecoins, wait for verification, and use your wallet balance for withdrawals or SWP." },
   { id: "withdraw", eyebrow: "Cash out", title: "Withdraw", intro: "Create a wallet-funded withdrawal and AMOTCX processes INR to your saved payout destination." },
   { id: "swp", eyebrow: "Automate", title: "SWP", intro: "Smart Withdrawal Plans create scheduled monthly withdrawal orders when wallet balance is sufficient." },
   { id: "transactions", eyebrow: "Track status", title: "Transactions", intro: "Every order has a status so you can understand where your money is in the process." },
@@ -92,7 +92,7 @@ export function HowItWorksPage() {
               </p>
             </div>
             <div className="rounded-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-4">
-              <SimpleFlow items={["USDT", "AMOTCX", "INR", "Bank Account"]} />
+              <SimpleFlow items={["USDT / USDC", "AMOTCX", "INR", "Bank Account"]} />
             </div>
           </div>
         </div>
@@ -117,12 +117,12 @@ export function HowItWorksPage() {
           <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-4">
               <p className="text-sm leading-6 text-sidebar-foreground/62">
-                Rahul earns USDT from a remote job. His landlord wants INR. AMOTCX helps Rahul deposit USDT, create an INR withdrawal, and send money to his bank account using a structured process.
+                Rahul earns stablecoins from a remote job. His landlord wants INR. AMOTCX helps Rahul deposit supported funds, create an INR withdrawal, and send money to his bank account using a structured process.
               </p>
             </div>
             <VisualRail
               items={[
-                { icon: <Wallet className="h-4 w-4" />, label: "USDT" },
+                { icon: <Wallet className="h-4 w-4" />, label: "USDT / USDC" },
                 { icon: <ShieldCheck className="h-4 w-4" />, label: "AMOTCX" },
                 { icon: <BadgeIndianRupee className="h-4 w-4" />, label: "INR" },
                 { icon: <Banknote className="h-4 w-4" />, label: "Bank Account" },
@@ -133,7 +133,7 @@ export function HowItWorksPage() {
 
         <GuideBlock section={sections[1]} icon={<LayoutDashboard className="h-5 w-5" />}>
           <div className="grid gap-3 sm:grid-cols-3">
-            <FeatureCard icon={<Wallet className="h-4 w-4" />} title="Balance" text="See your available USDT wallet balance first." />
+            <FeatureCard icon={<Wallet className="h-4 w-4" />} title="Balance" text="See your available wallet balance first." />
             <FeatureCard icon={<Timer className="h-4 w-4" />} title="Recent activity" text="Review the latest deposits, orders, and status changes." />
             <FeatureCard icon={<RefreshCw className="h-4 w-4" />} title="Quick actions" text="Deposit, withdraw, or set SWP without searching." />
           </div>
@@ -142,11 +142,11 @@ export function HowItWorksPage() {
         <GuideBlock section={sections[2]} icon={<Wallet className="h-5 w-5" />}>
           <Timeline
             items={[
-              ["Choose Network", "Pick TRC20, BEP20, ERC20, or Solana where available."],
+              ["Choose Network", "Pick TRC20, BEP20, ERC20, Solana, or Base USDC where available."],
               ["Choose Method", "Use instant deposit when your connected wallet is ready, or manual deposit with transaction hash."],
-              ["Deposit", "Send USDT to the shown address or complete the wallet transaction."],
+              ["Deposit", "Send the supported asset to the shown address or complete the wallet transaction."],
               ["Verification", "AMOTCX checks the transaction on-chain."],
-              ["Funds Added", "Verified USDT becomes available in your wallet balance."],
+              ["Funds Added", "Verified funds become available in your wallet balance."],
             ]}
           />
         </GuideBlock>

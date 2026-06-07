@@ -35,6 +35,28 @@ type ProfileForEmail = {
   email: string | null
 }
 
+const SWP_EXECUTION_TIME_ZONE = 'Asia/Kolkata'
+
+function getSwpRunDateForBusinessDay(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: SWP_EXECUTION_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+
+  const byType = new Map(parts.map((part) => [part.type, part.value]))
+  const year = byType.get('year')
+  const month = byType.get('month')
+  const day = byType.get('day')
+
+  if (!year || !month || !day) {
+    return date.toISOString().slice(0, 10)
+  }
+
+  return `${year}-${month}-${day}`
+}
+
 function authorized(request: NextRequest) {
   const secret = process.env.SWP_EXECUTION_SECRET || process.env.CRON_SECRET
   if (!secret) return process.env.NODE_ENV !== 'production'
@@ -146,7 +168,8 @@ async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
     return jsonError('Invalid execution date.', 400)
   }
 
-  const rpcArgs = safeRunDate ? { input_run_date: safeRunDate } : {}
+  const effectiveRunDate = safeRunDate ?? getSwpRunDateForBusinessDay()
+  const rpcArgs = { input_run_date: effectiveRunDate }
   const { data, error } = await supabase.rpc('execute_due_swp_plans', rpcArgs)
 
   if (error) {
@@ -158,7 +181,8 @@ async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
 
   return NextResponse.json({
     ok: true,
-    runDate: safeRunDate || new Date().toISOString().slice(0, 10),
+    runDate: effectiveRunDate,
+    timeZone: SWP_EXECUTION_TIME_ZONE,
     results,
     notifications,
   })

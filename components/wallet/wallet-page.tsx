@@ -31,10 +31,13 @@ import { useRate } from "@/components/rate-provider";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
   fetchWalletOverview,
+  formatWalletDollarBalance,
   formatWalletUsdt,
   clearWalletOverviewCache,
   normalizeWalletTxHash,
   submitWalletDeposit,
+  walletDepositAssetLabel,
+  walletDepositRouteLabel,
   walletTransactionLabel,
   type WalletDepositNetwork,
   type WalletOverview,
@@ -65,6 +68,7 @@ const InstantWalletDeposit = dynamic(
 type NetworkCard = {
   id: WalletDepositNetwork;
   label: string;
+  asset: string;
   fee: string;
   speed: string;
   logo: string;
@@ -75,6 +79,7 @@ const networks: NetworkCard[] = [
   {
     id: "trc20",
     label: "TRC20",
+    asset: "USDT",
     fee: "Lowest fee",
     speed: "Fast",
     logo: "/chains/trc.png",
@@ -83,6 +88,7 @@ const networks: NetworkCard[] = [
   {
     id: "bep20",
     label: "BEP20",
+    asset: "USDT",
     fee: "Low fee",
     speed: "Fast",
     logo: "/chains/bnb.png",
@@ -91,6 +97,7 @@ const networks: NetworkCard[] = [
   {
     id: "erc20",
     label: "ERC20",
+    asset: "USDT",
     fee: "Higher gas",
     speed: "Standard",
     logo: "/chains/eth.png",
@@ -99,17 +106,27 @@ const networks: NetworkCard[] = [
   {
     id: "sol",
     label: "SOL",
+    asset: "USDT",
     fee: "Low fee",
     speed: "Fast",
     logo: "/chains/sol.png",
     iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
+  },
+  {
+    id: "base",
+    label: "Base",
+    asset: "USDC",
+    fee: "Low fee",
+    speed: "Fast",
+    logo: "/chains/base.svg",
+    iconClassName: "bg-[#0052ff]/10 text-[#0052ff] ring-[#0052ff]/15 dark:bg-[#0052ff]/18 dark:text-blue-100 dark:ring-[#0052ff]/30",
   },
 ];
 
 const depositSteps = [
   {
     title: "Send",
-    text: "Deposit USDT",
+    text: "Deposit token",
     icon: ArrowDownCircle,
   },
   {
@@ -290,9 +307,7 @@ export function WalletPage() {
       });
       setTxHash("");
       setMessage(
-        `${formatWalletUsdt(
-          Number(result.deposit?.amount ?? 0),
-        )} USDT credited.`,
+        `${formatWalletUsdt(Number(result.deposit?.amount ?? 0))} ${walletDepositAssetLabel(network)} credited.`,
       );
       clearWalletOverviewCache();
       await load({ force: true });
@@ -338,7 +353,7 @@ export function WalletPage() {
                   ) : (
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
-                        {formatWalletUsdt(overview.balance)} USDT
+                        {formatWalletDollarBalance(overview.balance)}
                       </p>
                       <p className="financial-nums text-xs font-semibold text-sidebar-foreground/45">
                         {rateLoading ? "Rate loading" : formatInr(inrEquivalent)}
@@ -378,12 +393,12 @@ export function WalletPage() {
                   Choose network
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-sidebar-foreground/48">
-                  USDT only
+                  USDT and Base USDC
                 </p>
               </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto rounded-[1.15rem] bg-sidebar-accent/55 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-white/[0.04] sm:grid sm:grid-cols-4 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2 overflow-x-auto rounded-[1.15rem] bg-sidebar-accent/55 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-white/[0.04] sm:grid sm:grid-cols-5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
               {networks.map((item) => {
                 const selected = network === item.id;
                 return (
@@ -426,7 +441,7 @@ export function WalletPage() {
                           {item.label}
                         </span>
                         <span className="mt-0.5 block text-xs text-sidebar-foreground/52">
-                          {item.fee} · {item.speed}
+                          {item.asset} · {item.fee}
                         </span>
                       </span>
                     </span>
@@ -614,7 +629,7 @@ export function WalletPage() {
                           Manual Deposit
                         </p>
                         <p className="mt-0.5 text-xs text-sidebar-foreground/55">
-                          Send USDT and verify TX hash
+                          Send {activeNetwork.asset} and verify TX hash
                         </p>
                       </div>
                     </div>
@@ -684,7 +699,7 @@ export function WalletPage() {
                       onVerified={async (amount) => {
                         setMessage(
                           amount > 0
-                            ? `${formatWalletUsdt(amount)} USDT credited.`
+                            ? `${formatWalletUsdt(amount)} ${walletDepositAssetLabel(network)} credited.`
                             : "Deposit already credited.",
                         );
                         await load({ force: true });
@@ -698,7 +713,7 @@ export function WalletPage() {
                             Address
                           </p>
                           <h2 className="mt-1.5 text-xl font-semibold text-sidebar-foreground sm:text-2xl">
-                            Send USDT
+                            Send {activeNetwork.asset}
                           </h2>
                         </div>
                         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20 sm:px-3">
@@ -709,7 +724,7 @@ export function WalletPage() {
                             height={14}
                             className="h-3.5 w-3.5 object-contain"
                           />
-                          {activeNetwork.label}
+                          {walletDepositRouteLabel(network)}
                         </span>
                       </div>
 
@@ -778,7 +793,7 @@ export function WalletPage() {
                             <div className="flex gap-3">
                               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-200" />
                               <p className="leading-6">
-                                Send only USDT on {activeNetwork.label}.
+                                Send only {activeNetwork.asset} on {walletDepositRouteLabel(network)}.
                               </p>
                             </div>
                           </div>
@@ -950,6 +965,10 @@ export function WalletPage() {
                           entry.metadata?.source === "referral_claim"
                             ? "Referral claim"
                             : walletTransactionLabel(entry.transaction_type);
+                        const routeLabel =
+                          entry.transaction_type === "deposit" && entry.network
+                            ? walletDepositRouteLabel(entry.network)
+                            : null;
                         return (
                           <div
                             key={entry.id}
@@ -969,6 +988,18 @@ export function WalletPage() {
                                       {transactionLabel}
                                       {entry.tx_hash ? ` · ${truncateHash(entry.tx_hash)}` : ""}
                                     </p>
+                                    {routeLabel && (
+                                      <span
+                                        className={cn(
+                                          "mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ring-1",
+                                          entry.network === "base"
+                                            ? "bg-[#0052ff]/10 text-[#0052ff] ring-[#0052ff]/15 dark:bg-[#0052ff]/18 dark:text-blue-100 dark:ring-[#0052ff]/30"
+                                            : "bg-sidebar-accent text-sidebar-foreground/55 ring-sidebar-border",
+                                        )}
+                                      >
+                                        {routeLabel}
+                                      </span>
+                                    )}
                                   </div>
                                   <p
                                     className={cn(
@@ -977,7 +1008,7 @@ export function WalletPage() {
                                     )}
                                   >
                                     {positive ? "+" : ""}
-                                    {formatWalletUsdt(Number(entry.amount))} USDT
+                                    {formatWalletUsdt(Number(entry.amount))} {walletDepositAssetLabel(entry.network)}
                                   </p>
                                 </div>
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sidebar-border/55 pt-3">
@@ -985,7 +1016,7 @@ export function WalletPage() {
                                     {formatRelativeTime(entry.created_at)}
                                   </span>
                                   <span className="financial-nums text-xs text-sidebar-foreground/45">
-                                    {formatWalletUsdt(Number(entry.balance_after))} USDT
+                                    {formatWalletDollarBalance(Number(entry.balance_after))}
                                   </span>
                                 </div>
                               </div>

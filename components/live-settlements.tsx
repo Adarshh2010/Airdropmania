@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 
-const chains = ["TRC20", "BEP20", "ERC20", "SOL"];
+const chains = ["TRC20", "BEP20", "ERC20", "SOL", "BASE"];
 const avatars = ["R", "P", "A", "S", "K", "M", "V", "N"];
 
 type Settlement = {
@@ -51,6 +51,10 @@ function formatInr(amount: number) {
   });
 }
 
+function assetForChain(chain: string) {
+  return chain === "BASE" ? "USDC" : "USDT";
+}
+
 function SettlementRow({ settlement }: { settlement: Settlement }) {
   return (
     <div className="premium-card rounded-2xl p-3.5 flex items-center gap-3 hover-lift">
@@ -67,7 +71,7 @@ function SettlementRow({ settlement }: { settlement: Settlement }) {
         </div>
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-xs text-muted-foreground" suppressHydrationWarning>
-            {settlement.usdt.toLocaleString("en-IN")} USDT
+            {settlement.usdt.toLocaleString("en-IN")} {assetForChain(settlement.chain)}
           </span>
           <span className="w-1 h-1 rounded-full bg-border" />
           <span className="text-xs px-1.5 py-0.5 rounded-full bg-accent/10 text-accent font-medium">

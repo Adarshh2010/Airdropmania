@@ -21,6 +21,7 @@ const chains = [
   { id: "bep20", code: "BEP20", network: "BSC", fee: "0 fee", logo: "/chains/bnb.png" },
   { id: "erc20", code: "ERC20", network: "Ethereum", fee: "0 fee", logo: "/chains/eth.svg" },
   { id: "sol", code: "SOL", network: "Solana", fee: "0 fee", logo: "/chains/sol.svg" },
+  { id: "base", code: "BASE", network: "Base USDC", fee: "0 fee", logo: "/chains/base.svg" },
 ];
 
 function formatAmount(value: number, decimals = 2) {
@@ -36,6 +37,7 @@ export function Calculator() {
   const [selectedChain, setSelectedChain] = useState("trc20");
   const [lastEdited, setLastEdited] = useState<"usdt" | "inr">("usdt");
   const selectedChainMeta = chains.find((chain) => chain.id === selectedChain) ?? chains[0];
+  const selectedAsset = selectedChain === "base" ? "USDC" : "USDT";
   const conversionKey = `${selectedChain}-${amount}-${inrAmount}`;
 
   useEffect(() => {
@@ -99,7 +101,7 @@ export function Calculator() {
                 <Skeleton className="inline-block h-6 w-24 align-middle" />
               ) : (
                 <>
-                  1 USDT = {"\u20B9"}
+                  1 {selectedAsset} = {"\u20B9"}
                   {rate.toFixed(2)}
                 </>
               )}
@@ -123,7 +125,7 @@ export function Calculator() {
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
-                  USDT
+                  {selectedAsset}
                 </span>
               </motion.div>
             </div>
@@ -131,8 +133,8 @@ export function Calculator() {
             <div>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <label className="block text-sm font-semibold text-muted-foreground">
-                Select Network
-              </label>
+                  Select Network
+                </label>
                 <motion.span
                   key={selectedChain}
                   initial={reduceMotion ? false : { opacity: 0, y: 4 }}
@@ -150,7 +152,17 @@ export function Calculator() {
                   {selectedChainMeta.code}
                 </motion.span>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#0052ff]/[0.08] px-2.5 py-1 text-[11px] font-bold text-[#0052ff] ring-1 ring-[#0052ff]/15 dark:bg-[#0052ff]/15 dark:text-blue-100 dark:ring-[#0052ff]/25">
+                <Image
+                  src="/chains/base.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  className="h-3.5 w-3.5 rounded-md object-contain"
+                />
+                Powered by Base
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {chains.map((chain) => (
                   <motion.button
                     key={chain.id}

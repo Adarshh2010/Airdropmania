@@ -24,7 +24,7 @@ import {
   getAssociatedTokenAddress,
 } from "@solana/spl-token";
 import { encodeFunctionData, parseUnits, type Address } from "viem";
-import { bsc, mainnet } from "viem/chains";
+import { base, bsc, mainnet } from "viem/chains";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clearWalletOverviewCache, formatWalletUsdt, submitWalletDeposit, type WalletDepositNetwork } from "@/lib/db/wallet";
@@ -32,8 +32,9 @@ import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/clie
 import { cn } from "@/lib/utils";
 
 type DepositTarget = {
-  network: "bep20" | "erc20" | "sol";
+  network: "bep20" | "erc20" | "base" | "sol";
   label: string;
+  assetSymbol: "USDT" | "USDC";
   chainId: number | null;
   tokenAddress: string;
   treasuryAddress: string;
@@ -175,12 +176,14 @@ async function getSupabaseAccessToken() {
 
 function getEvmNetworkName(chainId: number | null | undefined) {
   if (chainId === bsc.id) return "BNB Smart Chain";
+  if (chainId === base.id) return "Base";
   if (chainId === mainnet.id) return "Ethereum Mainnet";
   return "selected network";
 }
 
 function getEvmViemChain(activeTarget: DepositTarget) {
   if (activeTarget.chainId === bsc.id) return bsc;
+  if (activeTarget.chainId === base.id) return base;
   if (activeTarget.chainId === mainnet.id) return mainnet;
   return null;
 }
@@ -214,7 +217,7 @@ function getErrorMessage(error: unknown, target?: DepositTarget | null) {
     return "Transaction denied";
   }
 
-  if (/not configured in supportedNetworks|chains not explicitly configured|eip155:56|eip155:1/i.test(details)) {
+  if (/not configured in supportedNetworks|chains not explicitly configured|eip155:56|eip155:1|eip155:8453/i.test(details)) {
     return `${networkName} is not available in the wallet configuration. Reconnect your wallet and try again.`;
   }
 
@@ -223,7 +226,7 @@ function getErrorMessage(error: unknown, target?: DepositTarget | null) {
   }
 
   if (/insufficient funds|transfer amount exceeds balance|execution reverted/i.test(details)) {
-    return "Insufficient USDT or gas balance for this deposit.";
+    return `Insufficient ${target?.assetSymbol ?? "USDT"} or gas balance for this deposit.`;
   }
 
   if (/invalid address|invalid params|bad address/i.test(details)) {
@@ -297,11 +300,12 @@ export function InstantWalletDeposit({
   const [checkingChain, setCheckingChain] = useState(false);
   const [isSwitchingChain, setIsSwitchingChain] = useState(false);
 
-  const target = network === "bep20" || network === "erc20" || network === "sol" ? targets[network] : null;
+  const target = network === "bep20" || network === "erc20" || network === "base" || network === "sol" ? targets[network] : null;
+  const targetAssetSymbol = target?.assetSymbol ?? (network === "base" ? "USDC" : "USDT");
   const primaryWallet = dynamic?.primaryWallet;
   const numericAmount = Number(amount);
   const amountValid = Number.isFinite(numericAmount) && numericAmount > 0;
-  const expectedChain = network === "bep20" || network === "erc20" ? "EVM" : network === "sol" ? "SOL" : null;
+  const expectedChain = network === "bep20" || network === "erc20" || network === "base" ? "EVM" : network === "sol" ? "SOL" : null;
   const connectedWallet = useMemo(() => {
     const walletAddress = primaryWallet?.address ?? "";
     const solanaPublicKey = getValidSolanaPublicKey(walletAddress);
@@ -319,7 +323,7 @@ export function InstantWalletDeposit({
   }, [expectedChain, primaryWallet]);
   const walletMismatchMessage =
     connectedWallet.isConnected && !connectedWallet.isCompatible && expectedChain
-      ? `Switch to a ${expectedChain === "EVM" ? "BEP20/ERC20" : "Solana"} wallet.`
+      ? `Switch to a ${expectedChain === "EVM" ? "supported EVM" : "Solana"} wallet.`
       : null;
   const expectedNetworkName = getEvmNetworkName(target?.chainId);
   const expectedEvmChain = target && expectedChain === "EVM" ? getEvmViemChain(target) : null;
@@ -345,7 +349,7 @@ export function InstantWalletDeposit({
         ? `Switch to ${expectedNetworkName}`
         : connectedWallet.isConnected
           ? connectedWallet.isCompatible
-            ? "Deposit USDT"
+            ? `Deposit ${targetAssetSymbol}`
             : "Change wallet"
           : "Connect wallet";
 
@@ -629,7 +633,7 @@ export function InstantWalletDeposit({
       return;
     }
     if (!connectedWallet.isCompatible) {
-      setError(walletMismatchMessage ?? `Switch to a ${expectedChain === "EVM" ? "BEP20/ERC20" : "Solana"} wallet.`);
+      setError(walletMismatchMessage ?? `Switch to a ${expectedChain === "EVM" ? "supported EVM" : "Solana"} wallet.`);
       return;
     }
     if (expectedChain === "EVM") {
@@ -676,7 +680,7 @@ export function InstantWalletDeposit({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-sidebar-foreground sm:text-2xl">
-            Deposit USDT
+            Deposit {targetAssetSymbol}
           </h2>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
@@ -764,7 +768,7 @@ export function InstantWalletDeposit({
               setAmount(event.target.value.replace(/[^0-9.]/g, ""));
               if (status === "idle") setError(null);
             }}
-            placeholder="0.00 USDT"
+            placeholder={`0.00 ${targetAssetSymbol}`}
             className="financial-nums mt-2 h-16 rounded-2xl border-sidebar-border bg-white/90 px-4 text-2xl font-semibold shadow-sm transition-all focus-visible:ring-sidebar-primary/30 dark:bg-black/20"
           />
           <div className="mt-3 grid grid-cols-4 gap-2">
@@ -895,7 +899,7 @@ export function InstantWalletDeposit({
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sidebar-foreground/55">Amount deposited</span>
                   <span className="financial-nums font-semibold">
-                    {formatWalletUsdt(credited?.amount ?? numericAmount)} USDT
+                    {formatWalletUsdt(credited?.amount ?? numericAmount)} {targetAssetSymbol}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3">

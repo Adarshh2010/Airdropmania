@@ -3,8 +3,10 @@ import { createClient as createSupabaseClient, type SupabaseClient } from '@supa
 import { createClient } from '@/lib/supabase/server'
 import { getSupabasePublicEnv } from '@/lib/supabase/env'
 import {
+  WALLET_ASSET,
   normalizeWalletNetwork,
   normalizeWalletTxHash,
+  walletDepositAssetLabel,
 } from '@/lib/db/wallet'
 import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
 import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
@@ -149,16 +151,22 @@ export async function POST(request: Request) {
       receiverWallet,
     })
 
+    const depositAsset = verification.asset || walletDepositAssetLabel(network)
+
     if (!verification.amount || verification.amount <= 0) {
-      return jsonError('No USDT amount was detected in this transaction.', 422)
+      return jsonError(`No ${depositAsset} amount was detected in this transaction.`, 422)
     }
 
     const { data, error } = await supabase.rpc('credit_wallet_deposit', {
-      input_asset: 'USDT',
+      input_asset: WALLET_ASSET,
       input_network: network,
       input_tx_hash: txHash,
       input_amount: verification.amount,
-      input_verification: verification,
+      input_verification: {
+        ...verification,
+        deposited_asset: depositAsset,
+        credited_asset: WALLET_ASSET,
+      },
     })
 
     if (error) {

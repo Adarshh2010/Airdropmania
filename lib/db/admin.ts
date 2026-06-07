@@ -68,6 +68,8 @@ export type AdminOrderView = {
   completedAtLabel: string
   rejectedAt: string | null
   rejectedAtLabel: string
+  isSwpOrder: boolean
+  swpPlanId: string | null
 }
 
 function startOfTodayIso() {
@@ -104,6 +106,16 @@ function formatAdminDate(value?: string | null) {
 
 export function mapAdminOrder(order: AdminOrder): AdminOrderView {
   const profile = order.profiles
+  const paymentSnapshot = order.payment_snapshot ?? null
+  const swpPlanId =
+    typeof paymentSnapshot?.swp_plan_id === 'string'
+      ? paymentSnapshot.swp_plan_id
+      : null
+  const isSwpOrder =
+    paymentSnapshot?.source === 'swp' ||
+    Boolean(swpPlanId) ||
+    (order.admin_notes ?? '').toLowerCase().includes('smart withdrawal')
+
   return {
     rawId: order.id,
     displayId: `TXN-${new Date(order.created_at).getFullYear()}-${order.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
@@ -120,7 +132,7 @@ export function mapAdminOrder(order: AdminOrder): AdminOrderView {
     inrAmount: Number(order.inr_amount),
     rate: Number(order.rate),
     paymentMode: order.payment_mode,
-    paymentSnapshot: order.payment_snapshot ?? null,
+    paymentSnapshot,
     txHash: order.transaction_hash ?? '',
     screenshotUrl: order.screenshot_url,
     adminNotes: order.admin_notes ?? '—',
@@ -132,6 +144,8 @@ export function mapAdminOrder(order: AdminOrder): AdminOrderView {
     completedAtLabel: formatAdminDate(order.completed_at),
     rejectedAt: order.rejected_at ?? null,
     rejectedAtLabel: formatAdminDate(order.rejected_at),
+    isSwpOrder,
+    swpPlanId,
   }
 }
 

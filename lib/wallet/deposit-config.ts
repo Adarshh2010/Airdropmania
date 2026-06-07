@@ -9,7 +9,7 @@ export type WalletDepositConfig = Record<WalletDepositNetwork, WalletDepositConf
 
 export type WalletAddressMap = Record<WalletDepositNetwork, string>
 
-const NETWORKS: WalletDepositNetwork[] = ['trc20', 'bep20', 'erc20', 'sol']
+const NETWORKS: WalletDepositNetwork[] = ['trc20', 'bep20', 'erc20', 'sol', 'base']
 const EVM_ADDRESS_PATTERN = /^0x[a-fA-F0-9]{40}$/
 const SOLANA_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const QR_PATHS: Record<WalletDepositNetwork, string> = {
@@ -17,6 +17,7 @@ const QR_PATHS: Record<WalletDepositNetwork, string> = {
   bep20: '/wallet/qr-bep20.png',
   erc20: '/wallet/qr-erc20.png',
   sol: '/wallet/qr-sol.png',
+  base: '/wallet/qr-base.png',
 }
 
 export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
@@ -36,6 +37,10 @@ export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
     address: '6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ',
     qr: QR_PATHS.sol,
   },
+  base: {
+    address: '0xeC73fe6d33a2646C668ff68AACA3754b89b8f5d0',
+    qr: QR_PATHS.base,
+  },
 }
 
 const LEGACY_WALLET_ADDRESSES: Record<WalletDepositNetwork, string> = {
@@ -43,6 +48,7 @@ const LEGACY_WALLET_ADDRESSES: Record<WalletDepositNetwork, string> = {
   bep20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
   erc20: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
   sol: '6YxFD7tErBi8Feqw9JJ2sLLu1AYxBAb4nna5U1LyY8iZ',
+  base: '0xb02d8dab9a25e116a87b0b3c579d30be93c61d42',
 }
 
 function readConfigEntry(value: unknown, network: WalletDepositNetwork) {
@@ -130,5 +136,6 @@ export function walletConfigToAddressMap(config: WalletDepositConfig): WalletAdd
     bep20: config.bep20.address,
     erc20: config.erc20.address,
     sol: config.sol.address,
+    base: config.base.address,
   }
 }

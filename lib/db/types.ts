@@ -85,7 +85,7 @@ export type DepositRequestRow = {
   id: string
   user_id: string
   asset: 'USDT'
-  network: 'trc20' | 'bep20' | 'erc20' | 'sol'
+  network: 'trc20' | 'bep20' | 'erc20' | 'sol' | 'base'
   tx_hash: string
   amount: number
   status: DepositRequestStatus
@@ -103,6 +103,8 @@ export type PaymentSnapshot = {
   account_number?: string | null
   ifsc?: string | null
   upi?: string | null
+  source?: string | null
+  swp_plan_id?: string | null
 }
 
 export type PaymentMethodRow = {

@@ -9,6 +9,7 @@ import {
   ImageIcon,
   Loader2,
   RefreshCw,
+  Repeat2,
   Search,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -54,6 +55,23 @@ const actions: { key: ActionKey; label: string; className: string }[] = [
       'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 hover:border-rose-300',
   },
 ]
+
+function SwpOrderBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-800 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
+      <Repeat2 className="h-3 w-3" />
+      SWP
+    </span>
+  )
+}
+
+function orderIsSwpSearchMatch(order: AdminOrderView, query: string) {
+  return (
+    order.isSwpOrder &&
+    ('swp smart withdrawal plan'.includes(query) ||
+      (order.swpPlanId ?? '').toLowerCase().includes(query))
+  )
+}
 
 function paymentDetailLines(order: AdminOrderView) {
   const snapshot = order.paymentSnapshot
@@ -137,7 +155,8 @@ export function PendingOrdersWorkbench() {
         o.displayId.toLowerCase().includes(q) ||
         o.email.toLowerCase().includes(q) ||
         o.userName.toLowerCase().includes(q) ||
-        o.txHash.toLowerCase().includes(q),
+        o.txHash.toLowerCase().includes(q) ||
+        (orderIsSwpSearchMatch(o, q)),
     )
   }, [orders, search])
 
@@ -249,9 +268,12 @@ export function PendingOrdersWorkbench() {
                     className="border-b border-sidebar-border/50 transition-colors hover:bg-[#f9fbf9]"
                   >
                     <td className="px-4 py-3 align-top">
-                      <p className="font-medium text-sidebar-foreground">
-                        {order.displayId}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium text-sidebar-foreground">
+                          {order.displayId}
+                        </p>
+                        {order.isSwpOrder && <SwpOrderBadge />}
+                      </div>
                       <p className="mt-0.5 text-xs text-sidebar-foreground/45">
                         {order.createdAtLabel}
                       </p>
@@ -400,7 +422,10 @@ export function PendingOrdersWorkbench() {
                       {order.userName} · {order.email}
                     </p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <StatusBadge status={order.status} />
+                    {order.isSwpOrder && <SwpOrderBadge />}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>

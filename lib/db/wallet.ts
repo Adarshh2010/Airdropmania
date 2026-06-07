@@ -12,10 +12,26 @@ export type WalletOverview = {
   deposits: DepositRequestRow[]
 }
 
-export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20' | 'sol'
+export type WalletDepositNetwork = 'trc20' | 'bep20' | 'erc20' | 'sol' | 'base'
 
 export const WALLET_ASSET = 'USDT' as const
 const WALLET_OVERVIEW_CACHE_MS = 15_000
+
+export const WALLET_DEPOSIT_ASSET_LABELS: Record<WalletDepositNetwork, string> = {
+  trc20: 'USDT',
+  bep20: 'USDT',
+  erc20: 'USDT',
+  sol: 'USDT',
+  base: 'USDC',
+}
+
+export const WALLET_DEPOSIT_NETWORK_LABELS: Record<WalletDepositNetwork, string> = {
+  trc20: 'TRC20',
+  bep20: 'BEP20',
+  erc20: 'ERC20',
+  sol: 'Solana',
+  base: 'Base',
+}
 
 let walletOverviewCache:
   | {
@@ -26,7 +42,13 @@ let walletOverviewCache:
 
 export function normalizeWalletNetwork(value: string): WalletDepositNetwork {
   const network = value.trim().toLowerCase()
-  if (network !== 'trc20' && network !== 'bep20' && network !== 'erc20' && network !== 'sol') {
+  if (
+    network !== 'trc20' &&
+    network !== 'bep20' &&
+    network !== 'erc20' &&
+    network !== 'sol' &&
+    network !== 'base'
+  ) {
     throw new Error('Unsupported network')
   }
   return network
@@ -151,6 +173,27 @@ export function formatWalletUsdt(amount: number) {
     maximumFractionDigits: 4,
     minimumFractionDigits: 2,
   })
+}
+
+export function formatWalletDollarBalance(amount: number) {
+  return `$${amount.toLocaleString('en-US', {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  })}`
+}
+
+export function walletDepositAssetLabel(network: WalletDepositNetwork | string | null | undefined) {
+  return WALLET_DEPOSIT_ASSET_LABELS[network as WalletDepositNetwork] ?? 'USDT'
+}
+
+export function walletDepositNetworkLabel(network: WalletDepositNetwork | string | null | undefined) {
+  return WALLET_DEPOSIT_NETWORK_LABELS[network as WalletDepositNetwork] ?? String(network ?? '').toUpperCase()
+}
+
+export function walletDepositRouteLabel(network: WalletDepositNetwork | string | null | undefined) {
+  const label = walletDepositNetworkLabel(network)
+  const asset = walletDepositAssetLabel(network)
+  return label ? `${label} ${asset}` : asset
 }
 
 export function walletTransactionLabel(type: WalletTransactionRow['transaction_type']) {

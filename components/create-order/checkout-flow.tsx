@@ -31,6 +31,7 @@ import {
   clearWalletOverviewCache,
   createWalletOrder,
   fetchWalletOverview,
+  formatWalletDollarBalance,
   formatWalletUsdt,
 } from "@/lib/db/wallet";
 import { upsertProfileFromAuth } from "@/lib/db/profiles";
@@ -669,11 +670,11 @@ export function CheckoutFlow() {
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Step 1
                 </p>
-                  <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
+                <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
                   Choose source
                 </h2>
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Use verified USDT already credited to your wallet.
+                  Use verified funds already credited to your AMOTCX wallet.
                 </p>
                 <div className="mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
@@ -683,7 +684,7 @@ export function CheckoutFlow() {
                     <Skeleton className="premium-shimmer mt-2 h-10 w-44 rounded-xl" />
                   ) : (
                     <p className="financial-nums mt-1 text-3xl font-bold tracking-tight text-sidebar-foreground">
-                      {formatWalletUsdt(walletBalance)} USDT
+                      {formatWalletDollarBalance(walletBalance)}
                     </p>
                   )}
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -796,7 +797,7 @@ export function CheckoutFlow() {
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="financial-nums font-medium text-sidebar-foreground/55">
-                        Available: {formatWalletUsdt(walletBalance)} USDT
+                        Available: {formatWalletDollarBalance(walletBalance)}
                       </span>
                       <span
                         className={`financial-nums font-semibold ${
@@ -805,7 +806,7 @@ export function CheckoutFlow() {
                       >
                         {insufficientBalance
                           ? "Insufficient Balance"
-                          : `Remaining: ${formatWalletUsdt(remainingBalance)} USDT`}
+                          : `Remaining: ${formatWalletDollarBalance(remainingBalance)}`}
                       </span>
                     </div>
                     {insufficientBalance && (
@@ -1005,7 +1006,7 @@ export function CheckoutFlow() {
                           Remaining Balance
                         </p>
                         <p className="financial-nums mt-1 text-lg font-semibold text-sidebar-primary">
-                          {formatWalletUsdt(remainingBalance)} USDT
+                          {formatWalletDollarBalance(remainingBalance)}
                         </p>
                       </div>
                     </div>

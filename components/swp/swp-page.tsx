@@ -83,7 +83,7 @@ const swpFaqItems = [
   {
     question: "When does AMOTCX create the withdrawal?",
     answer:
-      "On your scheduled date, AMOTCX checks your wallet balance and creates the withdrawal order only when sufficient balance is available.",
+      "On your scheduled date, AMOTCX checks your unified wallet balance, including supported deposits such as Base USDC, and creates the withdrawal order only when sufficient balance is available.",
   },
   {
     question: "What happens if the balance is low?",

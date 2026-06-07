@@ -9,6 +9,7 @@ type VerificationInput = {
 
 export type DepositVerificationResult = {
   network: WalletDepositNetwork
+  asset: 'USDT' | 'USDC'
   txHash: string
   amount: number
   receiverWallet: string
@@ -23,6 +24,8 @@ const TRON_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRON_TX_HASH_PATTERN = /^[A-Fa-f0-9]{64}$/
 const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 const SOLANA_SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/
+const BASE_USDC_CONTRACT = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+const BASE_RPC_URL = 'https://mainnet.base.org'
 const ZERO_BIGINT = BigInt(0)
 const ONE_BIGINT = BigInt(1)
 const TEN_BIGINT = BigInt(10)
@@ -165,17 +168,31 @@ async function solanaRpc(url: string, method: string, params: unknown[]) {
 }
 
 async function verifyEvmTransfer(input: VerificationInput) {
-  const isBep20 = input.network === 'bep20'
-  const rpcUrl = env(isBep20 ? 'QUICKNODE_BSC_URL' : 'QUICKNODE_ETH_URL')
-  const contract = env(isBep20 ? 'BEP20_USDT_CONTRACT' : 'ERC20_USDT_CONTRACT').toLowerCase()
-  const decimals = Number.parseInt(
-    process.env[isBep20 ? 'BEP20_USDT_DECIMALS' : 'ERC20_USDT_DECIMALS'] ??
-      (isBep20 ? '18' : '6'),
-    10,
-  )
+  const config =
+    input.network === 'bep20'
+      ? {
+          asset: 'USDT' as const,
+          rpcUrl: env('QUICKNODE_BSC_URL'),
+          contract: env('BEP20_USDT_CONTRACT'),
+          decimals: Number.parseInt(process.env.BEP20_USDT_DECIMALS ?? '18', 10),
+        }
+      : input.network === 'base'
+        ? {
+            asset: 'USDC' as const,
+            rpcUrl: process.env.BASE_RPC_URL || BASE_RPC_URL,
+            contract: process.env.BASE_USDC_CONTRACT || BASE_USDC_CONTRACT,
+            decimals: Number.parseInt(process.env.BASE_USDC_DECIMALS ?? '6', 10),
+          }
+        : {
+            asset: 'USDT' as const,
+            rpcUrl: env('QUICKNODE_ETH_URL'),
+            contract: env('ERC20_USDT_CONTRACT'),
+            decimals: Number.parseInt(process.env.ERC20_USDT_DECIMALS ?? '6', 10),
+          }
+  const contract = config.contract.toLowerCase()
   const expectedReceiver = input.receiverWallet.toLowerCase()
 
-  const receipt = (await evmRpc(rpcUrl, 'eth_getTransactionReceipt', [
+  const receipt = (await evmRpc(config.rpcUrl, 'eth_getTransactionReceipt', [
     input.txHash,
   ])) as {
     status?: string
@@ -203,7 +220,7 @@ async function verifyEvmTransfer(input: VerificationInput) {
     throw new Error('No matching transfer to wallet was found.')
   }
 
-  const latestBlockHex = (await evmRpc(rpcUrl, 'eth_blockNumber', [])) as string
+  const latestBlockHex = (await evmRpc(config.rpcUrl, 'eth_blockNumber', [])) as string
   const latestBlock = hexToBigInt(latestBlockHex)
   const txBlock = hexToBigInt(receipt.blockNumber)
   const confirmations =
@@ -213,11 +230,16 @@ async function verifyEvmTransfer(input: VerificationInput) {
 
   return {
     network: input.network,
+    asset: config.asset,
     txHash: input.txHash,
-    amount: parseUnits(hexToBigInt(transferLog.data), decimals),
+    amount: parseUnits(hexToBigInt(transferLog.data), config.decimals),
     receiverWallet: input.receiverWallet,
     confirmations,
-    raw: { receipt },
+    raw: {
+      receipt,
+      asset: config.asset,
+      tokenContract: config.contract,
+    },
   } satisfies DepositVerificationResult
 }
 
@@ -332,6 +354,7 @@ async function verifyTronTransfer(input: VerificationInput) {
 
     return {
       network: input.network,
+      asset: 'USDT',
       txHash: input.txHash,
       amount,
       receiverWallet: expectedReceiver,
@@ -581,6 +604,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
 
     return {
       network: input.network,
+      asset: 'USDT',
       txHash: input.txHash,
       amount,
       receiverWallet: expectedReceiver,

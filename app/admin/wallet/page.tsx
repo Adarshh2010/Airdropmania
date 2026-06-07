@@ -16,7 +16,13 @@ import { StatCard } from "@/components/admin/stat-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
-import { formatWalletUsdt, walletTransactionLabel } from "@/lib/db/wallet";
+import {
+  formatWalletDollarBalance,
+  formatWalletUsdt,
+  walletDepositAssetLabel,
+  walletDepositRouteLabel,
+  walletTransactionLabel,
+} from "@/lib/db/wallet";
 import type {
   DepositRequestRow,
   WalletBalanceRow,
@@ -131,7 +137,7 @@ export default function AdminWalletPage() {
     const q = search.trim().toLowerCase();
     if (!q) return deposits;
     return deposits.filter((row) => {
-      const haystack = `${row.user_id} ${row.tx_hash} ${row.network} ${row.status} ${profileName(row.profiles)} ${profileEmail(row.profiles)}`.toLowerCase();
+      const haystack = `${row.user_id} ${row.tx_hash} ${row.network} ${walletDepositRouteLabel(row.network)} ${row.status} ${profileName(row.profiles)} ${profileEmail(row.profiles)}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [deposits, search]);
@@ -169,8 +175,8 @@ export default function AdminWalletPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total wallet balance" value={`${formatWalletUsdt(totalBalance)} USDT`} icon={Wallet} accent="emerald" />
-        <StatCard label="Verified deposits" value={`${formatWalletUsdt(totalDeposited)} USDT`} icon={CheckCircle2} accent="emerald" />
+        <StatCard label="Total wallet balance" value={formatWalletDollarBalance(totalBalance)} icon={Wallet} accent="emerald" />
+        <StatCard label="Verified deposits" value={formatWalletDollarBalance(totalDeposited)} icon={CheckCircle2} accent="emerald" />
         <StatCard label="Used TX hashes" value={String(usedHashes)} icon={History} />
         <StatCard label="Ledger entries" value={String(ledger.length)} icon={ArrowUpRight} />
       </div>
@@ -231,8 +237,8 @@ export default function AdminWalletPage() {
                       <p className="font-medium text-sidebar-foreground">{profileName(row.profiles)}</p>
                       <p className="text-xs text-sidebar-foreground/55">{profileEmail(row.profiles)}</p>
                     </td>
-                    <td className="px-4 py-3 font-medium">{row.asset}</td>
-                    <td className="px-4 py-3 font-semibold text-sidebar-primary">{formatWalletUsdt(Number(row.available_balance))} USDT</td>
+                    <td className="px-4 py-3 font-medium">Unified wallet</td>
+                    <td className="px-4 py-3 font-semibold text-sidebar-primary">{formatWalletDollarBalance(Number(row.available_balance))}</td>
                     <td className="px-4 py-3 text-xs text-sidebar-foreground/55">{formatDate(row.updated_at)}</td>
                     <td className="px-4 py-3 font-mono text-xs text-sidebar-foreground/45">{row.user_id}</td>
                   </tr>
@@ -246,7 +252,7 @@ export default function AdminWalletPage() {
             <div key={row.id} className="rounded-2xl border border-sidebar-border/70 bg-[#fbfcfa] p-4">
               <p className="font-semibold text-sidebar-foreground">{profileName(row.profiles)}</p>
               <p className="text-xs text-sidebar-foreground/55">{profileEmail(row.profiles)}</p>
-              <p className="mt-3 text-xl font-semibold text-sidebar-primary">{formatWalletUsdt(Number(row.available_balance))} USDT</p>
+              <p className="mt-3 text-xl font-semibold text-sidebar-primary">{formatWalletDollarBalance(Number(row.available_balance))}</p>
               <p className="mt-1 text-xs text-sidebar-foreground/45">{formatDate(row.updated_at)}</p>
             </div>
           ))}
@@ -271,7 +277,11 @@ export default function AdminWalletPage() {
                 No deposits yet
               </p>
             ) : (
-              filteredDeposits.slice(0, 20).map((row) => (
+              filteredDeposits.slice(0, 20).map((row) => {
+                const routeLabel = walletDepositRouteLabel(row.network);
+                const isBase = row.network === "base";
+
+                return (
                 <div key={row.id} className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -285,11 +295,20 @@ export default function AdminWalletPage() {
                   <div className="mt-3 grid gap-2 text-sm">
                     <div className="flex justify-between gap-3">
                       <span className="text-sidebar-foreground/55">Amount</span>
-                      <span className="font-semibold text-sidebar-primary">{formatWalletUsdt(Number(row.amount))} USDT</span>
+                      <span className="font-semibold text-sidebar-primary">{formatWalletUsdt(Number(row.amount))} {walletDepositAssetLabel(row.network)}</span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="text-sidebar-foreground/55">Network</span>
-                      <span className="font-medium uppercase">{row.network}</span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-xs font-semibold uppercase ring-1",
+                          isBase
+                            ? "bg-[#0052ff]/10 text-[#0052ff] ring-[#0052ff]/20"
+                            : "bg-sidebar-accent text-sidebar-foreground ring-sidebar-border",
+                        )}
+                      >
+                        {routeLabel}
+                      </span>
                     </div>
                     <div className="min-w-0 rounded-xl bg-[#f7faf7] px-3 py-2">
                       <p className="text-[11px] uppercase tracking-[0.1em] text-sidebar-foreground/45">TX hash</p>
@@ -298,7 +317,8 @@ export default function AdminWalletPage() {
                     <p className="text-xs text-sidebar-foreground/45">{formatDate(row.created_at)}</p>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -323,6 +343,7 @@ export default function AdminWalletPage() {
               filteredLedger.slice(0, 32).map((row) => {
                 const amount = Number(row.amount);
                 const positive = amount > 0;
+                const assetLabel = positive ? walletDepositAssetLabel(row.network) : row.asset;
                 return (
                   <div key={row.id} className="flex items-start justify-between gap-4 p-4">
                     <div className="min-w-0">
@@ -345,7 +366,7 @@ export default function AdminWalletPage() {
                       )}
                     </div>
                     <span className={cn("shrink-0 font-semibold", positive ? "text-sidebar-primary" : "text-sidebar-foreground")}>
-                      {positive ? "+" : "-"}{formatWalletUsdt(Math.abs(amount))} USDT
+                      {positive ? "+" : "-"}{formatWalletUsdt(Math.abs(amount))} {assetLabel}
                     </span>
                   </div>
                 );

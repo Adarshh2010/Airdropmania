@@ -5,6 +5,7 @@ const NETWORK_LABELS: Record<string, string> = {
   bep20: 'BEP20',
   erc20: 'ERC20',
   sol: 'SOL',
+  base: 'BASE USDC',
   wallet: 'AMOTCX Wallet',
 }
 

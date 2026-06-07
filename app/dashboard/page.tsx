@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { fetchUserOrders, computeDashboardStats } from "@/lib/db/order-queries";
-import { fetchWalletOverview, formatWalletUsdt } from "@/lib/db/wallet";
+import { fetchWalletOverview, formatWalletDollarBalance } from "@/lib/db/wallet";
 import {
   daysUntilSwp,
   fetchSwpPlans,
@@ -272,7 +272,7 @@ export default function DashboardPage() {
           </div>
           <div className="min-w-0">
             <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
-              {loading ? "..." : `${formatWalletUsdt(walletBalance)} USDT`}
+              {loading ? "..." : formatWalletDollarBalance(walletBalance)}
             </p>
             <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Ready to withdraw</p>
           </div>

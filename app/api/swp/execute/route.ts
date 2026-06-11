@@ -104,7 +104,7 @@ async function notifyExecutionResults(
     if (!email) continue
 
     const isInsufficient =
-      log.status === 'failed' &&
+      (log.status === 'failed' || log.status === 'skipped') &&
       (log.failure_reason ?? '').toLowerCase().includes('insufficient balance')
     const kind =
       log.status === 'completed'
@@ -173,6 +173,13 @@ async function runSwpExecution(request: NextRequest, bodyDate?: string | null) {
   const { data, error } = await supabase.rpc('execute_due_swp_plans', rpcArgs)
 
   if (error) {
+    console.error('[swp:execute] RPC failed', {
+      runDate: effectiveRunDate,
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    })
     return jsonError('Could not execute SWP plans.', 500)
   }
 

@@ -15,6 +15,11 @@ const faqs = [
       "Most payouts complete after blockchain confirmation and AMOTCX review. Larger transfers may take longer for verification.",
   },
   {
+    question: "What are the tax and freeze policies?",
+    answer:
+      "AMOTCX does not add extra taxes on trades. Users only need to handle their own income tax obligations, if applicable. Our CDM process is highly secure, and in the unlikely event of an account freeze related to our transaction, AMOTCX provides a 100% refund guarantee.",
+  },
+  {
     question: "Which networks are supported?",
     answer:
       "AMOTCX supports TRC20, BEP20, ERC20, Solana, and Base USDC where available. Use the network shown in the order flow.",

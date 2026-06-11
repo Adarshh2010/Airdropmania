@@ -398,7 +398,7 @@ export function WalletPage() {
               </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto rounded-[1.15rem] bg-sidebar-accent/55 p-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] dark:bg-white/[0.04] sm:grid sm:grid-cols-5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+            <div className="grid grid-cols-2 gap-2 rounded-[1.15rem] bg-sidebar-accent/55 p-1 dark:bg-white/[0.04] sm:grid-cols-5">
               {networks.map((item) => {
                 const selected = network === item.id;
                 return (
@@ -413,7 +413,7 @@ export function WalletPage() {
                       setError(null);
                     }}
                     className={cn(
-                      "relative min-w-[154px] overflow-hidden rounded-[1rem] px-3 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40 active:scale-[0.985] sm:min-w-0 sm:px-4",
+                      "relative min-w-0 overflow-hidden rounded-[1rem] px-2.5 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40 active:scale-[0.985] sm:px-4",
                       selected
                         ? "text-sidebar-foreground shadow-[0_18px_40px_-34px_rgba(18,25,32,0.42)]"
                         : "text-sidebar-foreground/64 hover:bg-white/45 dark:hover:bg-white/[0.05]",

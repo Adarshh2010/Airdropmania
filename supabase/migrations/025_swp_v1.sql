@@ -251,8 +251,23 @@ begin
       returning id into log_id;
 
       if log_id is null then
+        select id, order_id
+        into log_id, order_id
+        from public.swp_execution_logs
+        where plan_id = plan_row.id
+          and scheduled_for = plan_row.next_execution_date
+        limit 1;
+
+        next_date := public.next_swp_execution_date(plan_row.execution_day, coalesce(input_run_date, current_date) + 1);
+
+        update public.swp_plans
+        set last_execution_date = coalesce(input_run_date, current_date),
+            next_execution_date = next_date
+        where id = plan_row.id
+          and next_execution_date <= coalesce(input_run_date, current_date);
+
         status := 'skipped';
-        message := 'Execution already exists';
+        message := 'Execution already exists; schedule advanced';
         return next;
         continue;
       end if;
@@ -347,7 +362,7 @@ begin
         next_date := public.next_swp_execution_date(plan_row.execution_day, coalesce(input_run_date, current_date) + 1);
 
         update public.swp_execution_logs
-        set status = 'failed',
+        set status = 'skipped',
             rate = rate_value,
             usdt_amount = usdt_value,
             failure_reason = 'Insufficient balance'
@@ -358,7 +373,7 @@ begin
             next_execution_date = next_date
         where id = plan_row.id;
 
-        status := 'failed';
+        status := 'skipped';
         message := 'Insufficient balance';
         return next;
         continue;

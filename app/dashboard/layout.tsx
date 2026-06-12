@@ -95,6 +95,7 @@ function SidebarContent({
   const router   = useRouter();
   const user     = useDashboardUser();
   const { rate, loading: rateLoading } = useRate();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const rateLabel = rateLoading
     ? "..."
     : `₹${rate.toLocaleString("en-IN", {
@@ -103,9 +104,15 @@ function SidebarContent({
       })}`;
 
   const handleLogout = async () => {
-    await signOut();
-    router.refresh();
-    router.push("/login");
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      router.refresh();
+      router.push("/login");
+    } finally {
+      window.setTimeout(() => setIsSigningOut(false), 180);
+    }
   };
 
   return (
@@ -288,10 +295,11 @@ function SidebarContent({
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-[9px] rounded-xl text-[12.5px] font-medium text-[var(--sidebar-foreground)]/45 hover:text-[var(--sidebar-foreground)]/80 hover:bg-[var(--sidebar-accent)] transition-all duration-150 group tracking-[-0.01em]"
+          disabled={isSigningOut}
+          className="w-full flex items-center gap-2.5 px-3 py-[9px] rounded-xl text-[12.5px] font-medium text-[var(--sidebar-foreground)]/45 hover:text-[var(--sidebar-foreground)]/80 hover:bg-[var(--sidebar-accent)] transition-all duration-150 group tracking-[-0.01em] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-70"
         >
           <LogOut className="w-[13px] h-[13px] flex-shrink-0 group-hover:text-[var(--sidebar-foreground)]/65 transition-colors" />
-          Sign out
+          {isSigningOut ? "Signing out" : "Sign out"}
         </button>
       </div>
     </div>

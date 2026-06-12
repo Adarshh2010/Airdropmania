@@ -3,7 +3,7 @@ import type { PaymentMethodRow } from '@/lib/db/types'
 import { maskAccountNumber } from '@/lib/db/format'
 
 const PAYMENT_METHOD_COLUMNS =
-  'id, user_id, type, bank_name, account_number, ifsc, upi_id, account_holder, created_at'
+  'id, user_id, type, bank_name, account_number, ifsc, upi_id, upi_qr_url, account_holder, created_at'
 
 export type BankPaymentMethod = {
   id: string
@@ -28,6 +28,7 @@ export type UpiPaymentMethod = {
   id: string
   type: 'upi'
   upiId: string
+  upiQrUrl: string
   accountHolder: string
   primary: boolean
 }
@@ -51,6 +52,7 @@ function rowToUi(
       id: row.id,
       type: 'upi',
       upiId: row.upi_id ?? '',
+      upiQrUrl: row.upi_qr_url ?? '',
       accountHolder: row.account_holder ?? '',
       primary,
     }
@@ -139,6 +141,7 @@ export async function insertPaymentMethod(
     | {
         type: 'upi'
         upiId: string
+        upiQrUrl: string
         accountHolder: string
       },
 ) {
@@ -152,6 +155,7 @@ export async function insertPaymentMethod(
     ifsc: string | null
     account_holder: string
     upi_id: string | null
+    upi_qr_url: string | null
   } =
     input.type === 'bank'
       ? {
@@ -162,6 +166,7 @@ export async function insertPaymentMethod(
           ifsc: input.ifscCode,
           account_holder: input.accountHolder,
           upi_id: null,
+          upi_qr_url: null,
         }
       : input.type === 'cdm'
         ? {
@@ -172,11 +177,13 @@ export async function insertPaymentMethod(
             ifsc: null,
             account_holder: input.accountHolder,
             upi_id: null,
+            upi_qr_url: null,
           }
       : {
           user_id: userId,
           type: 'upi',
           upi_id: input.upiId,
+          upi_qr_url: input.upiQrUrl,
           account_holder: input.accountHolder,
           bank_name: null,
           account_number: null,
@@ -203,6 +210,7 @@ export async function updatePaymentMethod(
     accountNumber?: string
     ifscCode?: string
     upiId?: string
+    upiQrUrl?: string
     accountHolder?: string
   },
 ) {
@@ -213,6 +221,7 @@ export async function updatePaymentMethod(
     updates.account_number = input.accountNumber
   if (input.ifscCode !== undefined) updates.ifsc = input.ifscCode
   if (input.upiId !== undefined) updates.upi_id = input.upiId
+  if (input.upiQrUrl !== undefined) updates.upi_qr_url = input.upiQrUrl
   if (input.accountHolder !== undefined)
     updates.account_holder = input.accountHolder
 

@@ -103,6 +103,7 @@ export type PaymentSnapshot = {
   account_number?: string | null
   ifsc?: string | null
   upi?: string | null
+  upi_qr_url?: string | null
   source?: string | null
   swp_plan_id?: string | null
 }
@@ -115,6 +116,7 @@ export type PaymentMethodRow = {
   account_number: string | null
   ifsc: string | null
   upi_id: string | null
+  upi_qr_url?: string | null
   account_holder: string | null
   created_at: string
 }

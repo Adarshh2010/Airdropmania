@@ -1,5 +1,7 @@
 'use client'
 
+/* eslint-disable @next/next/no-img-element */
+
 import { X, ExternalLink, Repeat2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { AdminOrderView } from '@/lib/db/admin'
@@ -51,6 +53,7 @@ export function OrderDetailsDialog({
     ['Account Number', snapshot?.account_number ?? '—'],
     ['IFSC', snapshot?.ifsc ?? '—'],
     ['UPI', snapshot?.upi ?? '—'],
+    ['UPI QR', snapshot?.upi_qr_url ? 'Available below' : '—'],
   ] as const
 
   return (
@@ -125,6 +128,21 @@ export function OrderDetailsDialog({
                 <DetailRow key={label} label={label} value={value} />
               ))}
             </div>
+            {snapshot?.upi_qr_url && (
+              <div className="mt-4 rounded-2xl border border-sidebar-border/80 bg-[#f8fbf8] p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+                  UPI QR
+                </p>
+                <div className="mt-3 inline-flex rounded-2xl border border-sidebar-border bg-white p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={snapshot.upi_qr_url}
+                    alt="UPI QR for payout"
+                    className="h-56 w-56 object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 flex justify-end">

@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -8,9 +10,11 @@ import {
   Check,
   Edit2,
   Plus,
+  QrCode,
   Smartphone,
   Star,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
@@ -26,6 +30,7 @@ import {
   type PaymentMethod,
   type UpiPaymentMethod,
 } from "@/lib/db/payment-methods";
+import { uploadUpiQr } from "@/lib/db/storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,7 +77,11 @@ export default function PaymentMethodsPage() {
     ifscCode: "",
     accountHolder: "",
     upiId: "",
+    upiQrUrl: "",
   });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [qrFile, setQrFile] = useState<File | null>(null);
+  const [qrPreviewUrl, setQrPreviewUrl] = useState("");
 
   useEffect(() => {
     if (!user.id) return;
@@ -96,7 +105,11 @@ export default function PaymentMethodsPage() {
       ifscCode: "",
       accountHolder: "",
       upiId: "",
+      upiQrUrl: "",
     });
+    setFormError(null);
+    setQrFile(null);
+    setQrPreviewUrl("");
   };
 
   const openAddModal = (type: ModalType) => {
@@ -117,7 +130,11 @@ export default function PaymentMethodsPage() {
       ifscCode: row.ifsc ?? "",
       accountHolder: row.account_holder ?? "",
       upiId: row.upi_id ?? "",
+      upiQrUrl: row.upi_qr_url ?? "",
     });
+    setFormError(null);
+    setQrFile(null);
+    setQrPreviewUrl(row.upi_qr_url ?? "");
     setIsModalOpen(true);
   };
 
@@ -126,22 +143,82 @@ export default function PaymentMethodsPage() {
     setPaymentMethods(await fetchPaymentMethods(user.id));
   };
 
+  const validateForm = () => {
+    const required = (value: string, label: string) => {
+      if (value.trim()) return true;
+      setFormError(`Enter ${label}`);
+      return false;
+    };
+
+    if (modalType === "upi") {
+      if (!required(formData.upiId, "UPI ID")) return false;
+      if (!required(formData.accountHolder, "Account Holder Name")) return false;
+      if (!qrFile && !formData.upiQrUrl) {
+        setFormError("Upload UPI QR");
+        return false;
+      }
+      return true;
+    }
+
+    if (!required(formData.bankName, "Bank Name")) return false;
+    if (!required(formData.accountNumber, "Account Number")) return false;
+    if (!/^\d+$/.test(formData.accountNumber.trim())) {
+      setFormError("Account Number must contain digits only");
+      return false;
+    }
+    if (modalType === "bank" && !required(formData.ifscCode, "IFSC Code")) return false;
+    return required(formData.accountHolder, "Account Holder Name");
+  };
+
+  const handleAccountNumberChange = (value: string) => {
+    const digitsOnly = value.replace(/\D/g, "");
+    if (value !== digitsOnly) {
+      setFormError("Account Number must contain digits only");
+    } else if (formError === "Account Number must contain digits only") {
+      setFormError(null);
+    }
+    setFormData({ ...formData, accountNumber: digitsOnly });
+  };
+
+  const handleQrFileChange = (file?: File) => {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setFormError("Upload a PNG, JPG, or WebP QR image");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Upload a QR image under 5 MB");
+      return;
+    }
+    setFormError(null);
+    setQrFile(file);
+    setQrPreviewUrl(URL.createObjectURL(file));
+  };
+
   const handleSave = async () => {
     if (!user.id) return;
+    setFormError(null);
+    if (!validateForm()) return;
     setIsSaving(true);
     try {
+      const upiQrUrl =
+        modalType === "upi" && qrFile
+          ? await uploadUpiQr(user.id, qrFile)
+          : formData.upiQrUrl;
       const saved = editingId
         ? await updatePaymentMethod(user.id, editingId, {
             bankName: modalType === "upi" ? undefined : formData.bankName,
             accountNumber: modalType === "upi" ? undefined : formData.accountNumber,
             ifscCode: modalType === "bank" ? formData.ifscCode : modalType === "cdm" ? "" : undefined,
             upiId: modalType === "upi" ? formData.upiId : undefined,
+            upiQrUrl: modalType === "upi" ? upiQrUrl : undefined,
             accountHolder: formData.accountHolder,
           })
         : modalType === "upi"
           ? await insertPaymentMethod(user.id, {
               type: "upi",
               upiId: formData.upiId,
+              upiQrUrl,
               accountHolder: formData.accountHolder,
             })
           : modalType === "bank"
@@ -165,6 +242,9 @@ export default function PaymentMethodsPage() {
           : [...prev, saved],
       );
       setIsModalOpen(false);
+      resetForm();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Unable to save payment method");
     } finally {
       setIsSaving(false);
     }
@@ -217,7 +297,16 @@ export default function PaymentMethodsPage() {
         className="dashboard-card premium-row rounded-[1.35rem] p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center"
       >
         <div className="w-12 h-12 rounded-2xl bg-sidebar-accent flex items-center justify-center flex-shrink-0 ring-1 ring-sidebar-border">
-          <Icon className="w-6 h-6 text-sidebar-foreground/60" />
+          {method.type === "upi" && method.upiQrUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={method.upiQrUrl}
+              alt="Saved UPI QR"
+              className="h-10 w-10 rounded-xl object-cover"
+            />
+          ) : (
+            <Icon className="w-6 h-6 text-sidebar-foreground/60" />
+          )}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -369,8 +458,10 @@ export default function PaymentMethodsPage() {
                     <Input
                       value={formData.accountNumber}
                       onChange={(event) =>
-                        setFormData({ ...formData, accountNumber: event.target.value })
+                        handleAccountNumberChange(event.target.value)
                       }
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       placeholder="Enter account number"
                       className="dashboard-field mt-2"
                     />
@@ -428,7 +519,45 @@ export default function PaymentMethodsPage() {
                       className="dashboard-field mt-2"
                     />
                   </div>
+                  <div>
+                    <Label className="dashboard-label">UPI QR</Label>
+                    <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent">
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        onChange={(event) => handleQrFileChange(event.target.files?.[0])}
+                      />
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-sidebar-border dark:bg-white/[0.06]">
+                        {qrPreviewUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={qrPreviewUrl}
+                            alt="UPI QR preview"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <QrCode className="h-6 w-6 text-sidebar-foreground/55" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-sidebar-foreground">
+                          Upload QR image
+                        </p>
+                        <p className="text-xs text-sidebar-foreground/55">
+                          Required for UPI payouts. PNG, JPG, or WebP.
+                        </p>
+                      </div>
+                      <UploadCloud className="ml-auto h-5 w-5 shrink-0 text-sidebar-foreground/45" />
+                    </label>
+                  </div>
                 </>
+              )}
+
+              {formError && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100">
+                  {formError}
+                </p>
               )}
 
               <div className="flex gap-3 pt-4">

@@ -434,6 +434,7 @@ export function CheckoutFlow() {
               account_number: selectedCdm.accountNumber,
               ifsc: null,
               upi: null,
+              upi_qr_url: null,
             } satisfies PaymentSnapshot)
           : null,
       },
@@ -447,6 +448,8 @@ export function CheckoutFlow() {
         maxInr: null,
         disabledReason: !selectedUpi
           ? "Add Payment Method"
+          : !selectedUpi.upiQrUrl
+            ? "Upload UPI QR in Payment Methods"
           : amountInr < UPI_MIN_INR
             ? "Minimum ₹3,000 required"
             : null,
@@ -458,6 +461,7 @@ export function CheckoutFlow() {
               account_number: null,
               ifsc: null,
               upi: selectedUpi.upiId,
+              upi_qr_url: selectedUpi.upiQrUrl,
             } satisfies PaymentSnapshot)
           : null,
       },
@@ -484,6 +488,7 @@ export function CheckoutFlow() {
               account_number: selectedBank.accountNumber,
               ifsc: selectedBank.ifscCode,
               upi: null,
+              upi_qr_url: null,
             } satisfies PaymentSnapshot)
           : null,
       },
@@ -876,7 +881,14 @@ export function CheckoutFlow() {
                           className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
                         >
                           <p className="font-semibold text-sidebar-foreground">
-                            {method.name}
+                            <span className="inline-flex flex-wrap items-center gap-2">
+                              {method.name}
+                              {method.type === "cdm" && (
+                                <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
+                                  Recommended
+                                </span>
+                              )}
+                            </span>
                           </p>
                           <p className="text-sm text-sidebar-foreground/55">{method.details}</p>
                           {disabled && (

@@ -1,5 +1,7 @@
 'use client'
 
+/* eslint-disable @next/next/no-img-element */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Copy,
@@ -80,6 +82,7 @@ function paymentDetailLines(order: AdminOrderView) {
     return {
       method: paymentLabel(order.paymentMode),
       lines: ['No saved payout snapshot'],
+      qrUrl: null,
       missing: true,
     }
   }
@@ -90,7 +93,9 @@ function paymentDetailLines(order: AdminOrderView) {
       lines: [
         snapshot.upi ? `UPI: ${snapshot.upi}` : 'UPI: —',
         snapshot.account_holder ? `Name: ${snapshot.account_holder}` : null,
+        snapshot.upi_qr_url ? 'QR: available' : 'QR: —',
       ].filter(Boolean) as string[],
+      qrUrl: snapshot.upi_qr_url ?? null,
       missing: false,
     }
   }
@@ -103,6 +108,7 @@ function paymentDetailLines(order: AdminOrderView) {
         snapshot.account_holder ? `Name: ${snapshot.account_holder}` : 'Name: —',
         snapshot.account_number ? `A/C: ${snapshot.account_number}` : 'A/C: —',
       ],
+      qrUrl: null,
       missing: false,
     }
   }
@@ -115,6 +121,7 @@ function paymentDetailLines(order: AdminOrderView) {
       snapshot.account_number ? `A/C: ${snapshot.account_number}` : 'A/C: —',
       snapshot.ifsc ? `IFSC: ${snapshot.ifsc}` : 'IFSC: —',
     ],
+    qrUrl: null,
     missing: false,
   }
 }
@@ -318,6 +325,16 @@ export function PendingOrdersWorkbench() {
                                 </p>
                               ))}
                             </div>
+                            {payment.qrUrl && (
+                              <div className="mt-2 overflow-hidden rounded-lg border border-sidebar-border bg-white p-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={payment.qrUrl}
+                                  alt="UPI QR"
+                                  className="h-24 w-24 object-contain"
+                                />
+                              </div>
+                            )}
                           </div>
                         )
                       })()}
@@ -463,6 +480,16 @@ export function PendingOrdersWorkbench() {
                           </p>
                         ))}
                       </div>
+                      {payment.qrUrl && (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-sidebar-border bg-white p-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={payment.qrUrl}
+                            alt="UPI QR"
+                            className="h-32 w-32 object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
                   )
                 })()}

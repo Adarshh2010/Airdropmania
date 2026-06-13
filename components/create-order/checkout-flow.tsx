@@ -208,14 +208,14 @@ function StickyCta({
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.2, ease: premiumEase }}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border/70 bg-white/92 p-4 shadow-[0_-16px_48px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-shell)] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      className="checkout-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border/70 bg-white/96 p-3 shadow-[0_-12px_34px_rgba(16,24,40,0.1)] dark:border-white/10 dark:bg-[var(--dashboard-shell)] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
         <Button
           onClick={onClick}
           disabled={disabled || loading}
-          className="h-14 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_16px_36px_-24px_rgba(12,94,55,0.74)] hover:bg-sidebar-primary/90"
+          className="checkout-sticky-button h-[3.25rem] min-h-12 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_30px_-24px_rgba(12,94,55,0.7)] hover:bg-sidebar-primary/90"
         >
           {loading ? (
             <span className="inline-flex items-center gap-2">
@@ -630,8 +630,8 @@ export function CheckoutFlow() {
   return (
     <LazyMotion features={domAnimation}>
       <div
-        className={`dashboard-page ${
-          step === 4 ? "pb-10" : "pb-36"
+        className={`dashboard-page checkout-flow-page ${
+          step === 4 ? "checkout-flow-complete" : ""
         }`}
       >
         <div className="dashboard-page-inner dashboard-page-inner-narrow">
@@ -671,7 +671,7 @@ export function CheckoutFlow() {
               transition={{ duration: 0.22, ease: premiumEase }}
               className="space-y-4"
             >
-              <div className="dashboard-card rounded-[1.5rem] p-5 sm:p-6">
+              <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Step 1
                 </p>
@@ -681,7 +681,7 @@ export function CheckoutFlow() {
                 <p className="mt-2 text-sm text-sidebar-foreground/55">
                   Use verified funds already credited to your AMOTCX wallet.
                 </p>
-                <div className="mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
+                <div className="checkout-source-card mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
                     Available Balance
                   </p>
@@ -734,7 +734,7 @@ export function CheckoutFlow() {
                 Back
               </button>
 
-              <div className="dashboard-card rounded-[1.5rem] p-5 sm:p-6">
+              <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-5 flex items-center justify-between">
                   <m.div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
@@ -749,7 +749,7 @@ export function CheckoutFlow() {
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-sidebar-accent p-5 ring-1 ring-sidebar-border">
+                <div className="checkout-receive-card rounded-2xl bg-sidebar-accent p-5 ring-1 ring-sidebar-border">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/50">
                     You receive
                   </p>
@@ -784,7 +784,7 @@ export function CheckoutFlow() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-4">
+                <div className="checkout-amount-grid mt-5 grid gap-4">
                   <div>
                     <Label className="text-sm text-sidebar-foreground/70">You withdraw</Label>
                     <div className="relative mt-2">
@@ -794,7 +794,7 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="financial-nums h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
@@ -836,7 +836,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="financial-nums h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -851,7 +851,7 @@ export function CheckoutFlow() {
                 )}
               </div>
 
-              <div className="dashboard-card rounded-[1.5rem] p-5 sm:p-6">
+              <div className="dashboard-card checkout-step-card checkout-payout-card rounded-[1.5rem] p-5 sm:p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Payout method
                 </p>

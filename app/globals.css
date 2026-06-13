@@ -588,6 +588,7 @@ html.dark {
 
 .premium-tap {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
@@ -678,6 +679,7 @@ html.dark {
 
 .dashboard-page {
   min-height: 100vh;
+  min-height: 100svh;
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
@@ -728,6 +730,116 @@ html.dark {
   font-size: 0.875rem;
   line-height: 1.45;
   color: color-mix(in oklab, var(--sidebar-foreground) 58%, transparent);
+}
+
+.checkout-flow-page {
+  --checkout-cta-space: 5.5rem;
+  padding-bottom: var(--checkout-cta-space);
+}
+
+.checkout-flow-complete {
+  --checkout-cta-space: 2.5rem;
+}
+
+.checkout-sticky-cta {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.checkout-sticky-button,
+.checkout-input {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  .checkout-flow-page {
+    --checkout-cta-space: 4.8rem;
+  }
+
+  .checkout-sticky-cta {
+    padding-inline: 0.875rem;
+    padding-top: 0.625rem;
+  }
+
+  .checkout-sticky-button {
+    height: 3rem;
+    border-radius: 1rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-height: 740px) and (max-width: 767px) {
+  .checkout-flow-page {
+    --checkout-cta-space: 4.2rem;
+    padding-top: 0.625rem;
+  }
+
+  .checkout-flow-page .dashboard-page-header {
+    margin-bottom: 0.625rem;
+  }
+
+  .checkout-flow-page .dashboard-page-title {
+    font-size: 1.25rem;
+  }
+
+  .checkout-flow-page .dashboard-page-subtitle,
+  .checkout-flow-page .dashboard-page-header p {
+    font-size: 0.75rem;
+  }
+
+  .checkout-flow-page .dashboard-card,
+  .checkout-step-card {
+    padding: 0.875rem !important;
+  }
+
+  .checkout-receive-card,
+  .checkout-source-card {
+    padding: 0.875rem !important;
+  }
+
+  .checkout-amount-grid {
+    gap: 0.75rem;
+    margin-top: 0.875rem;
+  }
+
+  .checkout-input {
+    height: 3rem !important;
+    border-radius: 1rem;
+    font-size: 1rem;
+  }
+
+  .checkout-sticky-cta {
+    padding: 0.5rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px rgb(16 24 40 / 0.08);
+  }
+
+  .checkout-sticky-button {
+    height: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 0.95rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-height: 640px) and (max-width: 767px) {
+  .checkout-flow-page {
+    --checkout-cta-space: 3.8rem;
+    padding-inline: 0.625rem;
+  }
+
+  .checkout-flow-page .dashboard-page-header {
+    display: none;
+  }
+
+  .checkout-flow-page .dashboard-card {
+    border-radius: 1rem;
+  }
+
+  .checkout-sticky-button {
+    height: 2.55rem;
+    min-height: 2.55rem;
+  }
 }
 
 .dashboard-section-title {

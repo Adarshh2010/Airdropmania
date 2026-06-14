@@ -18,7 +18,7 @@ type ThemeContextValue = {
 };
 
 const STORAGE_KEY = "amotcx-theme";
-const DEFAULT_THEME: AppTheme = "dark";
+const DEFAULT_THEME: AppTheme = "light";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyTheme(theme: AppTheme) {

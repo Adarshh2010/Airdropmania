@@ -123,7 +123,7 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const savedTheme = cookieStore.get("amotcx-theme")?.value;
-  const initialTheme: AppTheme = savedTheme === "light" ? "light" : "dark";
+  const initialTheme: AppTheme = savedTheme === "dark" ? "dark" : "light";
 
   return (
     <html

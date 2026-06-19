@@ -2,9 +2,48 @@ import { resolvePostAuthRedirect } from '@/lib/auth/post-auth-redirect'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
+import {
+  REFERRAL_COOKIE_NAME,
+  normalizeReferralCode,
+} from '@/lib/referrals/config'
 
 function hashSessionToken(token: string) {
   return createHash('sha256').update(token).digest('hex')
+}
+
+function oauthErrorRedirect(request: NextRequest, next: string | null) {
+  const url = new URL('/login', request.nextUrl.origin)
+  url.searchParams.set('oauth_error', '1')
+  if (next?.startsWith('/') && !next.startsWith('//')) {
+    url.searchParams.set('next', next)
+  }
+  return NextResponse.redirect(url)
+}
+
+function googleDisplayName(user: {
+  email?: string | null
+  user_metadata?: Record<string, unknown>
+}) {
+  const metadata = user.user_metadata ?? {}
+  const candidate = [metadata.full_name, metadata.name].find(
+    (value): value is string => typeof value === 'string' && value.trim().length > 0,
+  )
+
+  return (candidate?.trim() || user.email?.split('@')[0]?.trim() || '').slice(0, 120)
+}
+
+function clearReferralCookie(response: NextResponse, request: NextRequest) {
+  const hostname = request.nextUrl.hostname
+  response.cookies.set(REFERRAL_COOKIE_NAME, '', {
+    path: '/',
+    maxAge: 0,
+    sameSite: 'lax',
+    secure: request.nextUrl.protocol === 'https:',
+    domain:
+      hostname === 'amotcx.com' || hostname.endsWith('.amotcx.com')
+        ? '.amotcx.com'
+        : undefined,
+  })
 }
 
 export async function GET(request: NextRequest) {
@@ -12,30 +51,61 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code')
   const next = searchParams.get('next')
 
-  if (code) {
-    const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
+  if (!code || searchParams.has('error')) {
+    return oauthErrorRedirect(request, next)
+  }
 
-      if (session?.access_token) {
-        await supabase.rpc('activate_auth_session', {
-          input_session_fingerprint: hashSessionToken(session.access_token),
-          input_user_agent: request.headers.get('user-agent'),
-          input_device_info: {
-            source: 'auth_callback',
-            secChUa: request.headers.get('sec-ch-ua'),
-            secChUaPlatform: request.headers.get('sec-ch-ua-platform'),
-          },
-        })
-      }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  if (error) return oauthErrorRedirect(request, next)
 
-      const destination = await resolvePostAuthRedirect(next)
-      return NextResponse.redirect(`${origin}${destination}`)
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (!session?.access_token || !session.user) {
+    return oauthErrorRedirect(request, next)
+  }
+
+  await supabase.rpc('activate_auth_session', {
+    input_session_fingerprint: hashSessionToken(session.access_token),
+    input_user_agent: request.headers.get('user-agent'),
+    input_device_info: {
+      source: 'auth_callback',
+      secChUa: request.headers.get('sec-ch-ua'),
+      secChUaPlatform: request.headers.get('sec-ch-ua-platform'),
+    },
+  })
+
+  const displayName = googleDisplayName(session.user)
+  if (displayName) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', session.user.id)
+      .maybeSingle()
+
+    if (!profile?.full_name?.trim()) {
+      await supabase
+        .from('profiles')
+        .update({ full_name: displayName })
+        .eq('id', session.user.id)
     }
   }
 
-  return NextResponse.redirect(`${origin}/auth/error`)
+  const referralCode = normalizeReferralCode(
+    request.cookies.get(REFERRAL_COOKIE_NAME)?.value,
+  )
+  let referralProcessed = false
+  if (referralCode) {
+    const { error: referralError } = await supabase.rpc(
+      'attach_referral_code_for_current_user',
+      { input_referral_code: referralCode },
+    )
+    referralProcessed = !referralError
+  }
+
+  const destination = await resolvePostAuthRedirect(next)
+  const response = NextResponse.redirect(`${origin}${destination}`)
+  if (referralProcessed) clearReferralCookie(response, request)
+  return response
 }

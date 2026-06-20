@@ -44,7 +44,8 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formData, setFormData] = useState({
-    name: "",
+    displayName: "",
+    fullName: "",
     email: "",
     phone: "",
   });
@@ -58,22 +59,24 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user.loading) return;
     setFormData({
-      name: user.name,
+      displayName: user.profile?.display_name ?? "",
+      fullName: user.profile?.full_name ?? "",
       email: user.email,
       phone: user.phone,
     });
-  }, [user.loading, user.name, user.email, user.phone]);
+  }, [user.loading, user.profile, user.email, user.phone]);
 
   const handleSave = async () => {
     if (!user.id) return;
     setIsSaving(true);
     try {
       await updateProfile(user.id, {
-        full_name: formData.name,
+        display_name: formData.displayName.trim() || null,
+        full_name: formData.fullName.trim(),
         phone: formData.phone,
       });
       await createClient().auth.updateUser({
-        data: { full_name: formData.name, phone: formData.phone },
+        data: { full_name: formData.fullName.trim(), phone: formData.phone },
       });
       await user.refresh();
       setIsEditing(false);
@@ -133,12 +136,16 @@ export default function ProfilePage() {
         <div className="mb-6 flex items-center gap-4 sm:gap-6">
           <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-sidebar-accent shadow-[0_18px_42px_-34px_rgba(18,25,32,0.42)] ring-1 ring-sidebar-border">
             <span className="text-2xl font-semibold text-sidebar-primary">
-              {user.initials || getInitials(formData.name, formData.email)}
+              {user.initials ||
+                getInitials(
+                  formData.displayName || formData.fullName,
+                  formData.email,
+                )}
             </span>
           </div>
           <div>
             <h3 className="text-xl font-semibold text-sidebar-foreground">
-              {formData.name || "—"}
+              {formData.displayName || formData.fullName || "—"}
             </h3>
             <p className="text-sidebar-foreground/60">
               {formatMemberSince(user.profile?.created_at)}
@@ -149,20 +156,42 @@ export default function ProfilePage() {
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
           <div>
             <Label className="dashboard-label">
-              Full Name
+              Display Name
             </Label>
             {isEditing ? (
               <Input
-                value={formData.name}
+                value={formData.displayName}
+                maxLength={120}
                 onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
+                  setFormData({ ...formData, displayName: e.target.value })
                 }
                 className="dashboard-field mt-2"
               />
             ) : (
               <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
                 <User className="w-4 h-4 text-sidebar-foreground/40" />
-                {formData.name}
+                {formData.displayName || "Uses full name"}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <Label className="dashboard-label">
+              Full Name
+            </Label>
+            {isEditing ? (
+              <Input
+                value={formData.fullName}
+                maxLength={120}
+                onChange={(e) =>
+                  setFormData({ ...formData, fullName: e.target.value })
+                }
+                className="dashboard-field mt-2"
+              />
+            ) : (
+              <p className="mt-2 text-sidebar-foreground flex items-center gap-2">
+                <User className="w-4 h-4 text-sidebar-foreground/40" />
+                {formData.fullName || "—"}
               </p>
             )}
           </div>

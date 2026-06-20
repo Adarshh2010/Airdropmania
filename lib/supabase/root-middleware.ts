@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { sha256SessionFingerprint } from '@/lib/auth/session-fingerprint'
 
 const MARKETING_HOSTS = new Set(['amotcx.com', 'www.amotcx.com'])
 const APP_HOST = 'app.amotcx.com'
@@ -103,8 +104,19 @@ function hasSupabaseAuthCookie(request: NextRequest) {
 }
 
 function normalizeNextPath(next?: string | null) {
-  if (!next?.startsWith('/')) return null
-  return LEGACY_NEXT_PATHS[next] ?? next
+  if (!next?.startsWith('/') || next.startsWith('//')) return null
+  const normalized = LEGACY_NEXT_PATHS[next] ?? next
+  if (
+    normalized === '/login' ||
+    normalized === '/register' ||
+    normalized === '/signup' ||
+    normalized === '/forgot-password' ||
+    normalized === '/update-password' ||
+    normalized.startsWith('/auth/')
+  ) {
+    return null
+  }
+  return normalized
 }
 
 function resolvePostAuthPath(role: string | null | undefined, next?: string | null) {
@@ -286,6 +298,7 @@ export async function middleware(request: NextRequest) {
       request.cookies.get(SESSION_FINGERPRINT_COOKIE)?.value,
     )
     let sessionFingerprint = cookieFingerprint
+    let legacySessionFingerprint: string | null = null
     const validatedFingerprint = normalizeSessionFingerprint(
       request.cookies.get(SESSION_VALIDATED_COOKIE)?.value,
     )
@@ -294,22 +307,42 @@ export async function middleware(request: NextRequest) {
       const {
         data: { session },
       } = await supabase.auth.getSession()
-      sessionFingerprint = session?.access_token
-        ? await sha256Hex(session.access_token)
-        : null
+      if (session?.access_token) {
+        sessionFingerprint = await sha256SessionFingerprint(session.access_token)
+        legacySessionFingerprint = await sha256Hex(session.access_token)
+      }
     }
 
     const recentlyValidated =
       Boolean(sessionFingerprint) && validatedFingerprint === sessionFingerprint
 
-    const { data: isCurrentSession, error: sessionError } =
-      recentlyValidated
-        ? { data: true, error: null }
-        : sessionFingerprint
-          ? await supabase.rpc('is_current_auth_session', {
-              input_session_fingerprint: sessionFingerprint,
-            })
-          : { data: false, error: null }
+    let isCurrentSession = recentlyValidated
+    let sessionError: { message?: string } | null = null
+
+    if (!recentlyValidated && sessionFingerprint) {
+      const currentResult = await supabase.rpc('is_current_auth_session', {
+        input_session_fingerprint: sessionFingerprint,
+      })
+      isCurrentSession = Boolean(currentResult.data)
+      sessionError = currentResult.error
+
+      // Existing sessions used the access-token hash. Accept that value until
+      // the user signs in again, when the stable session-id hash is activated.
+      if (
+        (!isCurrentSession || sessionError) &&
+        legacySessionFingerprint &&
+        legacySessionFingerprint !== sessionFingerprint
+      ) {
+        const legacyResult = await supabase.rpc('is_current_auth_session', {
+          input_session_fingerprint: legacySessionFingerprint,
+        })
+        if (!legacyResult.error && legacyResult.data) {
+          sessionFingerprint = legacySessionFingerprint
+          isCurrentSession = true
+          sessionError = null
+        }
+      }
+    }
 
     if (sessionError || !isCurrentSession) {
       if (sessionFingerprint) {

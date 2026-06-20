@@ -12,8 +12,19 @@ const LEGACY_NEXT_PATHS: Record<string, string> = {
 }
 
 function normalizeNextPath(next?: string | null) {
-  if (!next?.startsWith('/')) return null
-  return LEGACY_NEXT_PATHS[next] ?? next
+  if (!next?.startsWith('/') || next.startsWith('//')) return null
+  const normalized = LEGACY_NEXT_PATHS[next] ?? next
+  if (
+    normalized === '/login' ||
+    normalized === '/register' ||
+    normalized === '/signup' ||
+    normalized === '/forgot-password' ||
+    normalized === '/update-password' ||
+    normalized.startsWith('/auth/')
+  ) {
+    return null
+  }
+  return normalized
 }
 
 export function resolvePostAuthPath(

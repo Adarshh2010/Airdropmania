@@ -2,14 +2,18 @@ import { resolvePostAuthRedirect } from '@/lib/auth/post-auth-redirect'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
+import { sessionFingerprintSeed } from '@/lib/auth/session-fingerprint'
 import {
   REFERRAL_COOKIE_NAME,
   normalizeReferralCode,
 } from '@/lib/referrals/config'
 
 function hashSessionToken(token: string) {
-  return createHash('sha256').update(token).digest('hex')
+  return createHash('sha256').update(sessionFingerprintSeed(token)).digest('hex')
 }
+
+const SESSION_FINGERPRINT_COOKIE = 'amotcx_session_fp'
+const SESSION_VALIDATED_COOKIE = 'amotcx_session_validated'
 
 function oauthErrorRedirect(request: NextRequest, next: string | null) {
   const url = new URL('/login', request.nextUrl.origin)
@@ -29,7 +33,7 @@ function googleDisplayName(user: {
     (value): value is string => typeof value === 'string' && value.trim().length > 0,
   )
 
-  return (candidate?.trim() || user.email?.split('@')[0]?.trim() || '').slice(0, 120)
+  return (candidate?.trim() || '').slice(0, 120)
 }
 
 function clearReferralCookie(response: NextResponse, request: NextRequest) {
@@ -66,8 +70,9 @@ export async function GET(request: NextRequest) {
     return oauthErrorRedirect(request, next)
   }
 
-  await supabase.rpc('activate_auth_session', {
-    input_session_fingerprint: hashSessionToken(session.access_token),
+  const sessionFingerprint = hashSessionToken(session.access_token)
+  const { error: activationError } = await supabase.rpc('activate_auth_session', {
+    input_session_fingerprint: sessionFingerprint,
     input_user_agent: request.headers.get('user-agent'),
     input_device_info: {
       source: 'auth_callback',
@@ -75,16 +80,25 @@ export async function GET(request: NextRequest) {
       secChUaPlatform: request.headers.get('sec-ch-ua-platform'),
     },
   })
+  if (activationError) {
+    await supabase.auth.signOut()
+    return oauthErrorRedirect(request, next)
+  }
 
   const displayName = googleDisplayName(session.user)
   if (displayName) {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('full_name')
+      .select('display_name, full_name')
       .eq('id', session.user.id)
       .maybeSingle()
 
-    if (!profile?.full_name?.trim()) {
+    const emailFallback = session.user.email?.split('@')[0]?.trim() ?? ''
+    const storedFullName = profile?.full_name?.trim() ?? ''
+    if (
+      !profile?.display_name?.trim() &&
+      (!storedFullName || storedFullName === emailFallback)
+    ) {
       await supabase
         .from('profiles')
         .update({ full_name: displayName })
@@ -106,6 +120,21 @@ export async function GET(request: NextRequest) {
 
   const destination = await resolvePostAuthRedirect(next)
   const response = NextResponse.redirect(`${origin}${destination}`)
+  const secure = request.nextUrl.protocol === 'https:'
+  response.cookies.set(SESSION_FINGERPRINT_COOKIE, sessionFingerprint, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+  })
+  response.cookies.set(SESSION_VALIDATED_COOKIE, sessionFingerprint, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: 45,
+  })
   if (referralProcessed) clearReferralCookie(response, request)
   return response
 }

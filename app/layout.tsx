@@ -89,7 +89,7 @@ export const metadata: Metadata = {
 
     images: [
       {
-        url: "/og-banner.png",
+        url: "/og-banner.webp",
         width: 1200,
         height: 630,
         alt: "AMOTCX settlement platform",
@@ -105,7 +105,7 @@ export const metadata: Metadata = {
     title: "AMOTCX – USDT to INR Settlements",
     description:
       "Fast INR ↔ stablecoin settlements and institutional-grade OTC platform.",
-    images: ["/og-banner.png"],
+    images: ["/og-banner.webp"],
   },
 };
 

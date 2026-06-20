@@ -745,6 +745,7 @@ export function WalletPage() {
                                   src={activeQr}
                                   alt={`${activeNetwork.label} deposit QR`}
                                   fill
+                                  unoptimized
                                   sizes="(max-width: 768px) 210px, 240px"
                                   className="object-contain p-1.5"
                                   priority

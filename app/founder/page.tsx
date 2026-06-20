@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     type: "profile",
     images: [
       {
-        url: "/og-banner.png",
+        url: "/og-banner.webp",
         width: 1200,
         height: 630,
         alt: "Adarsh Upadhyay, Founder & CEO of AMOTCX",
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
     title: "Adarsh Upadhyay - Founder & CEO, AMOTCX",
     description:
       "Indian Web3 entrepreneur focused on real-world crypto utility, USDT-INR conversions, and crypto settlement infrastructure.",
-    images: ["/og-banner.png"],
+    images: ["/og-banner.webp"],
   },
 };
 

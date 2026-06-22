@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { signOut } from "@/lib/auth";
 import {
   DashboardUserProvider,
@@ -177,7 +177,6 @@ function SidebarContent({
             <Link
               key={item.href}
               href={item.href}
-              prefetch={false}
               aria-label={item.name}
               title={item.name}
               onClick={() => onNavClick?.(item.href)}
@@ -370,10 +369,13 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+  const [lowPowerMode, setLowPowerMode] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const pathname = usePathname();
+  const router = useRouter();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
+  const shouldMinimizeMotion = Boolean(shouldReduceMotion || lowPowerMode);
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {
@@ -382,6 +384,35 @@ export default function DashboardLayout({
       setNavigatingHref(null);
     }
   }, [currentPath]);
+
+  useEffect(() => {
+    const deviceMemory = "deviceMemory" in navigator
+      ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory)
+      : 0;
+    const cores = navigator.hardwareConcurrency ?? 0;
+    setLowPowerMode((deviceMemory > 0 && deviceMemory <= 2) || (cores > 0 && cores <= 4));
+  }, []);
+
+  useEffect(() => {
+    const prefetchRoutes = () => {
+      navItems
+        .filter((item) => item.href !== currentPath)
+        .forEach((item) => router.prefetch(item.href));
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      const idleId = idleWindow.requestIdleCallback(prefetchRoutes, { timeout: 2200 });
+      return () => idleWindow.cancelIdleCallback?.(idleId);
+    }
+
+    const timeoutId = window.setTimeout(prefetchRoutes, 800);
+    return () => window.clearTimeout(timeoutId);
+  }, [currentPath, router]);
 
   const handleNavClick = (href: string) => {
     if (href !== currentPath) setNavigatingHref(href);
@@ -392,6 +423,7 @@ export default function DashboardLayout({
     <DashboardUserProvider>
       <div
         className="min-h-screen flex overflow-x-hidden"
+        data-low-power={lowPowerMode ? "true" : undefined}
         style={{ background: "var(--dashboard-bg)" }}
       >
         <ReferralSync />
@@ -487,33 +519,26 @@ export default function DashboardLayout({
       {/* ── Main content ────────────────────────────────────────────────── */}
       <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
         <div className="pt-[54px] lg:pt-0 flex-1 flex min-w-0 flex-col">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={currentPath}
-              className="flex-1 w-full min-w-0 max-w-[1240px] mx-auto px-0"
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 0, y: 6 }
-              }
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, y: 0 }
-              }
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 0, y: -4 }
-              }
-              transition={{
-                duration: shouldReduceMotion ? 0 : 0.16,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          <motion.div
+            key={currentPath}
+            className="flex-1 w-full min-w-0 max-w-[1240px] mx-auto px-0"
+            initial={
+              shouldMinimizeMotion
+                ? false
+                : { opacity: 0.96, y: 3 }
+            }
+            animate={
+              shouldMinimizeMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0 }
+            }
+            transition={{
+              duration: shouldMinimizeMotion ? 0 : 0.1,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            {children}
+          </motion.div>
         </div>
       </main>
       </div>

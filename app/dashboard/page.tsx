@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -208,7 +208,7 @@ export default function DashboardPage() {
             >
               <Gift className="h-4 w-4 shrink-0 text-sidebar-primary" />
               <span className="min-w-0 truncate">
-                {loading ? "..." : <AnimatedNumber value={rewards.totalPoints} />}
+                {loading ? "..." : rewards.totalPoints.toLocaleString("en-IN")}
               </span>
             </button>
             <Link href="/create-order" className="flex-shrink-0">
@@ -514,49 +514,5 @@ function RewardMetric({ label, value }: { label: string; value: string }) {
         {value}
       </p>
     </div>
-  );
-}
-
-function AnimatedNumber({
-  value,
-  decimals = 0,
-}: {
-  value: number;
-  decimals?: number;
-}) {
-  const [display, setDisplay] = useState(value);
-  const displayRef = useRef(value);
-
-  useEffect(() => {
-    const start = displayRef.current;
-    const delta = value - start;
-    if (Math.abs(delta) < 0.01) {
-      displayRef.current = value;
-      setDisplay(value);
-      return;
-    }
-
-    let frame = 0;
-    let raf = 0;
-    const totalFrames = 18;
-    const tick = () => {
-      frame += 1;
-      const progress = 1 - Math.pow(1 - frame / totalFrames, 3);
-      const nextValue = start + delta * progress;
-      displayRef.current = nextValue;
-      setDisplay(nextValue);
-      if (frame < totalFrames) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-
-  return (
-    <span className="financial-nums tabular-nums">
-      {display.toLocaleString("en-IN", {
-        maximumFractionDigits: decimals,
-        minimumFractionDigits: decimals,
-      })}
-    </span>
   );
 }

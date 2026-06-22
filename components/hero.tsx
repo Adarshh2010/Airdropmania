@@ -75,16 +75,37 @@ function Reveal({
   stagger?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, {
+    once: true,
+    margin: "0px 0px -10% 0px",
+  });
+  const reduceMotion = useReducedMotion();
+  const [motionReady, setMotionReady] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMotionReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const visible = !motionReady || reduceMotion || inView;
+
   return (
     <motion.div
       ref={ref}
       initial={false}
-      animate="visible"
-      variants={
-        stagger
-          ? { visible: { transition: { staggerChildren: 0.06 } } }
-          : undefined
-      }
+      animate={visible ? "visible" : "hidden"}
+      variants={{
+        hidden: { opacity: 0, y: 24 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: {
+            duration: 0.48,
+            ease: [0.22, 1, 0.36, 1],
+            staggerChildren: stagger ? 0.06 : 0,
+          },
+        },
+      }}
       className={className}
     >
       {children}

@@ -416,7 +416,7 @@ export default function PaymentMethodsPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: premiumEase }}
           />
-          <div className="fixed inset-0 z-50 flex h-dvh items-center justify-center overflow-y-auto p-4 sm:p-6">
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto p-4 sm:p-6">
             <motion.div
               className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-6"
               initial={{ opacity: 0, scale: 0.96, y: 18 }}
@@ -522,7 +522,7 @@ export default function PaymentMethodsPage() {
                   </div>
                   <div>
                     <Label className="dashboard-label">UPI QR</Label>
-                    <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent">
+                    <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent/75">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"

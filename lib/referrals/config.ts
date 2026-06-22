@@ -53,3 +53,17 @@ export function clearReferralCookie() {
 
   document.cookie = `${REFERRAL_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secure}${domain}`
 }
+
+export function prepareReferralForOAuth() {
+  if (typeof window === 'undefined') return ''
+
+  const code =
+    normalizeReferralCode(window.localStorage.getItem(REFERRAL_STORAGE_KEY)) ||
+    readReferralCookie()
+
+  if (!code) return ''
+
+  writeReferralCookie(code)
+  window.localStorage.removeItem(REFERRAL_STORAGE_KEY)
+  return code
+}

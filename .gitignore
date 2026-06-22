@@ -16,4 +16,5 @@ node_modules-*/
 .node_modules-*/
 .pnpm-store/
 .next/
+*.tsbuildinfo
 .DS_Store

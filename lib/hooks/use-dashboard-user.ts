@@ -6,10 +6,15 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { fetchProfile, upsertProfileFromAuth } from '@/lib/db/profiles'
+import {
+  fetchProfile,
+  updateProfile,
+  upsertProfileFromAuth,
+} from '@/lib/db/profiles'
 import type { Profile } from '@/lib/db/types'
 import { getInitials } from '@/lib/db/format'
 
@@ -41,25 +46,43 @@ function useDashboardUserLoader(): DashboardUser {
   const [state, setState] = useState<DashboardUser>({
     ...initialDashboardUser,
   })
+  const mountedRef = useRef(true)
+  const loadingRef = useRef<Promise<void> | null>(null)
 
-  const load = useCallback(async () => {
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+  const load = useCallback(() => {
+    if (loadingRef.current) return loadingRef.current
 
-    if (!user) {
-      setState((prev) => ({
-        ...prev,
-        loading: false,
-        refresh: load,
-      }))
-      return
-    }
+    const request = (async () => {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) {
+        if (mountedRef.current) {
+          setState((prev) => ({
+            ...prev,
+            loading: false,
+          }))
+        }
+        return
+      }
 
     const email = user.email ?? ''
-    const metaName = (user.user_metadata?.full_name as string | undefined) ?? ''
+    const metadataName = [
+      user.user_metadata?.full_name,
+      user.user_metadata?.name,
+    ].find(
+      (value): value is string =>
+        typeof value === 'string' && value.trim().length > 0,
+    )
+    const isGoogleUser =
+      user.app_metadata?.provider === 'google' ||
+      user.identities?.some((identity) => identity.provider === 'google')
+    const googleName = isGoogleUser ? metadataName?.trim().slice(0, 120) ?? '' : ''
+    const signupName = metadataName?.trim().slice(0, 120) ?? ''
     const metaPhone = (user.user_metadata?.phone as string | undefined) ?? ''
+    const emailFallback = email.split('@')[0]
 
     let profile = await fetchProfile(user.id).catch(() => null)
 
@@ -67,28 +90,54 @@ function useDashboardUserLoader(): DashboardUser {
       profile = await upsertProfileFromAuth(
         user.id,
         email,
-        metaName,
+        signupName,
         metaPhone,
       ).catch(() => null)
     }
 
-    const name = profile?.full_name?.trim() || metaName || email.split('@')[0]
+    const storedFullName = profile?.full_name?.trim() ?? ''
+    const shouldRepairGoogleName =
+      profile &&
+      !profile.display_name?.trim() &&
+      googleName &&
+      (!storedFullName || storedFullName === emailFallback)
+
+    if (shouldRepairGoogleName) {
+      profile = await updateProfile(user.id, { full_name: googleName }).catch(
+        () => profile,
+      )
+    }
+
+    const name =
+      profile?.display_name?.trim() ||
+      profile?.full_name?.trim() ||
+      emailFallback
     const phone = profile?.phone?.trim() || metaPhone || ''
 
-    setState({
-      id: user.id,
-      email,
-      name,
-      phone,
-      initials: getInitials(name, email),
-      profile,
-      loading: false,
-      refresh: load,
+      if (mountedRef.current) {
+        setState({
+          id: user.id,
+          email,
+          name,
+          phone,
+          initials: getInitials(name, email),
+          profile,
+          loading: false,
+          refresh: initialDashboardUser.refresh,
+        })
+      }
+    })()
+
+    loadingRef.current = request
+    void request.finally(() => {
+      if (loadingRef.current === request) loadingRef.current = null
     })
+    return request
   }, [])
 
   useEffect(() => {
-    load()
+    mountedRef.current = true
+    void load()
 
     const supabase = createClient()
     const {
@@ -97,10 +146,13 @@ function useDashboardUserLoader(): DashboardUser {
       load()
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      mountedRef.current = false
+      subscription.unsubscribe()
+    }
   }, [load])
 
-  return state
+  return { ...state, refresh: load }
 }
 
 export function DashboardUserProvider({

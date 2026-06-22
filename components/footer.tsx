@@ -21,15 +21,15 @@ function XIcon({ className }: { className?: string }) {
 
 export function Footer() {
   return (
-    <footer className="home-section home-section-depth home-section-divider py-16 px-4 sm:px-6 lg:px-8 border-t border-border">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid md:grid-cols-4 gap-12">
+    <footer className="border-t editorial-rule bg-[#0b1512] px-4 py-16 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid gap-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               <BrandMark size="lg" />
-              <BrandWordmark className="font-serif text-xl font-semibold text-foreground" />
+              <BrandWordmark className="font-display text-xl font-semibold text-white" />
             </Link>
-            <p className="text-muted-foreground leading-relaxed mb-6 max-w-sm">
+            <p className="mb-6 max-w-sm leading-relaxed text-white/55">
               India&apos;s most trusted OTC desk for USDT to INR conversions. Secure, transparent,
               and reliable.
             </p>
@@ -38,42 +38,42 @@ export function Footer() {
                 href={TELEGRAM_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/8 transition-colors hover:bg-white/14"
               >
-                <MessageCircle className="w-5 h-5 text-foreground" />
+                <MessageCircle className="h-5 w-5 text-white" />
               </Link>
               <Link
                 href={WHATSAPP_SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/8 transition-colors hover:bg-white/14"
               >
-                <Phone className="w-5 h-5 text-foreground" />
+                <Phone className="h-5 w-5 text-white" />
               </Link>
               <Link
                 href="https://x.com/amotcx"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/8 transition-colors hover:bg-white/14"
               >
-                <XIcon className="w-4 h-4 text-foreground" />
+                <XIcon className="h-4 w-4 text-white" />
               </Link>
               <Link
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="w-10 h-10 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/8 transition-colors hover:bg-white/14"
               >
-                <Mail className="w-5 h-5 text-foreground" />
+                <Mail className="h-5 w-5 text-white" />
               </Link>
             </div>
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Quick Links</h4>
+            <h4 className="mb-4 font-semibold text-white">Quick Links</h4>
             <ul className="space-y-3">
               <li>
                 <Link
                   href={APP_ROUTES.login}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Login
                 </Link>
@@ -81,7 +81,7 @@ export function Footer() {
               <li>
                 <Link
                   href={APP_ROUTES.register}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Sign Up
                 </Link>
@@ -89,7 +89,7 @@ export function Footer() {
               <li>
                 <Link
                   href="#sell-usdt"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Rate Calculator
                 </Link>
@@ -97,15 +97,23 @@ export function Footer() {
               <li>
                 <Link
                   href="#faq"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   FAQ
                 </Link>
               </li>
               <li>
                 <Link
+                  href="/developers"
+                  className="text-white/55 transition-colors hover:text-white"
+                >
+                  Developers
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/how-it-works"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   How It Works
                 </Link>
@@ -114,12 +122,12 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Legal</h4>
+            <h4 className="mb-4 font-semibold text-white">Legal</h4>
             <ul className="space-y-3">
               <li>
                 <Link
                   href="/terms"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Terms of Service
                 </Link>
@@ -127,7 +135,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/privacy"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Privacy Policy
                 </Link>
@@ -135,7 +143,7 @@ export function Footer() {
               <li>
                 <Link
                   href={`mailto:${SUPPORT_EMAIL}`}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-white/55 transition-colors hover:text-white"
                 >
                   Email Support
                 </Link>
@@ -143,11 +151,11 @@ export function Footer() {
             </ul>
           </div>
         </div>
-        <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            {"\u00A9"} {new Date().getFullYear()} <BrandWordmark className="text-muted-foreground" />. All rights reserved.
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/12 pt-8 sm:flex-row">
+          <p className="text-sm text-white/45">
+            {"\u00A9"} {new Date().getFullYear()} <BrandWordmark className="text-white/55" />. All rights reserved.
           </p>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-white/45">
             <Shield className="w-4 h-4 text-accent" />
             <span>Secured with blockchain verification</span>
           </div>

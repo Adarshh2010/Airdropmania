@@ -15,7 +15,7 @@ import {
   BadgeCheck, Check, Sparkles, User, Mail,
   Phone, Lock, ChevronRight, Gift,
 } from "lucide-react";
-import { describeAuthError, signUpWithEmail } from "@/lib/auth";
+import { describeAuthError, signInWithGoogle, signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
@@ -26,9 +26,11 @@ import {
   REFERRAL_STORAGE_KEY,
   normalizeReferralCode,
   readReferralCookie,
+  prepareReferralForOAuth,
   writeReferralCookie,
 } from "@/lib/referrals/config";
 import { MARKETING_BASE_URL, marketingUrl } from "@/lib/domain";
+import { AuthMethodDivider, GoogleAuthButton } from "@/components/google-auth-button";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS 
@@ -505,6 +507,7 @@ export default function SignupPage() {
   const [referralLocked, setReferralLocked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
@@ -623,6 +626,26 @@ export default function SignupPage() {
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    if (isLoading || isGoogleLoading) return;
+
+    setIsGoogleLoading(true);
+    setAuthError(null);
+
+    try {
+      prepareReferralForOAuth();
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", nextPath);
+
+      const { error } = await signInWithGoogle(callbackUrl.toString());
+      if (error) throw error;
+    } catch (error) {
+      setIsGoogleLoading(false);
+      setAuthError(describeAuthError(error));
+      setShakeKey((key) => key + 1);
+    }
+  };
+
   /* ── slide direction ── */
   const slideVariants: Variants = {
     enter: (dir: number) => ({ x: dir * 40, opacity: 0 }),
@@ -637,7 +660,7 @@ export default function SignupPage() {
       animate="visible"
       className="min-h-screen flex items-center justify-center px-4 py-8 relative"
     >
-      <AuthLoadingOverlay show={isLoading} />
+      <AuthLoadingOverlay show={isLoading || isGoogleLoading} />
       <Background />
 
       {/* Back link */}
@@ -705,6 +728,21 @@ export default function SignupPage() {
                       <StepDots step={step} />
                     </motion.div>
                   </motion.div>
+
+                  {step === 1 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease }}
+                    >
+                      <GoogleAuthButton
+                        loading={isGoogleLoading}
+                        disabled={isLoading}
+                        onClick={handleGoogleSignUp}
+                      />
+                      <AuthMethodDivider />
+                    </motion.div>
+                  )}
 
                   {/* Step content — slides horizontally */}
                   <div className="overflow-hidden">

@@ -15,7 +15,7 @@ const focusAreas = [
   "Crypto settlements",
   "USDT-INR conversions",
   "Reliable payouts",
-  "OTC infrastructure",
+  "OTC settlement platform",
   "Financial accessibility",
   "Real-world crypto utility",
 ];
@@ -26,7 +26,7 @@ const journey = [
   "Observed real user pain points",
   "Started building solutions",
   "Founded AMOTCX",
-  "Continuing to build practical crypto infrastructure",
+  "Continuing to build a practical OTC settlement platform",
 ];
 
 const links = [
@@ -55,7 +55,7 @@ const links = [
 export const metadata: Metadata = {
   title: "Adarsh Upadhyay - Founder & CEO of AMOTCX",
   description:
-    "Learn about Adarsh Upadhyay, Indian Web3 entrepreneur and founder of AMOTCX, building practical crypto infrastructure for USDT-INR conversions, crypto settlements, and real-world crypto utility.",
+    "Learn about Adarsh Upadhyay, Indian Web3 entrepreneur and founder of AMOTCX, building a practical OTC settlement platform for USDT-INR conversions, crypto settlements, and real-world crypto utility.",
   alternates: {
     canonical: "/founder",
   },
@@ -66,21 +66,21 @@ export const metadata: Metadata = {
     "Indian Web3 entrepreneur",
     "crypto settlements",
     "USDT-INR conversions",
-    "crypto infrastructure",
+    "OTC settlement platform",
     "real-world crypto utility",
-    "OTC infrastructure",
+    "OTC settlement",
     "reliable crypto payouts",
   ],
   openGraph: {
     title: "Adarsh Upadhyay - Founder & CEO, AMOTCX",
     description:
-      "Founder profile of Adarsh Upadhyay, Indian Web3 entrepreneur building AMOTCX for practical crypto settlements and payout infrastructure.",
+      "Founder profile of Adarsh Upadhyay, Indian Web3 entrepreneur building AMOTCX for practical crypto settlements and INR payout paths.",
     url: "https://amotcx.com/founder",
     siteName: "AMOTCX",
     type: "profile",
     images: [
       {
-        url: "/og-banner.png",
+        url: "/og-banner.webp",
         width: 1200,
         height: 630,
         alt: "Adarsh Upadhyay, Founder & CEO of AMOTCX",
@@ -91,8 +91,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Adarsh Upadhyay - Founder & CEO, AMOTCX",
     description:
-      "Indian Web3 entrepreneur focused on real-world crypto utility, USDT-INR conversions, and crypto settlement infrastructure.",
-    images: ["/og-banner.png"],
+      "Indian Web3 entrepreneur focused on real-world crypto utility, USDT-INR conversions, and OTC settlement paths.",
+    images: ["/og-banner.webp"],
   },
 };
 
@@ -105,7 +105,7 @@ export default function FounderPage() {
     jobTitle: "Founder & CEO",
     nationality: "Indian",
     description:
-      "Adarsh Upadhyay is an Indian Web3 entrepreneur and founder of AMOTCX, focused on practical crypto infrastructure, USDT-INR conversions, crypto settlements, and real-world crypto utility.",
+      "Adarsh Upadhyay is an Indian Web3 entrepreneur and founder of AMOTCX, focused on practical OTC settlement, USDT-INR conversions, crypto settlements, and real-world crypto utility.",
     url: "https://amotcx.com/founder",
     worksFor: {
       "@type": "Organization",
@@ -125,7 +125,7 @@ export default function FounderPage() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-foreground">
+    <main className="editorial-shell min-h-screen overflow-hidden bg-background text-foreground">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
@@ -155,35 +155,31 @@ export default function FounderPage() {
         </div>
 
         <div className="mx-auto mt-8 grid max-w-6xl gap-5 lg:mt-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-stretch">
-          <div className="rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-4 shadow-[var(--dashboard-panel-shadow)] sm:p-5">
-            <div className="aspect-[4/5] overflow-hidden rounded-[1.5rem] border border-[var(--dashboard-border-soft)] bg-[linear-gradient(145deg,var(--dashboard-panel-bg-strong),var(--dashboard-chip-bg))]">
+          <div className="border editorial-rule bg-[#0b1512] p-4 text-white sm:p-5">
+            <div className="editorial-grid relative aspect-[4/5] overflow-hidden border border-white/10">
               <div className="flex h-full flex-col justify-between p-5 sm:p-6">
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-sidebar-primary/12 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-sidebar-primary">
-                    Founder Profile
+                  <span className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-emerald-200/70">
+                    Founder / AMOTCX
                   </span>
-                  <ShieldCheck className="h-5 w-5 text-sidebar-primary" />
+                  <ShieldCheck className="h-5 w-5 text-emerald-200" />
                 </div>
-                <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-card-surface)] text-5xl font-[780] tracking-[-0.065em] text-foreground shadow-[var(--dashboard-panel-shadow)] sm:h-40 sm:w-40 sm:text-6xl">
+                <div className="mx-auto flex h-36 w-36 items-center justify-center border border-white/16 bg-white/[0.06] font-display text-6xl font-semibold tracking-[-0.065em] text-white sm:h-44 sm:w-44 sm:text-7xl">
                   AU
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                    Founder image placeholder
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    Professional portrait area for Adarsh Upadhyay.
-                  </p>
+                  <p className="font-display text-2xl font-semibold tracking-[-0.035em]">Adarsh Upadhyay</p>
+                  <p className="mt-2 text-sm leading-6 text-white/50">Founder &amp; CEO</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col justify-center rounded-[2rem] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 shadow-[var(--dashboard-panel-shadow)] sm:p-8 lg:p-10">
+          <div className="flex flex-col justify-center border-y editorial-rule p-6 sm:p-8 lg:p-10">
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-sidebar-primary">
               Adarsh Upadhyay
             </p>
-            <h1 className="mt-4 text-[2.6rem] font-[780] leading-[0.96] tracking-[-0.048em] text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-4 font-display text-[2.6rem] font-semibold leading-[0.96] tracking-[-0.048em] text-foreground sm:text-6xl lg:text-7xl">
               Building Real-World Crypto Utility
             </h1>
             <p className="mt-5 max-w-2xl text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-xl">
@@ -191,7 +187,7 @@ export default function FounderPage() {
             </p>
             <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
               Entrepreneur focused on solving real-world settlement and payout
-              challenges through practical crypto infrastructure.
+              challenges through a practical OTC settlement platform.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
               {["Indian Web3 entrepreneur", "Founder of AMOTCX", "USDT-INR settlements"].map(
@@ -226,7 +222,7 @@ export default function FounderPage() {
               </p>
               <p>
                 To address these challenges, he founded AMOTCX, a platform
-                focused on reliable crypto settlements, payout infrastructure,
+                focused on reliable crypto settlements, INR payout paths,
                 and real-world crypto utility.
               </p>
               <p>
@@ -288,7 +284,7 @@ export default function FounderPage() {
             </blockquote>
             <div className="mt-6 space-y-5 text-base leading-7 text-muted-foreground">
               <p>
-                The next generation of financial infrastructure should make
+                The next generation of crypto settlement products should make
                 moving between digital assets and traditional finance seamless,
                 reliable, and accessible.
               </p>

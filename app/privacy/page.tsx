@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
+import { LegalDocument } from "@/components/public/legal-document";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Airdrop Mania",
@@ -54,7 +53,7 @@ const sections = [
   {
     title: "7. Security and Encryption",
     body: [
-      "Airdrop Mania uses privacy-focused infrastructure, secure handling practices, access controls, and industry-standard protection systems to reduce risk and protect user information.",
+      "Airdrop Mania uses privacy-focused systems, secure handling practices, access controls, and industry-standard protection measures to reduce risk and protect user information.",
       "Sensitive data is encrypted in transit, and secure storage practices are applied where appropriate. End-to-end encrypted handling may be used where supported by the relevant channel or provider. No system can be guaranteed perfect, but we design our processes to be careful, limited, and accountable.",
     ],
   },
@@ -75,7 +74,7 @@ const sections = [
   {
     title: "10. Third-Party Integrations",
     body: [
-      "We may use trusted service providers for infrastructure, authentication, storage, analytics, communication, payments, security, and operational tooling. These providers only receive information needed to perform their role.",
+      "We may use trusted service providers for hosting, authentication, storage, analytics, communication, payments, security, and operational tooling. These providers only receive information needed to perform their role.",
       "We expect partners and vendors to follow appropriate confidentiality, security, and data protection obligations.",
     ],
   },
@@ -125,60 +124,13 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <Navbar />
-      <section className="px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pt-32">
-        <div className="mx-auto max-w-5xl">
-          <div className="rounded-[2rem] border border-border bg-white/80 p-6 shadow-sm sm:p-8 lg:p-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">
-              Privacy Policy
-            </p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-5xl">
-              Privacy, security, and trust by design.
-            </h1>
-            <p className="mt-5 max-w-3xl text-base leading-8 text-muted-foreground sm:text-lg">
-              Airdrop Mania handles sensitive settlement information with care. This policy explains what we collect, why we collect it, and how we protect it.
-            </p>
-            <p className="mt-4 text-sm font-medium text-muted-foreground">
-              Effective date: May 19, 2026
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {[
-              "We never sell user data.",
-              "Sensitive data is handled with secure storage practices.",
-              "Internal access is restricted and purpose-driven.",
-            ].map((item) => (
-              <div
-                key={item}
-                className="rounded-3xl border border-border bg-[#fbfaf7] p-5 text-sm font-medium leading-6 text-muted-foreground shadow-sm"
-              >
-                {item}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 space-y-5">
-            {sections.map((section) => (
-              <section
-                key={section.title}
-                className="rounded-3xl border border-border bg-white/75 p-6 shadow-sm sm:p-8"
-              >
-                <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground">
-                  {section.title}
-                </h2>
-                <div className="mt-4 space-y-4 text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-                  {section.body.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </section>
-      <Footer />
-    </main>
+    <LegalDocument
+      eyebrow="Privacy Policy"
+      title="Privacy, security, and trust by design."
+      intro="Airdrop Mania handles sensitive settlement information with care. This policy explains what we collect, why we collect it, and how we protect it."
+      effectiveDate="May 19, 2026"
+      sections={sections}
+      highlights={["We never sell user data.", "Sensitive data is handled with secure storage practices.", "Internal access is restricted and purpose-driven."]}
+    />
   );
 }

@@ -47,8 +47,6 @@ const navItems = [
   { name: "How It Works",    href: "/how-it-works",     icon: BookOpenText,    short: "Guide" },
 ];
 
-const userPanelPrefetchRoutes = Array.from(new Set(navItems.map((item) => item.href)));
-
 function guideHrefForPath(pathname: string) {
   if (pathname === "/dashboard") return "/how-it-works#dashboard";
   if (pathname.startsWith("/wallet")) return "/how-it-works#wallet";
@@ -179,9 +177,12 @@ function SidebarContent({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               aria-label={item.name}
               title={item.name}
               onClick={() => onNavClick?.(item.href)}
+              onMouseEnter={() => router.prefetch(item.href)}
+              onFocus={() => router.prefetch(item.href)}
               className={[
                 "premium-tap relative flex min-h-11 items-center gap-2.5 overflow-hidden rounded-2xl px-2.5 text-[14px] font-semibold",
                 "transition-all duration-150 outline-none transform-gpu group",
@@ -370,41 +371,9 @@ export default function DashboardLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
-  const router = useRouter();
-
   const pathname = usePathname();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const prefetchUserPanelRoutes = () => {
-      if (cancelled) return;
-      userPanelPrefetchRoutes.forEach((href) => {
-        router.prefetch(href);
-      });
-    };
-
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-
-    if (idleWindow.requestIdleCallback) {
-      const idleId = idleWindow.requestIdleCallback(prefetchUserPanelRoutes, { timeout: 1800 });
-      return () => {
-        cancelled = true;
-        idleWindow.cancelIdleCallback?.(idleId);
-      };
-    }
-
-    const timeoutId = window.setTimeout(prefetchUserPanelRoutes, 450);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [router]);
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {
@@ -521,7 +490,7 @@ export default function DashboardLayout({
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={currentPath}
-              className="flex-1 w-full min-w-0 max-w-[1240px] mx-auto px-0 will-change-transform"
+              className="flex-1 w-full min-w-0 max-w-[1240px] mx-auto px-0"
               initial={
                 shouldReduceMotion
                   ? { opacity: 1 }

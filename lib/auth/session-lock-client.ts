@@ -1,11 +1,4 @@
-const encoder = new TextEncoder()
-
-async function sha256Hex(value: string) {
-  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value))
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
+import { sha256SessionFingerprint } from '@/lib/auth/session-fingerprint'
 
 function collectDeviceInfo() {
   if (typeof window === 'undefined') return {}
@@ -27,7 +20,7 @@ export async function activateCurrentAuthSession(accessToken?: string | null) {
     throw new Error('Session token is missing.')
   }
 
-  const sessionFingerprint = await sha256Hex(accessToken)
+  const sessionFingerprint = await sha256SessionFingerprint(accessToken)
   const response = await fetch('/api/auth/session/activate', {
     method: 'POST',
     headers: {

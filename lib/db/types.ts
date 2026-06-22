@@ -13,6 +13,7 @@ export type KycStatus = 'none' | 'pending' | 'approved' | 'rejected'
 export type Profile = {
   id: string
   email: string
+  display_name: string | null
   full_name: string | null
   phone: string | null
   role: 'user' | 'admin'

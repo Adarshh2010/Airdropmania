@@ -8,13 +8,15 @@ import { Eye, EyeOff, ArrowLeft, ArrowRight, BadgeCheck, Check, Sparkles } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { describeAuthError, signInWithEmail } from "@/lib/auth";
+import { describeAuthError, signInWithEmail, signInWithGoogle } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
 import { activateCurrentAuthSession } from "@/lib/auth/session-lock-client";
 import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MARKETING_BASE_URL } from "@/lib/domain";
+import { prepareReferralForOAuth } from "@/lib/referrals/config";
+import { AuthMethodDivider, GoogleAuthButton } from "@/components/google-auth-button";
 
 /* ─── variants ──────────────────────────────────────────────── */
 
@@ -242,6 +244,7 @@ export default function LoginPage() {
   const [nextPath, setNextPath] = useState("/dashboard");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [registeredBanner, setRegisteredBanner] = useState(false);
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -252,6 +255,9 @@ export default function LoginPage() {
     const next = params.get("next");
     if (next?.startsWith("/")) setNextPath(next);
     if (params.get("registered") === "1") setRegisteredBanner(true);
+    if (params.get("oauth_error") === "1") {
+      setAuthError("Google sign-in could not be completed. Please try again.");
+    }
   }, []);
 
   useEffect(() => {
@@ -318,6 +324,26 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (isLoading || isGoogleLoading) return;
+
+    setIsGoogleLoading(true);
+    setAuthError(null);
+
+    try {
+      prepareReferralForOAuth();
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", nextPath);
+
+      const { error } = await signInWithGoogle(callbackUrl.toString());
+      if (error) throw error;
+    } catch (error) {
+      setIsGoogleLoading(false);
+      setAuthError(describeAuthError(error));
+      setShakeKey((key) => key + 1);
+    }
+  };
+
   return (
     <motion.main
       variants={pageIn}
@@ -325,7 +351,7 @@ export default function LoginPage() {
       animate="visible"
       className="min-h-screen flex items-center justify-center px-4 py-8 relative"
     >
-      <AuthLoadingOverlay show={isLoading} />
+      <AuthLoadingOverlay show={isLoading || isGoogleLoading} />
       <Background />
 
       {/* Back to home — floats above card */}
@@ -379,6 +405,15 @@ export default function LoginPage() {
                   <p className="mt-1.5 text-sm text-muted-foreground">
                     Sign in to access your dashboard
                   </p>
+                </motion.div>
+
+                <motion.div variants={itemUp}>
+                  <GoogleAuthButton
+                    loading={isGoogleLoading}
+                    disabled={isLoading}
+                    onClick={handleGoogleSignIn}
+                  />
+                  <AuthMethodDivider />
                 </motion.div>
 
                 {/* Registered banner */}

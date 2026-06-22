@@ -50,7 +50,7 @@ const flowItemClass =
 
 export function HowItWorksPage() {
   return (
-    <div className="min-h-screen px-4 pb-20 pt-5 text-sidebar-foreground sm:px-6 lg:px-8 lg:pt-8">
+    <div className="editorial-shell min-h-screen px-4 pb-20 pt-5 text-sidebar-foreground sm:px-6 lg:px-8 lg:pt-8">
       <style>{`
         .hiw-card {
           border: 1px solid var(--dashboard-panel-border);
@@ -77,21 +77,21 @@ export function HowItWorksPage() {
         transition={{ duration: 0.2, ease: EASE }}
         className="mx-auto max-w-6xl"
       >
-        <div className="hiw-card overflow-hidden rounded-[28px] p-5 sm:p-7 lg:p-8">
+        <div className="overflow-hidden border-y editorial-rule p-5 sm:p-7 lg:p-8">
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1.5 text-xs font-semibold text-sidebar-foreground/55">
                 <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
                 <span><BrandWordmark /> Learning Center</span>
               </div>
-              <h1 className="max-w-3xl text-3xl font-bold tracking-[-0.045em] text-sidebar-foreground sm:text-5xl">
+              <h1 className="max-w-3xl font-display text-3xl font-semibold tracking-[-0.045em] text-sidebar-foreground sm:text-5xl">
                 Understand <BrandWordmark /> in less than five minutes.
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-sidebar-foreground/58 sm:text-base sm:leading-7">
                 A simple product guide for wallet deposits, INR withdrawals, Smart Withdrawal Plans, transactions, payout destinations, referrals, support, and security.
               </p>
             </div>
-            <div className="rounded-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-4">
+            <div className="border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] p-4">
               <SimpleFlow items={["USDT / USDC", "AMOTCX", "INR", "Bank Account"]} />
             </div>
           </div>
@@ -258,7 +258,7 @@ function GuideBlock({
   return (
     <motion.section
       id={section.id}
-      className="hiw-card hiw-section rounded-[24px] p-5 sm:p-6"
+      className="hiw-section border-t editorial-rule py-8 sm:py-10"
       initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
@@ -270,7 +270,7 @@ function GuideBlock({
         </span>
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/38">{section.eyebrow}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-sidebar-foreground sm:text-2xl">{section.title}</h2>
+          <h2 className="mt-1 font-display text-xl font-semibold tracking-[-0.03em] text-sidebar-foreground sm:text-2xl">{section.title}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-sidebar-foreground/56">{section.intro}</p>
         </div>
       </div>

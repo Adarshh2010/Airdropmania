@@ -259,12 +259,10 @@ export async function updateAdminOrderStatus(
   status: OrderStatus,
 ) {
   const supabase = createClient()
-  const { data, error } = await supabase
-    .from('orders')
-    .update({ status })
-    .eq('id', orderId)
-    .select('*')
-    .single()
+  const { data, error } = await supabase.rpc('admin_update_order_status', {
+    input_order_id: orderId,
+    input_status: status,
+  })
 
   if (error) throw error
   return data as OrderRow

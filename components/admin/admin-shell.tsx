@@ -18,6 +18,7 @@ import {
   Gift,
   Wallet,
   Repeat2,
+  Code2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
@@ -36,6 +37,7 @@ const navItems = [
   { name: 'Referrals', href: '/admin/referrals', icon: Gift },
   { name: 'Wallets', href: '/admin/wallet', icon: Wallet },
   { name: 'SWP', href: '/admin/swp', icon: Repeat2 },
+  { name: 'Developers', href: '/admin/developers', icon: Code2 },
 ]
 
 function NavLink({

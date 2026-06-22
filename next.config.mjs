@@ -3,9 +3,6 @@ const nextConfig = {
   turbopack: {
     root: process.cwd(),
   },
-  images: {
-    unoptimized: true,
-  },
   async headers() {
     return [
       {

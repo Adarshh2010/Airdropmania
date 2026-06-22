@@ -142,8 +142,9 @@
 
 @theme inline {
   --font-sans: var(--font-inter), 'Inter Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: var(--font-inter), 'Inter Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
+  --font-serif: var(--font-manrope), 'Manrope Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-manrope), 'Manrope Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), 'Geist Mono Fallback', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -191,7 +192,7 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
+body {
     @apply bg-background text-foreground;
     transition: background-color 180ms ease, color 180ms ease;
     text-rendering: optimizeLegibility;
@@ -212,6 +213,46 @@
   [role="button"] {
     touch-action: manipulation;
   }
+}
+
+.font-display {
+  font-family: var(--font-manrope), 'Manrope Fallback', system-ui, sans-serif;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.editorial-shell {
+  --editorial-ink: #101c18;
+  --editorial-green: #236b54;
+  --editorial-cyan: #4a9ab8;
+  --editorial-canvas: #f6f8f5;
+  background: var(--editorial-canvas);
+}
+
+.dark .editorial-shell {
+  --editorial-ink: #f2f7f4;
+  --editorial-green: #70b99b;
+  --editorial-cyan: #70b8d5;
+  --editorial-canvas: #080d0b;
+}
+
+.editorial-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, black, transparent 92%);
+}
+
+.editorial-rule {
+  border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
 }
 
 html {
@@ -1043,6 +1084,8 @@ html.dark {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 .home-section-divider::before {
@@ -1242,7 +1285,6 @@ html {
       animation-timeline: view();
       animation-range: entry 4% cover 24%;
       transform-origin: center top;
-      will-change: opacity, transform;
     }
   }
 }

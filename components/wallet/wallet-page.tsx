@@ -100,7 +100,7 @@ const networks: NetworkCard[] = [
     asset: "USDT",
     fee: "Higher gas",
     speed: "Standard",
-    logo: "/chains/eth.png",
+    logo: "/chains/eth.svg",
     iconClassName: "bg-slate-50 text-slate-700 ring-slate-100 dark:bg-white/10 dark:text-slate-100 dark:ring-white/10",
   },
   {
@@ -109,7 +109,7 @@ const networks: NetworkCard[] = [
     asset: "USDT",
     fee: "Low fee",
     speed: "Fast",
-    logo: "/chains/sol.png",
+    logo: "/chains/sol.svg",
     iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
   },
   {
@@ -745,6 +745,7 @@ export function WalletPage() {
                                   src={activeQr}
                                   alt={`${activeNetwork.label} deposit QR`}
                                   fill
+                                  unoptimized
                                   sizes="(max-width: 768px) 210px, 240px"
                                   className="object-contain p-1.5"
                                   priority

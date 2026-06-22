@@ -17,8 +17,9 @@ import { APP_ROUTES } from "@/lib/domain";
 const navItems = [
   { label: "Home", href: "/#home" },
   { label: "Features", href: "/#features" },
-  { label: "Transactions", href: APP_ROUTES.transactions },
+  { label: "Transactions", href: "/transactions" },
   { label: "Calculator", href: "/#sell-usdt" },
+  { label: "Developers", href: "/developers" },
   { label: "Support", href: "/#support" },
   { label: "FAQ", href: "/#faq" },
   { label: "Contact", href: "/#contact" },
@@ -44,8 +45,8 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-[9999] transition-all duration-200 ${
-        isScrolled ? "bg-background/86 backdrop-blur-md shadow-[0_18px_44px_-32px_rgba(20,40,36,0.35)]" : "bg-background/70 backdrop-blur-sm"
+      className={`fixed top-0 left-0 right-0 z-[9999] border-b transition-colors duration-200 ${
+        isScrolled ? "border-border/80 bg-background/94 backdrop-blur-md" : "border-transparent bg-background/76 backdrop-blur-sm"
       }`}
     >
       <nav className="max-w-[108rem] mx-auto px-4 sm:px-6 lg:px-10">
@@ -55,12 +56,12 @@ export function Navbar() {
             <BrandWordmark className="hidden text-xl font-extrabold tracking-[-0.02em] text-foreground sm:block" />
           </Link>
 
-          <div className="hidden xl:flex items-center gap-1 rounded-full bg-white/78 px-2 py-2 shadow-sm ring-1 ring-border/70 dark:bg-white/10 dark:ring-white/10">
+          <div className="hidden xl:flex items-center gap-2 rounded-[2rem] border border-border/80 bg-background/86 px-4 py-2 shadow-sm backdrop-blur-md">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-full px-4 py-2 text-sm font-bold text-foreground/74 transition-all hover:bg-secondary hover:text-foreground"
+                className="rounded-full px-4 py-2 text-sm font-bold text-foreground/70 transition-colors duration-200 hover:bg-secondary hover:text-foreground"
               >
                 {item.label}
               </Link>
@@ -69,9 +70,8 @@ export function Navbar() {
 
           <div className="hidden lg:flex items-center gap-3">
             <ThemeToggle />
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-border/70 bg-white/75 shadow-sm dark:bg-white/10 dark:ring-white/10">
+            <div className="flex items-center gap-2.5 rounded-full bg-background/86 px-4 py-2 shadow-sm ring-1 ring-border/70">
               <span className="relative flex size-2.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-accent/40 animate-soft-pulse" />
                 <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
               </span>
               <Activity className="w-4 h-4 text-accent" />
@@ -84,7 +84,7 @@ export function Navbar() {
               )}
             </div>
             <Link href={APP_ROUTES.dashboard}>
-              <Button size="sm" className="h-11 rounded-2xl bg-[#5142f4] px-6 text-base font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20">
+              <Button size="sm" className="h-12 rounded-2xl bg-sidebar-primary px-6 text-base font-bold text-white shadow-lg shadow-sidebar-primary/20 transition-all duration-200 hover:bg-sidebar-primary/90 dark:bg-[#38bdf8] dark:text-[#041019] dark:shadow-[#38bdf8]/18 dark:hover:bg-[#7dd3fc]">
                 Open App
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -107,7 +107,7 @@ export function Navbar() {
             <Link href={APP_ROUTES.dashboard}>
               <Button
                 size="sm"
-                className="h-9 rounded-full bg-[#5142f4] px-3 text-sm font-bold hover:bg-[#4435e8] shadow-lg shadow-[#5142f4]/20"
+                className="h-9 rounded-xl bg-sidebar-primary px-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sidebar-primary/90 dark:bg-[#38bdf8] dark:text-[#041019] dark:hover:bg-[#7dd3fc]"
               >
                 Open
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export function Navbar() {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-expanded={isMobileMenuOpen}
               aria-label="Toggle menu"
-              className="rounded-full bg-white/70 shadow-sm ring-1 ring-border/60"
+              className="rounded-lg bg-white/70 shadow-sm ring-1 ring-border/60"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
@@ -137,7 +137,7 @@ export function Navbar() {
           />
           <div className="mobile-menu-panel fixed inset-x-0 top-0 z-[10000] min-h-[100svh] overflow-y-auto bg-[linear-gradient(180deg,#fbfbff_0%,#f4f2ff_100%)] px-8 py-10 text-[#111814] shadow-[0_28px_90px_-42px_rgba(20,35,45,0.65)] dark:bg-[linear-gradient(180deg,#0c1219_0%,#03070c_100%)] dark:text-[#eef3f8] dark:shadow-[0_28px_90px_-42px_rgba(0,0,0,0.9)] lg:hidden">
             <div className="mx-auto flex max-w-sm items-center justify-between pb-8">
-              <p className="text-[1.7rem] font-extrabold tracking-[-0.04em] text-[#5142f4]">Menu</p>
+              <p className="font-display text-[1.7rem] font-extrabold tracking-[-0.04em] text-sidebar-primary">Menu</p>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -154,7 +154,7 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="mobile-menu-item flex items-center justify-between py-5 text-[1.35rem] font-extrabold tracking-[-0.035em] text-[#111814] transition-colors hover:text-[#5142f4] dark:text-[#eef3f8] dark:hover:text-[#8fb5c9]"
+                  className="mobile-menu-item flex items-center justify-between py-5 font-display text-[1.35rem] font-extrabold tracking-[-0.035em] text-[#111814] transition-colors hover:text-sidebar-primary dark:text-[#eef3f8] dark:hover:text-[#8fb5c9]"
                 >
                   {item.label}
                   <ArrowRight className="h-5 w-5 text-[#111814]/35 dark:text-white/36" />
@@ -167,7 +167,7 @@ export function Navbar() {
                 href={APP_ROUTES.dashboard}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                <Button className="h-14 w-full rounded-2xl bg-[#5142f4] text-lg font-extrabold shadow-xl shadow-[#5142f4]/20 hover:bg-[#4435e8]">
+                <Button className="h-14 w-full rounded-lg bg-sidebar-primary text-lg font-extrabold text-white shadow-lg shadow-sidebar-primary/20 hover:bg-sidebar-primary/90 dark:bg-[#38bdf8] dark:text-[#041019] dark:hover:bg-[#7dd3fc]">
                   Open App
                   <ArrowRight className="h-5 w-5" />
                 </Button>

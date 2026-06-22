@@ -4,7 +4,7 @@ const reviews = [
   {
     name: "Rajesh K.",
     location: "Mumbai",
-    text: "Settlement is consistently on time, and the rate is clear before I send funds.",
+    text: "Settlement is consistently on time, and the rate is clear before I fund my wallet.",
     amount: "₹2.5L+ converted",
   },
   {
@@ -29,14 +29,14 @@ const reviews = [
 
 export function Reviews() {
   return (
-    <section className="home-section home-section-soft home-section-divider bg-secondary/25 px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <section className="border-b editorial-rule bg-secondary/20 px-4 py-16 sm:px-6 lg:px-8 lg:py-28">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/75 px-3.5 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-border/70 shadow-sm dark:bg-white/[0.06]">
+          <div className="mb-3 inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-primary">
             <BadgeCheck className="h-4 w-4 text-accent" />
             Verified customer experience
           </div>
-          <h2 className="font-serif text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
             Trusted by repeat clients.
           </h2>
         </div>
@@ -45,11 +45,11 @@ export function Reviews() {
           {reviews.map((review) => (
             <article
               key={review.name}
-              className="premium-card premium-tap flex h-full flex-col rounded-[1.5rem] p-5 sm:p-6"
+              className="premium-tap flex h-full flex-col border-t editorial-rule p-5 sm:p-6"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background text-sm font-bold text-accent ring-1 ring-border/70">
+                  <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-background text-sm font-bold text-accent ring-1 ring-border/70">
                     {review.name.charAt(0)}
                     <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-white ring-2 ring-card">
                       <BadgeCheck className="h-3 w-3" />

@@ -704,6 +704,7 @@ const tokenFlow = [
 
 function CountUp({
   value,
+  animate = true,
   prefix = "",
   suffix = "",
   decimals = 0,
@@ -712,6 +713,7 @@ function CountUp({
   className = "",
 }: {
   value: number;
+  animate?: boolean;
   prefix?: string;
   suffix?: string;
   decimals?: number;
@@ -722,10 +724,10 @@ function CountUp({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
   const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(0);
+  const [display, setDisplay] = useState(animate ? 0 : value);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (!animate || reduceMotion) {
       setDisplay(value);
       return;
     }
@@ -752,7 +754,7 @@ function CountUp({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [decimals, durationMs, inView, reduceMotion, steps, value]);
+  }, [animate, decimals, durationMs, inView, reduceMotion, steps, value]);
 
   return (
     <span ref={ref} className={className}>
@@ -764,10 +766,10 @@ function CountUp({
 }
 
 const proofNumbers = [
-  { value: 800, prefix: "", suffix: "+", decimals: 0, durationMs: 2800, steps: [0, 200, 400, 600, 800], label: "clients", detail: "repeat OTC users", Icon: UsersRound },
-  { value: 400, prefix: "$", suffix: "k+", decimals: 0, durationMs: 2800, steps: [0, 100, 200, 300, 400], label: "transaction volume", detail: "settlement history", Icon: BadgeIndianRupee },
-  { value: 0, prefix: "", suffix: "", decimals: 0, durationMs: 0, steps: undefined, label: "payment issues", detail: "clean payment record", Icon: Shield },
-  { value: 99.8, prefix: "", suffix: "%", decimals: 1, durationMs: 2800, steps: undefined, label: "payment accuracy", detail: "tracked operations", Icon: Wallet2 },
+  { value: 800, animate: false, prefix: "", suffix: "+", decimals: 0, durationMs: 0, steps: undefined, label: "clients", detail: "repeat OTC users", Icon: UsersRound },
+  { value: 400, animate: false, prefix: "$", suffix: "k+", decimals: 0, durationMs: 0, steps: undefined, label: "transaction volume", detail: "settlement history", Icon: BadgeIndianRupee },
+  { value: 0, animate: false, prefix: "", suffix: "", decimals: 0, durationMs: 0, steps: undefined, label: "payment issues", detail: "clean payment record", Icon: Shield },
+  { value: 99.8, animate: true, prefix: "", suffix: "%", decimals: 1, durationMs: 2800, steps: undefined, label: "payment accuracy", detail: "tracked operations", Icon: Wallet2 },
 ] as const;
 
 function ProofNumberRail() {
@@ -777,7 +779,7 @@ function ProofNumberRail() {
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
         <Reveal stagger>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-            {proofNumbers.map(({ value, prefix, suffix, decimals, durationMs, steps, label, detail, Icon }, index) => (
+            {proofNumbers.map(({ value, animate, prefix, suffix, decimals, durationMs, steps, label, detail, Icon }, index) => (
               <motion.div
                 key={label}
                 variants={fadeIn}
@@ -796,6 +798,7 @@ function ProofNumberRail() {
                   <div className="min-w-0">
                     <CountUp
                       value={value}
+                      animate={animate}
                       prefix={prefix}
                       suffix={suffix}
                       decimals={decimals}

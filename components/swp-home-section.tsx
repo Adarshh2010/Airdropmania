@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -51,49 +51,6 @@ function SectionReveal({
   );
 }
 
-function AnimatedNumber({
-  value,
-  prefix = "",
-  className,
-}: {
-  value: number;
-  prefix?: string;
-  className?: string;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(0);
-
-  useEffect(() => {
-    if (!inView || reduceMotion) {
-      setDisplay(value);
-      return;
-    }
-
-    const startTime = performance.now();
-    const duration = 1200;
-    let frame = 0;
-
-    const tick = (time: number) => {
-      const progress = Math.min((time - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [inView, reduceMotion, value]);
-
-  return (
-    <span ref={ref} className={className}>
-      {prefix}
-      {formatInr(display)}
-    </span>
-  );
-}
-
 const swpProof = [
   { label: "Set once", detail: "amount + day", Icon: CalendarDays },
   { label: "Runs safely", detail: "only if funded", Icon: ShieldCheck },
@@ -130,11 +87,9 @@ function SwpProductWindow() {
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 You receive
               </p>
-              <AnimatedNumber
-                value={amount}
-                prefix="₹"
-                className="financial-nums mt-2 block text-4xl font-[760] tracking-[-0.035em] text-foreground"
-              />
+              <span className="financial-nums mt-2 block text-4xl font-[760] tracking-[-0.035em] text-foreground">
+                ₹{formatInr(amount)}
+              </span>
               <p className="mt-1 text-sm font-semibold text-muted-foreground">
                 Monthly plan
               </p>

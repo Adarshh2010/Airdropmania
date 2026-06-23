@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
-
+import { DeveloperBridge } from "@/components/public/editorial-home";
 import { Calculator } from "@/components/calculator";
 import { Reviews } from "@/components/reviews";
 // import { PaymentMethods } from "@/components/payment-methods";
@@ -9,11 +9,11 @@ import { Footer } from "@/components/footer";
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen">
+    <main className="editorial-shell min-h-screen overflow-hidden">
       <Navbar />
 
       <section id="home" className="scroll-mt-24">
-        <Hero/>
+        <Hero />
       </section>
 
       <section id="sell-usdt" className="mobile-scroll-reveal scroll-mt-24">
@@ -23,6 +23,8 @@ export default function HomePage() {
       <section id="support" className="mobile-scroll-reveal scroll-mt-24">
         <Reviews />
       </section>
+
+      <DeveloperBridge />
 
       {/* <PaymentMethods /> */}
 

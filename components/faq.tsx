@@ -55,14 +55,14 @@ export function FAQ() {
   const visibleFaqs = showMore ? faqs : primaryFaqs;
 
   return (
-    <section className="home-section home-section-muted home-section-divider bg-background px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <section className="border-b editorial-rule bg-background px-4 py-16 sm:px-6 lg:px-8 lg:py-28">
       <div className="mx-auto max-w-3xl">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-white/75 px-3.5 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-border/70 shadow-sm dark:bg-white/[0.06]">
+          <div className="mx-auto mb-3 inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-primary">
             <CircleHelp className="h-4 w-4 text-accent" />
             Quick answers
           </div>
-          <h2 className="font-serif text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
             Questions, without the noise.
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
@@ -76,7 +76,7 @@ export function FAQ() {
             return (
               <div
                 key={faq.question}
-                className="premium-card overflow-hidden rounded-2xl"
+                className="overflow-hidden border-t editorial-rule"
               >
                 <button
                   type="button"
@@ -84,7 +84,7 @@ export function FAQ() {
                   className="premium-tap flex w-full items-center justify-between gap-4 p-4 text-left sm:p-5"
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent ring-1 ring-accent/15">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent ring-1 ring-accent/15">
                       <ShieldCheck className="h-4 w-4" />
                     </span>
                     <span className="font-semibold leading-snug text-foreground">
@@ -121,7 +121,7 @@ export function FAQ() {
                 setShowMore((value) => !value);
                 setOpenIndex(null);
               }}
-              className="premium-tap inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm"
+              className="premium-tap inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm"
             >
               {showMore ? "Show fewer" : "More questions"}
               <ChevronDown

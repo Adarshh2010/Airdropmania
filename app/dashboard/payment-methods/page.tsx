@@ -196,7 +196,10 @@ export default function PaymentMethodsPage() {
   };
 
   const handleSave = async () => {
-    if (!user.id) return;
+    if (!user.id) {
+      setFormError("Session is still loading. Try again.");
+      return;
+    }
     setFormError(null);
     if (!validateForm()) return;
     setIsSaving(true);

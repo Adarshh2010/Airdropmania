@@ -41,14 +41,35 @@ const initialDashboardUser: DashboardUser = {
 }
 
 const DashboardUserContext = createContext<DashboardUser | null>(null)
+const DASHBOARD_USER_CACHE_MS = 30_000
+
+let dashboardUserCache:
+  | {
+      expiresAt: number
+      user: DashboardUser
+    }
+  | null = null
 
 function useDashboardUserLoader(): DashboardUser {
   const [state, setState] = useState<DashboardUser>({
-    ...initialDashboardUser,
+    ...(dashboardUserCache && dashboardUserCache.expiresAt > Date.now()
+      ? dashboardUserCache.user
+      : initialDashboardUser),
   })
   const mountedRef = useRef(true)
   const loadingRef = useRef<Promise<void> | null>(null)
 
+  const load = useCallback((options?: { force?: boolean }) => {
+    if (!options?.force && dashboardUserCache?.expiresAt && dashboardUserCache.expiresAt > Date.now()) {
+      if (mountedRef.current) {
+        setState((prev) => ({
+          ...prev,
+          ...dashboardUserCache!.user,
+          loading: false,
+        }))
+      }
+      return Promise.resolve()
+    }
   const load = useCallback(() => {
     if (loadingRef.current) return loadingRef.current
 
@@ -59,6 +80,25 @@ function useDashboardUserLoader(): DashboardUser {
       } = await supabase.auth.getUser()
 
       if (!user) {
+        if (mountedRef.current) {
+          setState((prev) => ({
+            ...prev,
+            loading: false,
+          }))
+        }
+        return
+      }
+
+    if (loadingRef.current) return loadingRef.current
+
+    const request = (async () => {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) {
+        dashboardUserCache = null
         if (mountedRef.current) {
           setState((prev) => ({
             ...prev,
@@ -115,6 +155,7 @@ function useDashboardUserLoader(): DashboardUser {
     const phone = profile?.phone?.trim() || metaPhone || ''
 
       if (mountedRef.current) {
+        const nextUser = {
         setState({
           id: user.id,
           email,
@@ -123,6 +164,14 @@ function useDashboardUserLoader(): DashboardUser {
           initials: getInitials(name, email),
           profile,
           loading: false,
+          refresh: initialDashboardUser.refresh,
+        }
+        dashboardUserCache = {
+          user: nextUser,
+          expiresAt: Date.now() + DASHBOARD_USER_CACHE_MS,
+        }
+        setState({
+          ...nextUser,
           refresh: initialDashboardUser.refresh,
         })
       }
@@ -143,7 +192,7 @@ function useDashboardUserLoader(): DashboardUser {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      load()
+      void load({ force: true })
     })
 
     return () => {
@@ -152,6 +201,7 @@ function useDashboardUserLoader(): DashboardUser {
     }
   }, [load])
 
+  return { ...state, refresh: () => load({ force: true }) }
   return { ...state, refresh: load }
 }
 

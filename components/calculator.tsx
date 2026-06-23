@@ -67,17 +67,19 @@ export function Calculator() {
   };
 
   return (
-    <section className="home-section home-section-depth home-section-divider bg-background px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-6 text-center sm:mb-8">
-          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-white/75 px-3.5 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-border/70 shadow-sm sm:text-sm">
+    <section className="border-b editorial-rule bg-background px-4 py-16 sm:px-6 lg:px-8 lg:py-28">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-8 grid gap-4 text-left lg:grid-cols-[0.7fr_1fr] lg:items-end">
+          <div>
+          <div className="mb-3 inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-primary">
             <ShieldCheck className="h-4 w-4 text-accent" />
             Preview before you transfer
           </div>
-          <h2 className="font-serif text-3xl font-semibold text-foreground sm:text-4xl">
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
             Live Rate Calculator
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          </div>
+          <p className="max-w-xl text-sm leading-6 text-muted-foreground sm:text-base lg:justify-self-end">
             See exactly what you&apos;ll receive before you sell
           </p>
         </div>
@@ -87,12 +89,10 @@ export function Calculator() {
           whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="premium-card rounded-[1.75rem] p-4 sm:p-5 lg:p-6"
+          className="border editorial-rule bg-background p-4 shadow-[0_24px_80px_-62px_rgba(16,28,24,.45)] sm:p-6 lg:p-8"
         >
           <motion.div
-            animate={reduceMotion ? undefined : { opacity: [0.9, 1, 0.9] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-            className="mb-5 flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-accent/10 px-3 py-2.5 ring-1 ring-accent/15"
+            className="mb-6 flex flex-wrap items-center justify-center gap-2 border border-accent/15 bg-accent/10 px-3 py-3"
           >
             <Activity className="h-4 w-4 text-accent" />
             <span className="text-sm font-medium text-muted-foreground">Live Rate</span>
@@ -121,7 +121,7 @@ export function Calculator() {
                   value={amount}
                   disabled={rateLoading}
                   onChange={(e) => handleUsdtChange(e.target.value)}
-                  className="financial-nums h-12 rounded-2xl border-border bg-background pr-20 text-xl font-semibold focus:border-accent sm:h-14"
+                  className="financial-nums h-12 rounded-lg border-border bg-background pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
@@ -171,7 +171,7 @@ export function Calculator() {
                     whileHover={reduceMotion ? undefined : { y: -2 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                     transition={{ duration: 0.16 }}
-                    className={`relative overflow-hidden rounded-2xl border p-2.5 text-left transition-colors duration-200 ${
+                    className={`relative overflow-hidden rounded-lg border p-2.5 text-left transition-colors duration-200 ${
                       selectedChain === chain.id
                         ? "border-accent bg-accent/10 shadow-sm"
                         : "border-border bg-white/70 hover:border-accent/50 dark:bg-white/[0.04]"
@@ -244,7 +244,7 @@ export function Calculator() {
                   value={rateLoading ? "" : inrAmount}
                   onChange={(e) => handleInrChange(e.target.value)}
                   disabled={rateLoading}
-                  className="financial-nums h-12 rounded-2xl border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
+                    className="financial-nums h-12 rounded-lg border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
                   placeholder="0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
@@ -257,7 +257,7 @@ export function Calculator() {
               <motion.div whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
                 <Button
                   size="lg"
-                  className="h-12 w-full rounded-2xl bg-primary text-base font-bold hover:bg-primary/90 sm:h-14 sm:text-lg"
+                  className="h-12 w-full rounded-lg bg-primary text-base font-bold hover:bg-primary/90 sm:h-14 sm:text-lg"
                 >
                   Start Selling
                 </Button>

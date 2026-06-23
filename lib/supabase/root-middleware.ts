@@ -67,6 +67,8 @@ function isAppPath(pathname: string) {
     pathname === '/payment-methods' ||
     pathname === '/profile' ||
     pathname === '/support' ||
+    pathname === '/developers/portal' ||
+    pathname.startsWith('/developers/portal/') ||
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||
     pathname.startsWith('/auth/')
@@ -84,13 +86,20 @@ function isProtectedAppPath(pathname: string) {
     pathname === '/swp' ||
     pathname === '/payment-methods' ||
     pathname === '/profile' ||
-    pathname === '/support'
+    pathname === '/support' ||
+    pathname === '/developers/portal' ||
+    pathname.startsWith('/developers/portal/')
   )
 }
 
 function isProtectedApiPath(pathname: string) {
+  const isExternalDeveloperSandboxApi =
+    pathname === '/api/developers/rates' ||
+    pathname === '/api/developers/quotes'
+
   return (
     pathname.startsWith('/api/admin/') ||
+    (pathname.startsWith('/api/developers/') && !isExternalDeveloperSandboxApi) ||
     pathname.startsWith('/api/wallet/') ||
     pathname.startsWith('/api/referrals/') ||
     pathname.startsWith('/api/notifications/')

@@ -142,8 +142,9 @@
 
 @theme inline {
   --font-sans: var(--font-inter), 'Inter Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: var(--font-inter), 'Inter Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
+  --font-serif: var(--font-manrope), 'Manrope Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-manrope), 'Manrope Fallback', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), 'Geist Mono Fallback', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -191,7 +192,7 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
+body {
     @apply bg-background text-foreground;
     transition: background-color 180ms ease, color 180ms ease;
     text-rendering: optimizeLegibility;
@@ -212,6 +213,46 @@
   [role="button"] {
     touch-action: manipulation;
   }
+}
+
+.font-display {
+  font-family: var(--font-manrope), 'Manrope Fallback', system-ui, sans-serif;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.editorial-shell {
+  --editorial-ink: #101c18;
+  --editorial-green: #236b54;
+  --editorial-cyan: #4a9ab8;
+  --editorial-canvas: #f6f8f5;
+  background: var(--editorial-canvas);
+}
+
+.dark .editorial-shell {
+  --editorial-ink: #f2f7f4;
+  --editorial-green: #70b99b;
+  --editorial-cyan: #70b8d5;
+  --editorial-canvas: #080d0b;
+}
+
+.editorial-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, black, transparent 92%);
+}
+
+.editorial-rule {
+  border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
 }
 
 html {
@@ -555,6 +596,7 @@ html.dark {
     0 1px 0 oklch(1 0 0 / 0.88) inset,
     0 18px 46px -36px oklch(0.18 0.024 245 / 0.28);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  contain: paint;
 }
 
 .dashboard-card:active {
@@ -590,6 +632,7 @@ html.dark {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  cursor: pointer;
 }
 
 .premium-tap:active {
@@ -692,6 +735,7 @@ html.dark {
   min-width: 0;
   max-width: 72rem;
   margin-inline: auto;
+  overflow-anchor: none;
 }
 
 .dashboard-page-inner-narrow {
@@ -987,6 +1031,7 @@ html.dark {
   background: var(--dashboard-panel-bg);
   box-shadow: 0 16px 42px -36px rgba(18, 25, 32, 0.34), inset 0 1px 0 rgba(255,255,255,0.72);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  contain: paint;
 }
 
 .dark .dashboard-compact-card {
@@ -1022,11 +1067,47 @@ html.dark {
   .premium-card,
   .dashboard-compact-card {
     border-radius: 1.125rem;
+    box-shadow: 0 12px 30px -26px rgba(18, 25, 32, 0.26), inset 0 1px 0 rgba(255,255,255,0.58);
+    transition-duration: 110ms;
   }
 
   .dashboard-page-subtitle {
     font-size: 0.8125rem;
   }
+
+  .premium-tap {
+    transition-duration: 90ms;
+  }
+}
+
+[data-low-power="true"] {
+  --dashboard-panel-shadow: 0 10px 26px -24px rgba(18,25,32,0.28);
+  --dashboard-shadow: 8px 0 28px -26px rgba(18,25,32,0.24);
+  --dashboard-topbar-shadow: 0 8px 22px -20px rgba(18,25,32,0.22);
+}
+
+[data-low-power="true"] .dashboard-card,
+[data-low-power="true"] .premium-card,
+[data-low-power="true"] .dashboard-compact-card {
+  box-shadow: 0 8px 24px -22px rgba(18,25,32,0.22);
+  transition-duration: 80ms;
+}
+
+[data-low-power="true"] .premium-shimmer::after,
+[data-low-power="true"] .animate-soft-pulse,
+[data-low-power="true"] .sidebar-rate-orbit::before {
+  animation: none !important;
+}
+
+[data-low-power="true"] aside,
+[data-low-power="true"] header {
+  backdrop-filter: blur(8px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
+}
+
+[data-low-power="true"] .premium-tap,
+[data-low-power="true"] .premium-row {
+  transition-duration: 80ms;
 }
 
 .fintech-surface {
@@ -1043,6 +1124,7 @@ html.dark {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  content-visibility: visible;
 }
 
 .home-section-divider::before {
@@ -1051,14 +1133,9 @@ html.dark {
   z-index: 3;
   inset-inline: 0;
   top: 0;
-  height: 1px;
+  height: 0;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklab, var(--border) 82%, transparent),
-    transparent
-  );
+  background: transparent;
 }
 
 .home-section-light {
@@ -1082,12 +1159,7 @@ html.dark {
 }
 
 .dark .home-section-divider::before {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(64 78 94 / 0.72),
-    transparent
-  );
+  background: transparent;
 }
 
 .dark .home-section-light {
@@ -1242,7 +1314,6 @@ html {
       animation-timeline: view();
       animation-range: entry 4% cover 24%;
       transform-origin: center top;
-      will-change: opacity, transform;
     }
   }
 }

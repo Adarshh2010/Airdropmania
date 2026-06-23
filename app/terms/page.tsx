@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
+import { LegalDocument } from "@/components/public/legal-document";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Airdrop Mania",
@@ -33,7 +32,7 @@ const sections = [
   {
     title: "4. Settlement Processing",
     body: [
-      "INR settlement is processed after the blockchain transfer is reviewed and matched with your order details. Processing time can vary based on network confirmations, bank rails, payout method, queue volume, and manual review requirements.",
+      "INR settlement is processed after the blockchain transfer is reviewed and matched with your order details. Processing time can vary based on network confirmations, banking channels, payout method, queue volume, and manual review requirements.",
       "We aim to keep settlements fast, transparent, and well-supported. If additional review is required, our team may contact you through your registered contact details or support channel.",
     ],
   },
@@ -69,7 +68,7 @@ const sections = [
     title: "9. Service Availability",
     body: [
       "We work to keep the platform reliable, but no financial technology service is available at all times. Maintenance, banking delays, blockchain congestion, third-party outages, or security events may affect access or settlement timelines.",
-      "Airdrop Mania is not responsible for delays caused by banks, blockchain networks, wallet providers, internet providers, infrastructure partners, or incorrect information submitted by the user.",
+      "Airdrop Mania is not responsible for delays caused by banks, blockchain networks, wallet providers, internet providers, technology partners, or incorrect information submitted by the user.",
     ],
   },
   {
@@ -104,7 +103,7 @@ const sections = [
     title: "14. Compliance",
     body: [
       "We may maintain records, conduct checks, and cooperate with lawful requests from competent authorities. We may also update controls as regulations, banking expectations, and risk standards evolve.",
-      "You agree not to use Airdrop Mania in any way that would cause us, our banking partners, infrastructure providers, or other users to breach applicable law or compliance obligations.",
+      "You agree not to use Airdrop Mania in any way that would cause us, our banking partners, technology providers, or other users to breach applicable law or compliance obligations.",
     ],
   },
   {
@@ -125,35 +124,19 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <Navbar />
-      <section className="px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pt-32">
-        <div className="mx-auto max-w-5xl">
-          <div className="rounded-[2rem] border border-border bg-white/80 p-6 shadow-sm sm:p-8 lg:p-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">
-              Terms of Service
-            </p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-5xl">
-              Clear rules for secure USDT to INR settlement.
-            </h1>
-            <p className="mt-5 max-w-3xl text-base leading-8 text-muted-foreground sm:text-lg">
-              These Terms explain how Airdrop Mania works, what we expect from users, and how we protect the reliability of every settlement.
-            </p>
-            <p className="mt-4 text-sm font-medium text-muted-foreground">
-              Effective date: May 19, 2026
-            </p>
-          </div>
-
-          <div className="mt-8 rounded-[2rem] border border-border bg-[#fbfaf7] p-6 shadow-sm sm:p-8 lg:p-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">
-              Our Story
-            </p>
-            <h2 className="mt-4 max-w-3xl text-3xl font-semibold tracking-[-0.035em] text-foreground">
-              Built from trust, shaped by real customers.
-            </h2>
-            <div className="mt-5 space-y-5 text-base leading-8 text-muted-foreground">
+    <LegalDocument
+      eyebrow="Terms of Service"
+      title="Clear rules for secure USDT to INR settlement."
+      intro="These Terms explain how Airdrop Mania works, what we expect from users, and how we protect the reliability of every settlement."
+      effectiveDate="May 19, 2026"
+      sections={sections}
+      preface={
+        <section className="mb-10 border-y editorial-rule py-8">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-sidebar-primary">Our Story</p>
+          <h2 className="mt-4 max-w-3xl font-display text-3xl font-semibold tracking-[-0.035em] text-foreground">Built from trust, shaped by real customers.</h2>
+          <div className="mt-5 space-y-5 text-base leading-8 text-muted-foreground">
               <p>
-                Three years ago, Airdrop Mania began as a small Telegram channel serving people who needed a dependable way to settle USDT into INR. At that time, we did not imagine it would grow into a dedicated OTC infrastructure platform. The early days were simple: answer every message, verify every payment carefully, keep rates fair, and make sure no customer felt alone during settlement.
+                Three years ago, Airdrop Mania began as a small Telegram channel serving people who needed a dependable way to settle USDT into INR. At that time, we did not imagine it would grow into a dedicated OTC settlement platform. The early days were simple: answer every message, verify every payment carefully, keep rates fair, and make sure no customer felt alone during settlement.
               </p>
               <p>
                 What helped us grow was not noise or hype. It was customer trust, consistent support, transparent rates, and the discipline to treat every transaction with care. Users kept coming back because they wanted reliability, speed, and a team that stayed available when money was moving.
@@ -165,28 +148,8 @@ export default function TermsPage() {
                 Our goal is to build a seamless USDT to INR ecosystem for India, where fiat settlement feels easier, safer, and more professional for everyone. The platform exists because our users kept motivating us to build something stronger than a chat-based service: a reliable fintech experience with human support behind it.
               </p>
             </div>
-          </div>
-
-          <div className="mt-8 space-y-5">
-            {sections.map((section) => (
-              <section
-                key={section.title}
-                className="rounded-3xl border border-border bg-white/75 p-6 shadow-sm sm:p-8"
-              >
-                <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground">
-                  {section.title}
-                </h2>
-                <div className="mt-4 space-y-4 text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-                  {section.body.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </section>
-      <Footer />
-    </main>
+        </section>
+      }
+    />
   );
 }

@@ -70,24 +70,6 @@ function useDashboardUserLoader(): DashboardUser {
       }
       return Promise.resolve()
     }
-  const load = useCallback(() => {
-    if (loadingRef.current) return loadingRef.current
-
-    const request = (async () => {
-      const supabase = createClient()
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
-      if (!user) {
-        if (mountedRef.current) {
-          setState((prev) => ({
-            ...prev,
-            loading: false,
-          }))
-        }
-        return
-      }
 
     if (loadingRef.current) return loadingRef.current
 

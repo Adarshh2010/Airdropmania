@@ -82,6 +82,7 @@ export default function PaymentMethodsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [qrFile, setQrFile] = useState<File | null>(null);
   const [qrPreviewUrl, setQrPreviewUrl] = useState("");
+  const [showSuccessAnimation, setShowSuccessAnimation] = useState(false);
 
   useEffect(() => {
     if (!user.id) return;
@@ -97,6 +98,18 @@ export default function PaymentMethodsPage() {
       cancelled = true;
     };
   }, [user.id]);
+
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isModalOpen]);
 
   const resetForm = () => {
     setFormData({
@@ -246,6 +259,10 @@ export default function PaymentMethodsPage() {
       );
       setIsModalOpen(false);
       resetForm();
+      
+      // Show success animation
+      setShowSuccessAnimation(true);
+      setTimeout(() => setShowSuccessAnimation(false), 2000);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to save payment method");
     } finally {
@@ -419,9 +436,9 @@ export default function PaymentMethodsPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: premiumEase }}
           />
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto p-4 sm:p-6">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
             <motion.div
-              className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-6"
+              className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:p-6"
               initial={{ opacity: 0, scale: 0.96, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 18 }}
@@ -585,6 +602,31 @@ export default function PaymentMethodsPage() {
             </motion.div>
           </div>
         </>
+        )}
+      </AnimatePresence>
+
+      {/* Success Animation Toast */}
+      <AnimatePresence>
+        {showSuccessAnimation && (
+          <motion.div
+            className="fixed top-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 shadow-2xl dark:border-emerald-400/30 dark:bg-emerald-950/90"
+            initial={{ opacity: 0, y: -20, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            transition={{ duration: 0.3, ease: premiumEase }}
+          >
+            <motion.div
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.1, type: "spring", stiffness: 200, damping: 15 }}
+            >
+              <Check className="h-5 w-5 text-white" strokeWidth={3} />
+            </motion.div>
+            <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-50">
+              Payment method saved successfully!
+            </p>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

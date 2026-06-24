@@ -156,7 +156,6 @@ function useDashboardUserLoader(): DashboardUser {
 
       if (mountedRef.current) {
         const nextUser = {
-        setState({
           id: user.id,
           email,
           name,
@@ -176,6 +175,7 @@ function useDashboardUserLoader(): DashboardUser {
         })
       }
     })()
+
 
     loadingRef.current = request
     void request.finally(() => {
@@ -202,7 +202,6 @@ function useDashboardUserLoader(): DashboardUser {
   }, [load])
 
   return { ...state, refresh: () => load({ force: true }) }
-  return { ...state, refresh: load }
 }
 
 export function DashboardUserProvider({

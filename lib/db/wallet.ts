@@ -222,16 +222,29 @@ export function clearWalletOverviewCache() {
   walletOverviewCache = null
 }
 
-export async function refreshWalletBalances(): Promise<void> {
+export type RefreshResult = {
+  scanned: number
+  depositsFound: number
+  balance: number
+  errors: string[]
+}
+
+export async function refreshWalletBalances(): Promise<RefreshResult> {
   clearWalletOverviewCache()
   const response = await fetch('/api/wallet/refresh-balances', {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
   })
+  const data = (await response.json().catch(() => null)) as RefreshResult & { error?: string } | null
   if (!response.ok) {
-    const data = await response.json().catch(() => null)
     throw new Error(data?.error ?? 'Failed to refresh balances.')
+  }
+  return {
+    scanned: data?.scanned ?? 0,
+    depositsFound: data?.depositsFound ?? 0,
+    balance: data?.balance ?? 0,
+    errors: data?.errors ?? [],
   }
 }
 

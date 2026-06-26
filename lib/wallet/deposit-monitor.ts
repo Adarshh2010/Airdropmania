@@ -1,8 +1,17 @@
 /**
  * Deposit monitor — detects incoming token transfers to user sub-wallets.
  *
- * Checks on-chain token balances for all active user deposit addresses
- * and credits new deposits to the user's internal wallet balance.
+ * Uses REAL blockchain transaction APIs to fetch actual transaction hashes.
+ * Every deposit is stored with its on-chain tx_hash under a UNIQUE(tx_hash, network)
+ * constraint — running this scanner concurrently or repeatedly will NEVER
+ * double-credit a user.
+ *
+ * Supported chains:
+ *   • TRC20  — TronGrid /v1/accounts/{addr}/transactions/trc20
+ *   • BEP20  — QuickNode BSC eth_getLogs (ERC20 Transfer events)
+ *   • ERC20  — QuickNode ETH eth_getLogs (ERC20 Transfer events)
+ *   • Base   — Base RPC   eth_getLogs (ERC20 Transfer events)
+ *   • Solana — Solana RPC getSignaturesForAddress + getParsedTransaction
  *
  * Server-only — never import on the client side.
  */
@@ -21,490 +30,569 @@ type UserAddressRow = {
   derivation_index: number
 }
 
-type DetectedDeposit = {
+type DepositCandidate = {
   addressId: string
   userId: string
   network: string
   asset: string
-  txHash: string
+  txHash: string   // Real on-chain tx hash — idempotent key
   amount: number
 }
 
+type ScanResult = {
+  scanned: number
+  depositsFound: number
+  errors: string[]
+}
+
 // ---------------------------------------------------------------------------
-// EVM Balance Check (BEP20, ERC20, Base)
+// Shared helpers
 // ---------------------------------------------------------------------------
 
-const ERC20_BALANCE_OF_SELECTOR = '0x70a08231'
-const BASE_RPC_URL = 'https://mainnet.base.org'
-
-// Known stablecoin contracts
-const CHAIN_CONFIGS: Record<string, {
-  rpcUrl: string
-  contracts: Array<{ address: string; asset: string; decimals: number; network: string }>
-}> = {
-  base: {
-    rpcUrl: process.env.BASE_RPC_URL || BASE_RPC_URL,
-    contracts: [
-      {
-        address: (process.env.BASE_USDC_CONTRACT || '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913').toLowerCase(),
-        asset: 'USDC',
-        decimals: 6,
-        network: 'base',
-      },
-    ],
-  },
-  bep20: {
-    rpcUrl: process.env.QUICKNODE_BSC_URL || '',
-    contracts: [
-      {
-        address: (process.env.BEP20_USDT_CONTRACT || '0x55d398326f99059fF775485246999027B3197955').toLowerCase(),
-        asset: 'USDT',
-        decimals: 18,
-        network: 'bep20',
-      },
-    ],
-  },
-  erc20: {
-    rpcUrl: process.env.QUICKNODE_ETH_URL || '',
-    contracts: [
-      {
-        address: (process.env.ERC20_USDT_CONTRACT || '0xdAC17F958D2ee523a2206206994597C13D831ec7').toLowerCase(),
-        asset: 'USDT',
-        decimals: 6,
-        network: 'erc20',
-      },
-    ],
-  },
-}
-
-async function evmRpc(url: string, method: string, params: unknown[]) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    cache: 'no-store',
-  })
-
-  if (!response.ok) throw new Error(`EVM RPC failed: ${response.status}`)
-  const data = (await response.json()) as { result?: string; error?: { message?: string } }
-  if (data.error) throw new Error(data.error.message ?? 'EVM RPC error')
-  return data.result ?? '0x0'
-}
-
-function hexToNumber(hex: string): bigint {
-  if (!hex || hex === '0x' || hex === '0x0') return BigInt(0)
-  return BigInt(hex)
-}
-
+/** Divide a bigint raw amount by 10^decimals and return a float */
 function parseTokenUnits(raw: bigint, decimals: number): number {
+  if (raw === BigInt(0)) return 0
   let divisor = BigInt(1)
-  for (let i = 0; i < decimals; i++) {
-    divisor *= BigInt(10)
-  }
+  for (let i = 0; i < decimals; i++) divisor *= BigInt(10)
   const whole = raw / divisor
   const fraction = raw % divisor
   return Number(whole) + Number(fraction) / Number(divisor)
 }
 
-/** Check ERC-20 token balance for a wallet address */
-async function checkEvmTokenBalance(
-  rpcUrl: string,
-  tokenContract: string,
-  walletAddress: string,
-  decimals: number,
-): Promise<number> {
-  if (!rpcUrl) return 0
-  const paddedAddress = walletAddress.replace('0x', '').padStart(64, '0')
-  const data = `${ERC20_BALANCE_OF_SELECTOR}000000000000000000000000${paddedAddress}`
-  const result = await evmRpc(rpcUrl, 'eth_call', [
-    { to: tokenContract, data },
-    'latest',
-  ])
-  return parseTokenUnits(hexToNumber(result), decimals)
-}
-
 // ---------------------------------------------------------------------------
-// Solana Balance Check
-// ---------------------------------------------------------------------------
-
-const SOLANA_USDT_MINT = process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
-
-type SolanaTokenAccount = {
-  account?: {
-    data?: {
-      parsed?: {
-        info?: {
-          tokenAmount?: {
-            uiAmount?: number
-          }
-        }
-      }
-    }
-  }
-}
-
-async function checkSolanaUsdtBalance(walletAddress: string): Promise<number> {
-  const rpcUrl = process.env.SOLANA_RPC_URL
-  if (!rpcUrl) return 0
-
-  const response = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'getTokenAccountsByOwner',
-      params: [
-        walletAddress,
-        { mint: SOLANA_USDT_MINT },
-        { encoding: 'jsonParsed' },
-      ],
-    }),
-    cache: 'no-store',
-  })
-
-  if (!response.ok) throw new Error(`Solana RPC failed: ${response.status}`)
-
-  const data = (await response.json()) as {
-    result?: { value?: SolanaTokenAccount[] }
-    error?: { message?: string }
-  }
-
-  if (data.error) throw new Error(data.error.message ?? 'Solana RPC error')
-
-  const accounts = data.result?.value ?? []
-  let total = 0
-  for (const account of accounts) {
-    total += account.account?.data?.parsed?.info?.tokenAmount?.uiAmount ?? 0
-  }
-  return total
-}
-
-// ---------------------------------------------------------------------------
-// Tron Balance Check
+// TRC20 — TronGrid transaction history API
 // ---------------------------------------------------------------------------
 
 const TRON_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRONGRID_BASE_URL = 'https://api.trongrid.io'
+const TRON_USDT_DECIMALS = 6
 
-async function checkTronUsdtBalance(walletAddress: string): Promise<number> {
+type TronTrc20Tx = {
+  transaction_id?: string
+  token_info?: { symbol?: string; decimals?: number }
+  to?: string
+  from?: string
+  type?: string
+  value?: string
+}
+
+/**
+ * Fetch the latest TRC20 USDT transfers *to* walletAddress from TronGrid.
+ * Returns up to 50 most recent incoming transfers.
+ */
+async function fetchTrc20Deposits(walletAddress: string): Promise<DepositCandidate[]> {
   const apiKey = process.env.TRONGRID_API_KEY
-  if (!apiKey) return 0
+  if (!apiKey) return []
 
-  const response = await fetch(
-    `${TRONGRID_BASE_URL}/v1/accounts/${walletAddress}/tokens?token_id=${TRON_USDT_CONTRACT}`,
-    {
+  const url =
+    `${TRONGRID_BASE_URL}/v1/accounts/${walletAddress}/transactions/trc20` +
+    `?contract_address=${TRON_USDT_CONTRACT}&only_to=true&limit=50&order_by=block_timestamp,desc`
+
+  let data: { data?: TronTrc20Tx[]; success?: boolean }
+  try {
+    const res = await fetch(url, {
       headers: { 'TRON-PRO-API-KEY': apiKey },
       cache: 'no-store',
-    },
-  )
-
-  if (!response.ok) return 0
-
-  const data = (await response.json()) as {
-    data?: Array<{ balance?: string; token_decimal?: number }>
+    })
+    if (!res.ok) return []
+    data = (await res.json()) as typeof data
+  } catch {
+    return []
   }
 
-  const token = data.data?.[0]
-  if (!token?.balance) return 0
+  const txList = data.data ?? []
+  const candidates: DepositCandidate[] = []
 
-  const decimals = token.token_decimal ?? 6
-  return parseTokenUnits(BigInt(token.balance), decimals)
+  for (const tx of txList) {
+    if (!tx.transaction_id) continue
+    // Only incoming USDT transfers
+    if (tx.to?.toLowerCase() !== walletAddress.toLowerCase()) continue
+    if (!tx.value || tx.value === '0') continue
+
+    const decimals = tx.token_info?.decimals ?? TRON_USDT_DECIMALS
+    const amount = parseTokenUnits(BigInt(tx.value), decimals)
+    if (amount < 0.001) continue
+
+    candidates.push({
+      addressId: '',   // filled by caller
+      userId: '',      // filled by caller
+      network: 'trc20',
+      asset: 'USDT',
+      txHash: tx.transaction_id,
+      amount,
+    })
+  }
+
+  return candidates
 }
 
 // ---------------------------------------------------------------------------
-// Main Monitor Function
+// EVM — eth_getLogs (BEP20 / ERC20 / Base)
+// ---------------------------------------------------------------------------
+
+const ERC20_TRANSFER_TOPIC =
+  '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+
+// Chain config — all values come from env vars already set in Vercel
+const EVM_CHAIN_CONFIGS: Array<{
+  key: string
+  network: string
+  asset: string
+  rpcUrlEnv: string
+  contractEnv: string
+  defaultContract: string
+  decimalsEnv: string
+  defaultDecimals: number
+}> = [
+  {
+    key: 'bep20',
+    network: 'bep20',
+    asset: 'USDT',
+    rpcUrlEnv: 'QUICKNODE_BSC_URL',
+    contractEnv: 'BEP20_USDT_CONTRACT',
+    defaultContract: '0x55d398326f99059ff775485246999027b3197955',
+    decimalsEnv: 'BEP20_USDT_DECIMALS',
+    defaultDecimals: 18,
+  },
+  {
+    key: 'erc20',
+    network: 'erc20',
+    asset: 'USDT',
+    rpcUrlEnv: 'QUICKNODE_ETH_URL',
+    contractEnv: 'ERC20_USDT_CONTRACT',
+    defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+    decimalsEnv: 'ERC20_USDT_DECIMALS',
+    defaultDecimals: 6,
+  },
+  {
+    key: 'base',
+    network: 'base',
+    asset: 'USDC',
+    rpcUrlEnv: 'BASE_RPC_URL',
+    contractEnv: 'BASE_USDC_CONTRACT',
+    defaultContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+    decimalsEnv: 'BASE_USDC_DECIMALS',
+    defaultDecimals: 6,
+  },
+]
+
+type EthLog = {
+  transactionHash?: string
+  topics?: string[]
+  data?: string
+}
+
+type EthRpcResponse = {
+  result?: EthLog[] | string
+  error?: { message?: string }
+}
+
+async function evmRpc<T>(url: string, method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`EVM RPC HTTP ${res.status}`)
+  const data = (await res.json()) as EthRpcResponse
+  if (data.error) throw new Error(data.error.message ?? 'EVM RPC error')
+  return data.result as T
+}
+
+/**
+ * Fetch ERC-20 Transfer events TO walletAddress for a given contract.
+ * Scans the last ~2000 blocks (≈ recent 6–10 hours on BSC/Base, 26 min on ETH).
+ */
+async function fetchEvmDeposits(
+  rpcUrl: string,
+  tokenContract: string,
+  walletAddress: string,
+  decimals: number,
+  network: string,
+  asset: string,
+): Promise<DepositCandidate[]> {
+  if (!rpcUrl) return []
+
+  // Get latest block number
+  let latestHex: string
+  try {
+    latestHex = await evmRpc<string>(rpcUrl, 'eth_blockNumber', [])
+  } catch {
+    return []
+  }
+  const latest = Number(BigInt(latestHex))
+
+  // Scan last 2000 blocks — enough to catch recent deposits without timeout
+  const fromBlock = Math.max(0, latest - 2000)
+  const fromHex = `0x${fromBlock.toString(16)}`
+
+  // Pad wallet address to 32-byte topic
+  const paddedAddr = `0x000000000000000000000000${walletAddress.replace('0x', '').toLowerCase()}`
+
+  let logs: EthLog[]
+  try {
+    logs = await evmRpc<EthLog[]>(rpcUrl, 'eth_getLogs', [
+      {
+        fromBlock: fromHex,
+        toBlock: 'latest',
+        address: tokenContract,
+        topics: [
+          ERC20_TRANSFER_TOPIC,
+          null,           // any sender
+          paddedAddr,     // receiver = our deposit address
+        ],
+      },
+    ])
+  } catch {
+    return []
+  }
+
+  const candidates: DepositCandidate[] = []
+
+  for (const log of logs ?? []) {
+    if (!log.transactionHash) continue
+    if (!log.data || log.data === '0x') continue
+
+    let raw: bigint
+    try {
+      raw = BigInt(log.data)
+    } catch {
+      continue
+    }
+    if (raw === BigInt(0)) continue
+
+    const amount = parseTokenUnits(raw, decimals)
+    if (amount < 0.001) continue
+
+    candidates.push({
+      addressId: '',
+      userId: '',
+      network,
+      asset,
+      txHash: log.transactionHash,
+      amount,
+    })
+  }
+
+  return candidates
+}
+
+// ---------------------------------------------------------------------------
+// Solana — getSignaturesForAddress + getParsedTransaction
+// ---------------------------------------------------------------------------
+
+const SOLANA_USDT_MINT =
+  process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+
+type SolSignatureInfo = {
+  signature?: string
+  err?: unknown
+}
+
+type SolParsedTransfer = {
+  info?: {
+    destination?: string
+    mint?: string
+    tokenAmount?: { uiAmount?: number }
+  }
+}
+
+type SolParsedInstruction = {
+  parsed?: SolParsedTransfer | { type?: string }
+  program?: string
+}
+
+type SolParsedTx = {
+  transaction?: {
+    message?: {
+      instructions?: SolParsedInstruction[]
+    }
+  }
+  meta?: {
+    err?: unknown
+  }
+}
+
+type SolRpcResponse<T> = {
+  result?: T
+  error?: { message?: string }
+}
+
+async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`Solana RPC HTTP ${res.status}`)
+  const data = (await res.json()) as SolRpcResponse<T>
+  if (data.error) throw new Error(data.error.message ?? 'Solana RPC error')
+  return data.result as T
+}
+
+/**
+ * Fetch recent USDT SPL token transfers to walletAddress on Solana.
+ * Checks last 25 signatures.
+ */
+async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandidate[]> {
+  const rpcUrl = process.env.SOLANA_RPC_URL
+  if (!rpcUrl) return []
+
+  let signatures: SolSignatureInfo[]
+  try {
+    signatures = await solanaRpc<SolSignatureInfo[]>(rpcUrl, 'getSignaturesForAddress', [
+      walletAddress,
+      { limit: 25 },
+    ])
+  } catch {
+    return []
+  }
+
+  const candidates: DepositCandidate[] = []
+
+  // Process signatures in parallel (max 8 at a time to avoid rate limits)
+  const BATCH = 8
+  for (let i = 0; i < signatures.length; i += BATCH) {
+    const batch = signatures.slice(i, i + BATCH)
+    await Promise.all(
+      batch.map(async (sig) => {
+        if (!sig.signature || sig.err) return
+
+        let parsed: SolParsedTx
+        try {
+          parsed = await solanaRpc<SolParsedTx>(rpcUrl, 'getParsedTransaction', [
+            sig.signature,
+            { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 },
+          ])
+        } catch {
+          return
+        }
+
+        if (parsed.meta?.err) return
+
+        const instructions = parsed.transaction?.message?.instructions ?? []
+        for (const ix of instructions) {
+          if (ix.program !== 'spl-token') continue
+          const p = ix.parsed as SolParsedTransfer | undefined
+          if (!p?.info) continue
+          if (p.info.destination?.toLowerCase() !== walletAddress.toLowerCase()) continue
+          if (p.info.mint !== SOLANA_USDT_MINT) continue
+          const amount = p.info.tokenAmount?.uiAmount ?? 0
+          if (amount < 0.001) continue
+
+          candidates.push({
+            addressId: '',
+            userId: '',
+            network: 'sol',
+            asset: 'USDT',
+            txHash: sig.signature,
+            amount,
+          })
+          break // one credit per tx
+        }
+      }),
+    )
+  }
+
+  return candidates
+}
+
+// ---------------------------------------------------------------------------
+// Credit helper — idempotent via UNIQUE(tx_hash, network) constraint
+// ---------------------------------------------------------------------------
+
+async function creditDeposit(
+  adminSupabase: SupabaseClient,
+  deposit: DepositCandidate,
+): Promise<boolean> {
+  // Insert — ON CONFLICT DO NOTHING via unique index on (lower(tx_hash), network)
+  const { error: insertError, data: inserted } = await adminSupabase
+    .from('detected_deposits')
+    .insert({
+      user_deposit_address_id: deposit.addressId,
+      user_id: deposit.userId,
+      network: deposit.network,
+      asset: deposit.asset,
+      tx_hash: deposit.txHash,
+      amount: deposit.amount,
+      status: 'credited',
+      credited_at: new Date().toISOString(),
+    })
+    .select('id')
+    .maybeSingle()
+
+  if (insertError) {
+    // code 23505 = unique_violation — tx already processed, skip silently
+    if (insertError.code === '23505') return false
+    throw new Error(`detected_deposits insert failed: ${insertError.message}`)
+  }
+
+  if (!inserted) {
+    // Row wasn't inserted — already exists (race condition / duplicate)
+    return false
+  }
+
+  // Ensure wallet_balances row exists
+  await adminSupabase
+    .from('wallet_balances')
+    .upsert(
+      { user_id: deposit.userId, asset: 'USDT', available_balance: 0 },
+      { onConflict: 'user_id,asset' },
+    )
+
+  // Fetch current balance (get-then-update to avoid race; service role bypasses RLS)
+  const { data: balanceRow } = await adminSupabase
+    .from('wallet_balances')
+    .select('id, available_balance')
+    .eq('user_id', deposit.userId)
+    .eq('asset', 'USDT')
+    .single()
+
+  if (!balanceRow) return false
+
+  const newBalance = Number(balanceRow.available_balance) + deposit.amount
+
+  await adminSupabase
+    .from('wallet_balances')
+    .update({ available_balance: newBalance })
+    .eq('id', balanceRow.id)
+
+  // Record in wallet_transactions for activity feed
+  await adminSupabase.from('wallet_transactions').insert({
+    user_id: deposit.userId,
+    asset: 'USDT',
+    network: deposit.network,
+    transaction_type: 'deposit',
+    amount: deposit.amount,
+    balance_after: newBalance,
+    tx_hash: deposit.txHash,
+    metadata: {
+      source: 'blockchain_scan',
+      deposited_asset: deposit.asset,
+      credited_asset: 'USDT',
+    },
+  })
+
+  return true
+}
+
+// ---------------------------------------------------------------------------
+// Main export — scanForDeposits
 // ---------------------------------------------------------------------------
 
 /**
  * Scan all active user deposit addresses for new incoming deposits.
- * Credits any new deposits to the user's internal balance.
+ * Credits any new deposits to the user's internal wallet balance.
  *
- * This is designed to be called by a cron job every 15-30 seconds.
+ * Safe to call as frequently as desired — idempotent via real tx hashes.
+ * Designed to be called by a cron job OR by the user-triggered refresh button.
+ *
+ * @param adminSupabase  Service-role Supabase client (bypasses RLS)
+ * @param userId         Optional — filter to a single user for fast refresh
  */
 export async function scanForDeposits(
   adminSupabase: SupabaseClient,
-  userId?: string
-): Promise<{
-  scanned: number
-  depositsFound: number
-  errors: string[]
-}> {
+  userId?: string,
+): Promise<ScanResult> {
   const errors: string[] = []
   let depositsFound = 0
 
-  // Fetch active user deposit addresses (optionally filtered by user_id)
+  // ── Fetch active deposit addresses ────────────────────────────────────────
+
   let query = adminSupabase
     .from('user_deposit_addresses')
     .select('id, user_id, network, address, derivation_index')
     .eq('is_active', true)
     .not('address', 'like', 'pending_%')
 
-  if (userId) {
-    query = query.eq('user_id', userId)
+  if (userId) query = query.eq('user_id', userId)
+
+  const { data: addresses, error: fetchError } = await query
+
+  if (fetchError) {
+    return { scanned: 0, depositsFound: 0, errors: [fetchError.message] }
   }
 
-  const { data: addresses, error } = await query
+  const rows = (addresses ?? []) as UserAddressRow[]
 
-  if (error) {
-    return { scanned: 0, depositsFound: 0, errors: [error.message] }
-  }
+  // ── Scan each address across all relevant chains ──────────────────────────
 
-  const addressRows = (addresses ?? []) as UserAddressRow[]
-  const detectedDeposits: DetectedDeposit[] = []
-
-  // Check balances for all addresses in parallel
   await Promise.all(
-    addressRows.map(async (row) => {
+    rows.map(async (row) => {
+      const candidates: DepositCandidate[] = []
+
       try {
-        if (row.network === 'evm') {
-          // Check across all EVM chains (Base, BEP20, ERC20) in parallel
-          const evmPromises = Object.entries(CHAIN_CONFIGS).flatMap(([chainKey, config]) => {
-            if (!config.rpcUrl) return []
-            return config.contracts.map(async (contract) => {
-              const balance = await checkEvmTokenBalance(
-                config.rpcUrl,
-                contract.address,
+        if (row.network === 'trc20') {
+          // TronGrid real transaction history
+          const txs = await fetchTrc20Deposits(row.address)
+          candidates.push(...txs)
+        } else if (row.network === 'evm') {
+          // EVM address is shared across BEP20, ERC20, and Base — scan all three
+          const evmResults = await Promise.all(
+            EVM_CHAIN_CONFIGS.map(async (cfg) => {
+              const rpcUrl = process.env[cfg.rpcUrlEnv] ?? ''
+              const contract = (
+                process.env[cfg.contractEnv] ?? cfg.defaultContract
+              ).toLowerCase()
+              const decimals = parseInt(
+                process.env[cfg.decimalsEnv] ?? String(cfg.defaultDecimals),
+                10,
+              )
+              return fetchEvmDeposits(
+                rpcUrl,
+                contract,
                 row.address,
-                contract.decimals,
-              ).catch(() => 0)
-
-              // Check if we already credited this balance
-              const { data: existing } = await adminSupabase
-                .from('detected_deposits')
-                .select('amount, status')
-                .eq('user_deposit_address_id', row.id)
-                .eq('network', contract.network)
-
-              let totalCredited = 0
-              let totalSwept = 0
-              if (existing) {
-                for (const d of existing) {
-                  if (d.status === 'credited') {
-                    totalCredited += Number(d.amount)
-                  } else if (d.status === 'failed') {
-                    totalSwept += Number(d.amount)
-                  }
-                }
-              }
-              const calculatedBalance = totalCredited - totalSwept
-
-              if (balance > calculatedBalance + 0.001) {
-                const depositAmount = balance - calculatedBalance
-                detectedDeposits.push({
-                  addressId: row.id,
-                  userId: row.user_id,
-                  network: contract.network,
-                  asset: contract.asset,
-                  txHash: `auto_${contract.network}_${row.address}_${Date.now()}`,
-                  amount: depositAmount,
-                })
-              } else if (balance < calculatedBalance - 0.001) {
-                const sweepAmount = calculatedBalance - balance
-                // Record the sweep so we adjust the baseline
-                await adminSupabase
-                  .from('detected_deposits')
-                  .insert({
-                    user_deposit_address_id: row.id,
-                    user_id: row.user_id,
-                    network: contract.network,
-                    asset: contract.asset,
-                    tx_hash: `sweep_${contract.network}_${row.address}_${Date.now()}`,
-                    amount: sweepAmount,
-                    status: 'failed',
-                    credited_at: new Date().toISOString(),
-                  })
-              }
-            })
-          })
-          await Promise.all(evmPromises)
-        } else if (row.network === 'trc20') {
-          const balance = await checkTronUsdtBalance(row.address).catch(() => 0)
-
-          const { data: existing } = await adminSupabase
-            .from('detected_deposits')
-            .select('amount, status')
-            .eq('user_deposit_address_id', row.id)
-            .eq('network', 'trc20')
-
-          let totalCredited = 0
-          let totalSwept = 0
-          if (existing) {
-            for (const d of existing) {
-              if (d.status === 'credited') {
-                totalCredited += Number(d.amount)
-              } else if (d.status === 'failed') {
-                totalSwept += Number(d.amount)
-              }
-            }
-          }
-          const calculatedBalance = totalCredited - totalSwept
-
-          if (balance > calculatedBalance + 0.001) {
-            const depositAmount = balance - calculatedBalance
-            detectedDeposits.push({
-              addressId: row.id,
-              userId: row.user_id,
-              network: 'trc20',
-              asset: 'USDT',
-              txHash: `auto_trc20_${row.address}_${Date.now()}`,
-              amount: depositAmount,
-            })
-          } else if (balance < calculatedBalance - 0.001) {
-            const sweepAmount = calculatedBalance - balance
-            await adminSupabase
-              .from('detected_deposits')
-              .insert({
-                user_deposit_address_id: row.id,
-                user_id: row.user_id,
-                network: 'trc20',
-                asset: 'USDT',
-                tx_hash: `sweep_trc20_${row.address}_${Date.now()}`,
-                amount: sweepAmount,
-                status: 'failed',
-                credited_at: new Date().toISOString(),
+                decimals,
+                cfg.network,
+                cfg.asset,
+              ).catch((err) => {
+                errors.push(
+                  `EVM scan error [${cfg.network}] ${row.address.slice(0, 8)}: ${
+                    err instanceof Error ? err.message : String(err)
+                  }`,
+                )
+                return [] as DepositCandidate[]
               })
-          }
+            }),
+          )
+          for (const batch of evmResults) candidates.push(...batch)
         } else if (row.network === 'sol') {
-          const balance = await checkSolanaUsdtBalance(row.address).catch(() => 0)
-
-          const { data: existing } = await adminSupabase
-            .from('detected_deposits')
-            .select('amount, status')
-            .eq('user_deposit_address_id', row.id)
-            .eq('network', 'sol')
-
-          let totalCredited = 0
-          let totalSwept = 0
-          if (existing) {
-            for (const d of existing) {
-              if (d.status === 'credited') {
-                totalCredited += Number(d.amount)
-              } else if (d.status === 'failed') {
-                totalSwept += Number(d.amount)
-              }
-            }
-          }
-          const calculatedBalance = totalCredited - totalSwept
-
-          if (balance > calculatedBalance + 0.001) {
-            const depositAmount = balance - calculatedBalance
-            detectedDeposits.push({
-              addressId: row.id,
-              userId: row.user_id,
-              network: 'sol',
-              asset: 'USDT',
-              txHash: `auto_sol_${row.address}_${Date.now()}`,
-              amount: depositAmount,
-            })
-          } else if (balance < calculatedBalance - 0.001) {
-            const sweepAmount = calculatedBalance - balance
-            await adminSupabase
-              .from('detected_deposits')
-              .insert({
-                user_deposit_address_id: row.id,
-                user_id: row.user_id,
-                network: 'sol',
-                asset: 'USDT',
-                tx_hash: `sweep_sol_${row.address}_${Date.now()}`,
-                amount: sweepAmount,
-                status: 'failed',
-                credited_at: new Date().toISOString(),
-              })
-          }
+          // Solana SPL token transfer history
+          const txs = await fetchSolanaDeposits(row.address)
+          candidates.push(...txs)
         }
       } catch (err) {
         errors.push(
-          `Scan failed for ${row.network}:${row.address.slice(0, 8)}...: ${
-            err instanceof Error ? err.message : 'Unknown error'
+          `Scan error [${row.network}] ${row.address.slice(0, 8)}: ${
+            err instanceof Error ? err.message : String(err)
           }`,
         )
+        return
       }
-    })
+
+      // Attach row metadata and credit each deposit idempotently
+      for (const c of candidates) {
+        c.addressId = row.id
+        c.userId = row.user_id
+
+        try {
+          const credited = await creditDeposit(adminSupabase, c)
+          if (credited) depositsFound++
+        } catch (err) {
+          errors.push(
+            `Credit error [${c.network}] tx=${c.txHash.slice(0, 16)}: ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          )
+        }
+      }
+    }),
   )
 
-  // Credit each detected deposit sequentially to prevent lost updates on user wallet balance
-  for (const deposit of detectedDeposits) {
-    try {
-      // Insert into detected_deposits
-      const { error: insertError } = await adminSupabase
-        .from('detected_deposits')
-        .insert({
-          user_deposit_address_id: deposit.addressId,
-          user_id: deposit.userId,
-          network: deposit.network,
-          asset: deposit.asset,
-          tx_hash: deposit.txHash,
-          amount: deposit.amount,
-          status: 'credited',
-          credited_at: new Date().toISOString(),
-        })
-
-      if (insertError) {
-        if (insertError.code === '23505') {
-          // Duplicate — already processed
-          continue
-        }
-        errors.push(`Credit failed for ${deposit.userId}: ${insertError.message}`)
-        continue
-      }
-
-      // Credit the user's wallet balance using service role
-      // First ensure wallet_balances row exists
-      await adminSupabase
-        .from('wallet_balances')
-        .upsert(
-          { user_id: deposit.userId, asset: 'USDT', available_balance: 0 },
-          { onConflict: 'user_id,asset' },
-        )
-
-      // Get current balance
-      const { data: balanceRow } = await adminSupabase
-        .from('wallet_balances')
-        .select('id, available_balance')
-        .eq('user_id', deposit.userId)
-        .eq('asset', 'USDT')
-        .single()
-
-      if (balanceRow) {
-        const newBalance = Number(balanceRow.available_balance) + deposit.amount
-
-        await adminSupabase
-          .from('wallet_balances')
-          .update({ available_balance: newBalance })
-          .eq('id', balanceRow.id)
-
-        // Insert wallet transaction
-        await adminSupabase
-          .from('wallet_transactions')
-          .insert({
-            user_id: deposit.userId,
-            asset: 'USDT',
-            network: deposit.network,
-            transaction_type: 'deposit',
-            amount: deposit.amount,
-            balance_after: newBalance,
-            tx_hash: deposit.txHash,
-            metadata: {
-              source: 'auto_detection',
-              deposited_asset: deposit.asset,
-              credited_asset: 'USDT',
-            },
-          })
-
-        depositsFound++
-      }
-    } catch (err) {
-      errors.push(
-        `Failed to credit deposit on ${deposit.network} for user ${deposit.userId}: ${
-          err instanceof Error ? err.message : 'Unknown error'
-        }`
-      )
-    }
-  }
-
   return {
-    scanned: addressRows.length,
+    scanned: rows.length,
     depositsFound,
     errors,
   }

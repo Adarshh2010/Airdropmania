@@ -201,7 +201,7 @@ const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 18,
     chunkSize: 1000,
     fallbackChunkSize: 10,
-    fallbackScanDepth: 750,
+    fallbackScanDepth: 2000,
   },
   {
     key: 'erc20',
@@ -378,6 +378,7 @@ async function fetchEvmDepositsWithFallbacks(
   fallbackScanDepth: number,
 ): Promise<DepositCandidate[]> {
   const providerErrors: string[] = []
+  let emptySuccess = false
 
   for (let i = 0; i < rpcUrls.length; i += 1) {
     const rpcUrl = rpcUrls[i]
@@ -388,7 +389,7 @@ async function fetchEvmDepositsWithFallbacks(
     const effectiveChunkSize = isPrimary ? primaryChunkSize : fallbackChunkSize
 
     try {
-      return await fetchEvmDeposits(
+      const candidates = await fetchEvmDeposits(
         rpcUrl,
         tokenContract,
         walletAddress,
@@ -398,6 +399,8 @@ async function fetchEvmDepositsWithFallbacks(
         effectiveScanDepth,
         effectiveChunkSize,
       )
+      if (candidates.length > 0) return candidates
+      emptySuccess = true
     } catch (err) {
       providerErrors.push(
         `${describeRpcUrl(rpcUrl)}: ${err instanceof Error ? err.message : String(err)}`,
@@ -405,6 +408,7 @@ async function fetchEvmDepositsWithFallbacks(
     }
   }
 
+  if (emptySuccess) return []
   throw new Error(providerErrors.join(' | ') || 'No EVM RPC providers available')
 }
 
@@ -420,27 +424,32 @@ type SolSignatureInfo = {
   err?: unknown
 }
 
-type SolParsedTransfer = {
-  info?: {
-    destination?: string
-    mint?: string
-    tokenAmount?: { uiAmount?: number }
+type SolanaTokenBalance = {
+  accountIndex: number
+  mint?: string
+  owner?: string
+  uiTokenAmount?: {
+    amount?: string
+    decimals?: number
   }
 }
 
-type SolParsedInstruction = {
-  parsed?: SolParsedTransfer | { type?: string }
-  program?: string
-}
+type SolanaAccountKey =
+  | string
+  | {
+      pubkey?: string
+    }
 
 type SolParsedTx = {
   transaction?: {
     message?: {
-      instructions?: SolParsedInstruction[]
+      accountKeys?: SolanaAccountKey[]
     }
   }
   meta?: {
     err?: unknown
+    preTokenBalances?: SolanaTokenBalance[]
+    postTokenBalances?: SolanaTokenBalance[]
   }
 }
 
@@ -462,23 +471,61 @@ async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): 
   return data.result as T
 }
 
+function solanaTokenAmount(balance: SolanaTokenBalance | undefined) {
+  if (!balance?.uiTokenAmount?.amount) return BigInt(0)
+  return BigInt(balance.uiTokenAmount.amount)
+}
+
+function solanaAccountPubkey(accountKey: SolanaAccountKey | undefined) {
+  if (!accountKey) return ''
+  if (typeof accountKey === 'string') return accountKey
+  return accountKey.pubkey ?? ''
+}
+
+async function getSolanaAssociatedTokenAccount(ownerAddress: string, mintAddress: string) {
+  const [{ PublicKey }, { getAssociatedTokenAddress }] = await Promise.all([
+    import('@solana/web3.js'),
+    import('@solana/spl-token'),
+  ])
+
+  const owner = new PublicKey(ownerAddress)
+  const mint = new PublicKey(mintAddress)
+  return (await getAssociatedTokenAddress(mint, owner)).toBase58()
+}
+
 /**
  * Fetch recent USDT SPL token transfers to walletAddress on Solana.
  * Checks last 25 signatures.
  */
 async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandidate[]> {
   const rpcUrl = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://solana-rpc.publicnode.com'
+  let associatedTokenAccount = ''
 
-  let signatures: SolSignatureInfo[]
   try {
-    signatures = await solanaRpc<SolSignatureInfo[]>(rpcUrl, 'getSignaturesForAddress', [
-      walletAddress,
-      { limit: 25 },
-    ])
+    associatedTokenAccount = await getSolanaAssociatedTokenAccount(walletAddress, SOLANA_USDT_MINT)
   } catch (err) {
-    throw new Error(`Solana signature query failed: ${err instanceof Error ? err.message : String(err)}`)
+    throw new Error(`Solana associated token account derivation failed: ${err instanceof Error ? err.message : String(err)}`)
   }
 
+  const scanAddresses = uniqueValues([walletAddress, associatedTokenAccount])
+  const signaturesByHash = new Map<string, SolSignatureInfo>()
+
+  for (const address of scanAddresses) {
+    try {
+      const signatures = await solanaRpc<SolSignatureInfo[]>(rpcUrl, 'getSignaturesForAddress', [
+        address,
+        { limit: 50 },
+      ])
+
+      for (const signature of signatures) {
+        if (signature.signature) signaturesByHash.set(signature.signature, signature)
+      }
+    } catch (err) {
+      throw new Error(`Solana signature query failed for ${address.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
+  const signatures = Array.from(signaturesByHash.values())
   const candidates: DepositCandidate[] = []
 
   // Process signatures in parallel (max 8 at a time to avoid rate limits)
@@ -501,26 +548,46 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
 
         if (parsed.meta?.err) return
 
-        const instructions = parsed.transaction?.message?.instructions ?? []
-        for (const ix of instructions) {
-          if (ix.program !== 'spl-token') continue
-          const p = ix.parsed as SolParsedTransfer | undefined
-          if (!p?.info) continue
-          if (p.info.destination?.toLowerCase() !== walletAddress.toLowerCase()) continue
-          if (p.info.mint !== SOLANA_USDT_MINT) continue
-          const amount = p.info.tokenAmount?.uiAmount ?? 0
-          if (amount < 0.001) continue
-
-          candidates.push({
-            addressId: '',
-            userId: '',
-            network: 'sol',
-            asset: 'USDT',
-            txHash: sig.signature,
-            amount,
-          })
-          break // one credit per tx
+        const preBalances = new Map<number, SolanaTokenBalance>()
+        for (const balance of parsed.meta?.preTokenBalances ?? []) {
+          preBalances.set(balance.accountIndex, balance)
         }
+
+        const accountKeys = parsed.transaction?.message?.accountKeys ?? []
+        let amountRaw = BigInt(0)
+        let decimals = parseInt(process.env.SOLANA_USDT_DECIMALS ?? '6', 10)
+
+        for (const postBalance of parsed.meta?.postTokenBalances ?? []) {
+          if (postBalance.mint !== SOLANA_USDT_MINT) continue
+
+          const tokenAccount = solanaAccountPubkey(accountKeys[postBalance.accountIndex])
+          const ownerMatches = postBalance.owner === walletAddress
+          const tokenAccountMatches = tokenAccount === associatedTokenAccount
+          if (!ownerMatches && !tokenAccountMatches) continue
+
+          const preBalance = preBalances.get(postBalance.accountIndex)
+          const postAmount = solanaTokenAmount(postBalance)
+          const preAmount = preBalance?.mint === SOLANA_USDT_MINT ? solanaTokenAmount(preBalance) : BigInt(0)
+          const delta = postAmount - preAmount
+          if (delta <= BigInt(0)) continue
+
+          amountRaw += delta
+          decimals = postBalance.uiTokenAmount?.decimals ?? decimals
+        }
+
+        if (amountRaw <= BigInt(0)) return
+
+        const amount = parseTokenUnits(amountRaw, decimals)
+        if (amount < 0.001) return
+
+        candidates.push({
+          addressId: '',
+          userId: '',
+          network: 'sol',
+          asset: 'USDT',
+          txHash: sig.signature,
+          amount,
+        })
       }),
     )
   }

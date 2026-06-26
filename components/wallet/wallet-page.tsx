@@ -466,7 +466,7 @@ export function WalletPage() {
                 className="space-y-3.5 sm:space-y-5"
               >
                 {/* ── Network Selector (Apple borderless pills) ── */}
-                <section className="relative rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-5 backdrop-blur-xl">
+                <section className="relative rounded-[28px] border border-neutral-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1720] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-5">
                   <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
                     Select Network
                   </p>
@@ -484,18 +484,23 @@ export function WalletPage() {
                             type="button"
                             onClick={() => selectNetwork(item.id)}
                             className={cn(
-                              "relative flex w-[135px] sm:w-auto shrink-0 items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-200 sm:px-4 sm:py-3 z-10 min-h-[52px]",
+                              "relative z-10 flex min-h-[52px] w-[135px] shrink-0 items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors duration-200 sm:w-auto sm:px-4 sm:py-3",
                               selected
-                                ? "text-sidebar-foreground font-semibold"
-                                : "text-sidebar-foreground/60 hover:text-sidebar-foreground/80 hover:bg-neutral-50 dark:hover:bg-white/[0.02]",
+                                ? "border-sidebar-primary/15 text-sidebar-foreground font-semibold dark:border-emerald-300/20 dark:bg-emerald-400/[0.055] dark:text-white"
+                                : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
                             )}
                           >
                             {selected && (
                               <m.span
                                 layoutId="activeNetworkPill"
-                                className="absolute inset-0 -z-10 rounded-2xl bg-sidebar-primary/[0.06] dark:bg-emerald-400/8 ring-1 ring-sidebar-primary/10 dark:ring-emerald-400/10"
+                                className="absolute inset-0 -z-10 rounded-2xl bg-sidebar-primary/[0.06] ring-1 ring-sidebar-primary/10 dark:bg-emerald-400/[0.07] dark:ring-emerald-300/20"
                                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
                               />
+                            )}
+                            {item.id === "base" && (
+                              <span className="absolute -top-2.5 right-3 rounded-full bg-[#0052ff] px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(0,82,255,0.8)] dark:bg-sky-400 dark:text-[#06111b]">
+                                Recommended
+                              </span>
                             )}
                             <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
                               <Image
@@ -532,7 +537,7 @@ export function WalletPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
+                      className="rounded-[28px] border border-neutral-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1720] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-6"
                     >
                       {/* Header */}
                       <div className="flex items-center justify-between gap-3 mb-5">
@@ -552,10 +557,10 @@ export function WalletPage() {
 
                       {/* Deposit Option Selector (HIGHLIGHTED / DEFAULTS TO INSTANT) */}
                       {activeNetwork.supportsInstant && (
-                        <div className="relative flex p-1 rounded-2xl bg-neutral-50 dark:bg-[#141c25]/40 border border-neutral-200/10 dark:border-white/[0.01] mb-5">
+                        <div className="relative mb-5 flex rounded-2xl border border-neutral-200/60 bg-neutral-50 p-1 dark:border-white/10 dark:bg-[#111b25]">
                           {(
                             [
-                              { id: "instant" as const, label: "Instant Deposit", desc: "Recommended / Direct Web3 Transfer" },
+                              { id: "instant" as const, label: "Instant Deposit", desc: "Direct Web3 Transfer" },
                               { id: "direct" as const, label: "Direct Address", desc: "Manual Transfer via QR & Address" },
                             ] as const
                           ).map((mode) => {
@@ -579,13 +584,8 @@ export function WalletPage() {
                                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                                   />
                                 )}
-                                <span className="text-xs font-bold flex items-center gap-1.5">
+                                <span className="flex items-center gap-1.5 text-xs font-bold">
                                   {mode.label}
-                                  {mode.id === "instant" && (
-                                    <span className="rounded bg-emerald-500/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[8px] font-black uppercase text-emerald-600 dark:text-emerald-300 tracking-wider">
-                                      Recommended
-                                    </span>
-                                  )}
                                 </span>
                                 <span className="text-[9px] opacity-60 hidden sm:inline mt-0.5">{mode.desc}</span>
                               </button>
@@ -605,10 +605,9 @@ export function WalletPage() {
                             transition={{ duration: 0.15 }}
                             className="space-y-4"
                           >
-                            <div className="rounded-2xl bg-emerald-500/[0.04] p-4 text-xs text-emerald-800 dark:text-emerald-300 border border-emerald-500/10 flex items-start gap-3">
+                            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.04] p-4 text-xs text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-300/[0.08] dark:text-emerald-200">
                               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                               <div>
-                                <p className="font-bold mb-0.5">Recommended instant deposit</p>
                                 <p className="opacity-90 leading-relaxed">
                                   Connect your browser wallet (MetaMask, Coinbase Wallet, etc.) to deposit USDT directly to your AMOTCX account.
                                 </p>

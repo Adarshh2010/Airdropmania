@@ -5,7 +5,16 @@ import { secp256k1 } from '@noble/curves/secp256k1'
 import bs58 from 'bs58'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { fetchWalletDepositConfig } from '@/lib/db/settings'
+import { OFFICIAL_WALLET_DEPOSIT_CONFIG } from '@/lib/wallet/deposit-config'
 import { deriveEvmPrivateKey, deriveTronPrivateKey } from './hd-wallet'
+
+async function getWalletsConfigSafe() {
+  try {
+    return await fetchWalletDepositConfig()
+  } catch {
+    return OFFICIAL_WALLET_DEPOSIT_CONFIG
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Types & Config
@@ -133,7 +142,7 @@ export class SweepService {
     network: SweepNetwork,
     walletAddress: string
   ): Promise<SubWalletState> {
-    const walletsConfig = await fetchWalletDepositConfig()
+    const walletsConfig = await getWalletsConfigSafe()
     const treasuryAddress = walletsConfig[network]?.address
     if (!treasuryAddress) {
       throw new Error(`Treasury address not configured for network ${network}`)
@@ -242,7 +251,7 @@ export class SweepService {
     }
 
     // 1. Fetch dynamic config & validate destination treasury address
-    const walletsConfig = await fetchWalletDepositConfig()
+    const walletsConfig = await getWalletsConfigSafe()
     const treasuryAddress = walletsConfig[network]?.address
     if (!treasuryAddress) {
       throw new Error(`Treasury address is not configured for network ${network}`)

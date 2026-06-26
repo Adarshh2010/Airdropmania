@@ -16,7 +16,9 @@ import {
   Trash2,
   UploadCloud,
   X,
+  RefreshCw,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import {
   deletePaymentMethod,
@@ -67,7 +69,7 @@ export default function PaymentMethodsPage() {
   const user = useDashboardUser();
   const prefersReducedMotion = useReducedMotion();
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success">("idle");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<ModalType>("cdm");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -98,6 +100,17 @@ export default function PaymentMethodsPage() {
     };
   }, [user.id]);
 
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isModalOpen]);
+
   const resetForm = () => {
     setFormData({
       bankName: "",
@@ -110,6 +123,7 @@ export default function PaymentMethodsPage() {
     setFormError(null);
     setQrFile(null);
     setQrPreviewUrl("");
+    setSaveStatus("idle");
   };
 
   const openAddModal = (type: ModalType) => {
@@ -198,7 +212,7 @@ export default function PaymentMethodsPage() {
     }
     setFormError(null);
     if (!validateForm()) return;
-    setIsSaving(true);
+    setSaveStatus("saving");
     try {
       const upiQrUrl =
         modalType === "upi" && qrFile
@@ -240,12 +254,13 @@ export default function PaymentMethodsPage() {
           ? prev.map((method) => (method.id === editingId ? saved : method))
           : [...prev, saved],
       );
+      setSaveStatus("success");
+      await new Promise((resolve) => setTimeout(resolve, 800));
       setIsModalOpen(false);
       resetForm();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to save payment method");
-    } finally {
-      setIsSaving(false);
+      setSaveStatus("idle");
     }
   };
 
@@ -406,179 +421,204 @@ export default function PaymentMethodsPage() {
 
       <AnimatePresence>
         {isModalOpen && (
-        <>
-          <motion.div
-            onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: premiumEase }}
-          />
-          <motion.div
-            className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto max-h-[calc(100svh-2rem)] -translate-y-1/2 overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:p-6"
-            initial={{ opacity: 0, scale: 0.96, y: "-46%" }}
-            animate={{ opacity: 1, scale: 1, y: "-50%" }}
-            exit={{ opacity: 0, scale: 0.96, y: "-46%" }}
-            transition={{ duration: 0.2, ease: premiumEase }}
-          >
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-sidebar-foreground">
-                {editingId ? "Edit" : "Add"} {sectionMeta[modalType].title}
-              </h3>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsModalOpen(false)}
-                className="text-sidebar-foreground/60 hover:text-sidebar-foreground"
-              >
-                <X className="w-5 h-5" />
-              </Button>
-            </div>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              onClick={() => setIsModalOpen(false)}
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: premiumEase }}
+            />
+            <motion.div
+              className="relative z-10 w-full max-w-md max-h-[calc(100svh-2rem)] overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:p-6"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: premiumEase }}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold text-sidebar-foreground">
+                  {editingId ? "Edit" : "Add"} {sectionMeta[modalType].title}
+                </h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
 
-            <div className="space-y-4">
-              {modalType !== "upi" ? (
-                <>
-                  <div>
-                    <Label className="dashboard-label">Bank Name</Label>
-                    <Input
-                      value={formData.bankName}
-                      onChange={(event) =>
-                        setFormData({ ...formData, bankName: event.target.value })
-                      }
-                      placeholder="e.g., HDFC Bank"
-                      className="dashboard-field mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label className="dashboard-label">
-                      Account Number
-                    </Label>
-                    <Input
-                      value={formData.accountNumber}
-                      onChange={(event) =>
-                        handleAccountNumberChange(event.target.value)
-                      }
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      placeholder="Enter account number"
-                      className="dashboard-field mt-2"
-                    />
-                  </div>
-                  {modalType === "bank" && (
+              <div className="space-y-4">
+                {modalType !== "upi" ? (
+                  <>
                     <div>
-                      <Label className="dashboard-label">IFSC Code</Label>
+                      <Label className="dashboard-label">Bank Name</Label>
                       <Input
-                        value={formData.ifscCode}
+                        value={formData.bankName}
                         onChange={(event) =>
-                          setFormData({ ...formData, ifscCode: event.target.value })
+                          setFormData({ ...formData, bankName: event.target.value })
                         }
-                        placeholder="e.g., HDFC0001234"
+                        placeholder="e.g., HDFC Bank"
                         className="dashboard-field mt-2"
                       />
                     </div>
-                  )}
-                  <div>
-                    <Label className="dashboard-label">
-                      Account Holder Name
-                    </Label>
-                    <Input
-                      value={formData.accountHolder}
-                      onChange={(event) =>
-                        setFormData({ ...formData, accountHolder: event.target.value })
-                      }
-                      placeholder="Name as per bank records"
-                      className="dashboard-field mt-2"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <Label className="dashboard-label">UPI ID</Label>
-                    <Input
-                      value={formData.upiId}
-                      onChange={(event) =>
-                        setFormData({ ...formData, upiId: event.target.value })
-                      }
-                      placeholder="e.g., yourname@upi"
-                      className="dashboard-field mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label className="dashboard-label">
-                      Account Holder Name
-                    </Label>
-                    <Input
-                      value={formData.accountHolder}
-                      onChange={(event) =>
-                        setFormData({ ...formData, accountHolder: event.target.value })
-                      }
-                      placeholder="Your name"
-                      className="dashboard-field mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label className="dashboard-label">UPI QR</Label>
-                    <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent">
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        onChange={(event) => handleQrFileChange(event.target.files?.[0])}
+                    <div>
+                      <Label className="dashboard-label">
+                        Account Number
+                      </Label>
+                      <Input
+                        value={formData.accountNumber}
+                        onChange={(event) =>
+                          handleAccountNumberChange(event.target.value)
+                        }
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="Enter account number"
+                        className="dashboard-field mt-2"
                       />
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-sidebar-border dark:bg-white/[0.06]">
-                        {qrPreviewUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={qrPreviewUrl}
-                            alt="UPI QR preview"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <QrCode className="h-6 w-6 text-sidebar-foreground/55" />
-                        )}
+                    </div>
+                    {modalType === "bank" && (
+                      <div>
+                        <Label className="dashboard-label">IFSC Code</Label>
+                        <Input
+                          value={formData.ifscCode}
+                          onChange={(event) =>
+                            setFormData({ ...formData, ifscCode: event.target.value })
+                          }
+                          placeholder="e.g., HDFC0001234"
+                          className="dashboard-field mt-2"
+                        />
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-sidebar-foreground">
-                          Upload QR image
-                        </p>
-                        <p className="text-xs text-sidebar-foreground/55">
-                          Optional. PNG, JPG, or WebP.
-                        </p>
-                      </div>
-                      <UploadCloud className="ml-auto h-5 w-5 shrink-0 text-sidebar-foreground/45" />
-                    </label>
-                  </div>
-                </>
-              )}
+                    )}
+                    <div>
+                      <Label className="dashboard-label">
+                        Account Holder Name
+                      </Label>
+                      <Input
+                        value={formData.accountHolder}
+                        onChange={(event) =>
+                          setFormData({ ...formData, accountHolder: event.target.value })
+                        }
+                        placeholder="Name as per bank records"
+                        className="dashboard-field mt-2"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <Label className="dashboard-label">UPI ID</Label>
+                      <Input
+                        value={formData.upiId}
+                        onChange={(event) =>
+                          setFormData({ ...formData, upiId: event.target.value })
+                        }
+                        placeholder="e.g., yourname@upi"
+                        className="dashboard-field mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label className="dashboard-label">
+                        Account Holder Name
+                      </Label>
+                      <Input
+                        value={formData.accountHolder}
+                        onChange={(event) =>
+                          setFormData({ ...formData, accountHolder: event.target.value })
+                        }
+                        placeholder="Your name"
+                        className="dashboard-field mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label className="dashboard-label">UPI QR</Label>
+                      <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent">
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="sr-only"
+                          onChange={(event) => handleQrFileChange(event.target.files?.[0])}
+                        />
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-sidebar-border dark:bg-white/[0.06]">
+                          {qrPreviewUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={qrPreviewUrl}
+                              alt="UPI QR preview"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <QrCode className="h-6 w-6 text-sidebar-foreground/55" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-sidebar-foreground">
+                            Upload QR image
+                          </p>
+                          <p className="text-xs text-sidebar-foreground/55">
+                            Optional. PNG, JPG, or WebP.
+                          </p>
+                        </div>
+                        <UploadCloud className="ml-auto h-5 w-5 shrink-0 text-sidebar-foreground/45" />
+                      </label>
+                    </div>
+                  </>
+                )}
 
-              {formError && (
-                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100">
-                  {formError}
-                </p>
-              )}
+                {formError && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100">
+                    {formError}
+                  </p>
+                )}
 
-              <div className="flex gap-3 pt-4">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsModalOpen(false)}
-                  className="min-h-11 flex-1 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() => void handleSave()}
-                  disabled={isSaving}
-                  className="min-h-11 flex-1 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
-                >
-                  <Check className="w-4 h-4" />
-                  {isSaving ? "Saving" : "Save"}
-                </Button>
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsModalOpen(false)}
+                    disabled={saveStatus !== "idle"}
+                    className="min-h-11 flex-1 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => void handleSave()}
+                    disabled={saveStatus !== "idle"}
+                    className={cn(
+                      "min-h-11 flex-1 rounded-xl gap-2 transition-all duration-300",
+                      saveStatus === "success"
+                        ? "bg-emerald-600 hover:bg-emerald-600 text-white"
+                        : "bg-sidebar-primary hover:bg-sidebar-primary/90"
+                    )}
+                  >
+                    {saveStatus === "saving" && (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    )}
+                    {saveStatus === "success" && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                        className="flex items-center gap-2"
+                      >
+                        <Check className="w-4 h-4 stroke-[3px]" />
+                        <span>Saved!</span>
+                      </motion.div>
+                    )}
+                    {saveStatus === "idle" && (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Save</span>
+                      </>
+                    )}
+                    {saveStatus === "saving" && <span>Saving...</span>}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </motion.div>
-        </>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

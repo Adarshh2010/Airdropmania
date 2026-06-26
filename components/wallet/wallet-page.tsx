@@ -253,21 +253,32 @@ export function WalletPage() {
 
   const triggerRefresh = useCallback(async () => {
     setRefreshing(true);
+    setError(null);
+    setMessage(null);
     try {
       const result = await refreshWalletBalances();
+      console.info("Balance refresh result:", result);
+
       // Update balance directly from the scan result (already reflects new deposits)
       setOverview((prev) => ({ ...prev, balance: result.balance }));
       // Also force-refresh the full overview (transactions list etc.)
       const wallet = await fetchWalletOverview({ force: true });
       setOverview(wallet);
+
       // Show feedback if new deposits were detected
       if (result.depositsFound > 0) {
         setMessage(
           `${result.depositsFound} new deposit${result.depositsFound > 1 ? "s" : ""} detected and credited.`,
         );
       }
+
+      // Show scan errors if any
+      if (result.errors && result.errors.length > 0) {
+        setError(`Failed to scan some networks: ${result.errors.join("; ")}`);
+      }
     } catch (err) {
       console.error("Refresh balances failed:", err);
+      setError(err instanceof Error ? err.message : "Failed to refresh balances.");
     } finally {
       setRefreshing(false);
     }

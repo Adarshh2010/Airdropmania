@@ -257,9 +257,8 @@ async function fetchEvmDeposits(
           ],
         },
       ])
-    } catch {
-      // If a chunk fails (e.g. too large), skip and continue with next chunk
-      continue
+    } catch (err) {
+      throw new Error(`Block range query failed (${from} to ${to}): ${err instanceof Error ? err.message : String(err)}`)
     }
 
     for (const log of logs ?? []) {

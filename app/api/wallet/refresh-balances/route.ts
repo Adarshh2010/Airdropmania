@@ -72,6 +72,14 @@ export async function POST() {
     return NextResponse.json({
       ...result,
       balance: Number(balanceRow?.available_balance ?? 0),
+      debug: {
+        hasBscRpc: !!process.env.QUICKNODE_BSC_URL,
+        hasEthRpc: !!process.env.QUICKNODE_ETH_URL,
+        hasSolRpc: !!process.env.SOLANA_RPC_URL,
+        hasTronKey: !!process.env.TRONGRID_API_KEY,
+        hasBaseRpc: !!process.env.BASE_RPC_URL,
+        hasServiceRoleKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+      }
     })
   } catch (error) {
     console.error('[refresh-balances] scan failed', {

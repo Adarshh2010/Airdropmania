@@ -202,7 +202,11 @@ async function evmRpc<T>(url: string, method: string, params: unknown[]): Promis
 
 /**
  * Fetch ERC-20 Transfer events TO walletAddress for a given contract.
- * Scans the last ~2000 blocks (≈ recent 6–10 hours on BSC/Base, 26 min on ETH).
+ *
+ * Scans the last 200,000 blocks in 10,000-block chunks.
+ * On BSC (~3s/block) that's ~7 days. On ETH (~12s/block) ~28 days.
+ * The UNIQUE(tx_hash, network) constraint in detected_deposits prevents
+ * double-crediting, so scanning the same range repeatedly is safe.
  */
 async function fetchEvmDeposits(
   rpcUrl: string,
@@ -223,56 +227,65 @@ async function fetchEvmDeposits(
   }
   const latest = Number(BigInt(latestHex))
 
-  // Scan last 2000 blocks — enough to catch recent deposits without timeout
-  const fromBlock = Math.max(0, latest - 2000)
-  const fromHex = `0x${fromBlock.toString(16)}`
+  // Scan last 200,000 blocks (~7 days on BSC, ~28 days on ETH)
+  const SCAN_DEPTH = 200_000
+  const CHUNK_SIZE = 10_000  // 10k blocks per RPC call to avoid timeouts
+  const scanFrom = Math.max(0, latest - SCAN_DEPTH)
 
   // Pad wallet address to 32-byte topic
   const paddedAddr = `0x000000000000000000000000${walletAddress.replace('0x', '').toLowerCase()}`
 
-  let logs: EthLog[]
-  try {
-    logs = await evmRpc<EthLog[]>(rpcUrl, 'eth_getLogs', [
-      {
-        fromBlock: fromHex,
-        toBlock: 'latest',
-        address: tokenContract,
-        topics: [
-          ERC20_TRANSFER_TOPIC,
-          null,           // any sender
-          paddedAddr,     // receiver = our deposit address
-        ],
-      },
-    ])
-  } catch {
-    return []
-  }
-
   const candidates: DepositCandidate[] = []
 
-  for (const log of logs ?? []) {
-    if (!log.transactionHash) continue
-    if (!log.data || log.data === '0x') continue
+  // Scan in chunks from oldest to newest
+  for (let from = scanFrom; from <= latest; from += CHUNK_SIZE) {
+    const to = Math.min(from + CHUNK_SIZE - 1, latest)
+    const fromHex = `0x${from.toString(16)}`
+    const toHex = `0x${to.toString(16)}`
 
-    let raw: bigint
+    let logs: EthLog[]
     try {
-      raw = BigInt(log.data)
+      logs = await evmRpc<EthLog[]>(rpcUrl, 'eth_getLogs', [
+        {
+          fromBlock: fromHex,
+          toBlock: toHex,
+          address: tokenContract,
+          topics: [
+            ERC20_TRANSFER_TOPIC,
+            null,           // any sender
+            paddedAddr,     // receiver = our deposit address
+          ],
+        },
+      ])
     } catch {
+      // If a chunk fails (e.g. too large), skip and continue with next chunk
       continue
     }
-    if (raw === BigInt(0)) continue
 
-    const amount = parseTokenUnits(raw, decimals)
-    if (amount < 0.001) continue
+    for (const log of logs ?? []) {
+      if (!log.transactionHash) continue
+      if (!log.data || log.data === '0x') continue
 
-    candidates.push({
-      addressId: '',
-      userId: '',
-      network,
-      asset,
-      txHash: log.transactionHash,
-      amount,
-    })
+      let raw: bigint
+      try {
+        raw = BigInt(log.data)
+      } catch {
+        continue
+      }
+      if (raw === BigInt(0)) continue
+
+      const amount = parseTokenUnits(raw, decimals)
+      if (amount < 0.001) continue
+
+      candidates.push({
+        addressId: '',
+        userId: '',
+        network,
+        asset,
+        txHash: log.transactionHash,
+        amount,
+      })
+    }
   }
 
   return candidates

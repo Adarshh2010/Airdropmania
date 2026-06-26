@@ -26,6 +26,10 @@ const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 const SOLANA_SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/
 const BASE_USDC_CONTRACT = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
 const BASE_RPC_URL = 'https://mainnet.base.org'
+const BSC_RPC_URL = 'https://bsc-dataseed.binance.org'
+const ETH_RPC_URL = 'https://ethereum-rpc.publicnode.com'
+const SOLANA_RPC_URL = 'https://solana-rpc.publicnode.com'
+const RPC_TIMEOUT_MS = 8_000
 const ZERO_BIGINT = BigInt(0)
 const ONE_BIGINT = BigInt(1)
 const TEN_BIGINT = BigInt(10)
@@ -35,6 +39,24 @@ function env(name: string) {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is not configured.`)
   return value
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = RPC_TIMEOUT_MS,
+) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    })
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 function toBigInt(value: string | number | bigint | null | undefined) {
@@ -128,7 +150,7 @@ function tronAmountFromData(data: string | undefined) {
 }
 
 async function evmRpc(url: string, method: string, params: unknown[]) {
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -148,7 +170,7 @@ async function evmRpc(url: string, method: string, params: unknown[]) {
 }
 
 async function solanaRpc(url: string, method: string, params: unknown[]) {
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -172,8 +194,8 @@ async function verifyEvmTransfer(input: VerificationInput) {
     input.network === 'bep20'
       ? {
           asset: 'USDT' as const,
-          rpcUrl: env('QUICKNODE_BSC_URL'),
-          contract: env('BEP20_USDT_CONTRACT'),
+          rpcUrl: process.env.QUICKNODE_BSC_URL || BSC_RPC_URL,
+          contract: process.env.BEP20_USDT_CONTRACT || '0x55d398326f99059ff775485246999027b3197955',
           decimals: Number.parseInt(process.env.BEP20_USDT_DECIMALS ?? '18', 10),
         }
       : input.network === 'base'
@@ -185,8 +207,8 @@ async function verifyEvmTransfer(input: VerificationInput) {
           }
         : {
             asset: 'USDT' as const,
-            rpcUrl: env('QUICKNODE_ETH_URL'),
-            contract: env('ERC20_USDT_CONTRACT'),
+            rpcUrl: process.env.QUICKNODE_ETH_URL || ETH_RPC_URL,
+            contract: process.env.ERC20_USDT_CONTRACT || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
             decimals: Number.parseInt(process.env.ERC20_USDT_DECIMALS ?? '6', 10),
           }
   const contract = config.contract.toLowerCase()
@@ -447,7 +469,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
     throw new Error('Invalid TX hash')
   }
 
-  const rpcUrl = env('SOLANA_RPC_URL')
+  const rpcUrl = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL || SOLANA_RPC_URL
   const configuredReceiver = input.receiverWallet.trim()
   const envReceiver = process.env.SOLANA_DEPOSIT_ADDRESS?.trim() ?? ''
   const expectedReceiver = configuredReceiver || envReceiver

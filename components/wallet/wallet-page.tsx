@@ -15,7 +15,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Wallet,
-  Zap,
   AlertCircle,
 } from "lucide-react";
 import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -462,7 +461,7 @@ export function WalletPage() {
                               {item.label}
                             </span>
                             <span className="mt-0.5 block text-[11px] opacity-75">
-                              {item.asset} · {item.fee}
+                              {item.asset}
                             </span>
                           </span>
                         </button>
@@ -503,8 +502,8 @@ export function WalletPage() {
                         <div className="relative flex p-1 rounded-2xl bg-neutral-50 dark:bg-[#141c25]/40 border border-neutral-200/10 dark:border-white/[0.01] mb-5">
                           {(
                             [
-                              { id: "instant" as const, label: "⚡ Instant Deposit", desc: "Recommended / Direct Web3 Transfer" },
-                              { id: "direct" as const, label: "📋 Direct Address", desc: "Manual Transfer via QR & Address" },
+                              { id: "instant" as const, label: "Instant Deposit", desc: "Recommended / Direct Web3 Transfer" },
+                              { id: "direct" as const, label: "Direct Address", desc: "Manual Transfer via QR & Address" },
                             ] as const
                           ).map((mode) => {
                             const active = depositMode === mode.id;
@@ -547,11 +546,11 @@ export function WalletPage() {
                             className="space-y-4"
                           >
                             <div className="rounded-2xl bg-emerald-500/[0.04] p-4 text-xs text-emerald-800 dark:text-emerald-300 border border-emerald-500/10 flex items-start gap-3">
-                              <Zap className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-450" />
+                              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                               <div>
                                 <p className="font-bold mb-0.5">Recommended instant deposit</p>
                                 <p className="opacity-90 leading-relaxed">
-                                  Connect your browser wallet (MetaMask, Coinbase Wallet, etc.) to deposit USDT directly to your AMOTCX account in real-time. No manual verification needed.
+                                  Connect your browser wallet (MetaMask, Coinbase Wallet, etc.) to deposit USDT directly to your AMOTCX account.
                                 </p>
                               </div>
                             </div>
@@ -663,7 +662,7 @@ export function WalletPage() {
                               <div className="grid grid-cols-3 gap-2 rounded-2xl bg-neutral-50 dark:bg-white/[0.01] p-3 border border-neutral-200/10 dark:border-white/[0.01]">
                                 {[
                                   { icon: ArrowDownCircle, title: "Send", sub: "To your address" },
-                                  { icon: Zap, title: "Detect", sub: "Auto-verified" },
+                                  { icon: RefreshCw, title: "Detect", sub: "Auto-verified" },
                                   { icon: CheckCircle2, title: "Done", sub: "Balance updated" },
                                 ].map((step) => {
                                   const StepIcon = step.icon;

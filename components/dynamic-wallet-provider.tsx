@@ -65,6 +65,7 @@ export function DynamicWalletProvider({ children }: { children: ReactNode }) {
         appLogoUrl: "/brand-logo.png",
         walletConnectors: [EthereumWalletConnectors, SolanaWalletConnectors],
         walletConnectPreferredChains: ["eip155:56", "eip155:8453", "eip155:1"],
+        mobileExperience: "redirect",
         overrides: {
           evmNetworks,
         },

@@ -52,7 +52,7 @@ export async function POST() {
       hasBaseRpc: !!process.env.BASE_RPC_URL,
     })
 
-    const result = await scanForDeposits(adminSupabase, user.id)
+    const result = await scanForDeposits(adminSupabase, user.id, 3000)
 
     console.info('[refresh-balances] scan complete', {
       userId: user.id.slice(0, 8),

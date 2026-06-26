@@ -215,7 +215,7 @@ async function fetchEvmDeposits(
   decimals: number,
   network: string,
   asset: string,
-  scanDepth: number = 200_000,
+  scanDepth: number = 5000,
 ): Promise<DepositCandidate[]> {
   if (!rpcUrl) return []
 
@@ -230,7 +230,7 @@ async function fetchEvmDeposits(
 
   // Scan last scanDepth blocks
   const SCAN_DEPTH = scanDepth
-  const CHUNK_SIZE = 10_000  // 10k blocks per RPC call to avoid timeouts
+  const CHUNK_SIZE = 1000  // 1k blocks per RPC call to avoid BSC/Eth range limits
   const scanFrom = Math.max(0, latest - SCAN_DEPTH)
 
   // Pad wallet address to 32-byte topic

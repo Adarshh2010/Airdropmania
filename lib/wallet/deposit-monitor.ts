@@ -222,7 +222,10 @@ async function checkTronUsdtBalance(walletAddress: string): Promise<number> {
  *
  * This is designed to be called by a cron job every 15-30 seconds.
  */
-export async function scanForDeposits(adminSupabase: SupabaseClient): Promise<{
+export async function scanForDeposits(
+  adminSupabase: SupabaseClient,
+  userId?: string
+): Promise<{
   scanned: number
   depositsFound: number
   errors: string[]
@@ -230,12 +233,18 @@ export async function scanForDeposits(adminSupabase: SupabaseClient): Promise<{
   const errors: string[] = []
   let depositsFound = 0
 
-  // Fetch all active user deposit addresses
-  const { data: addresses, error } = await adminSupabase
+  // Fetch active user deposit addresses (optionally filtered by user_id)
+  let query = adminSupabase
     .from('user_deposit_addresses')
     .select('id, user_id, network, address, derivation_index')
     .eq('is_active', true)
     .not('address', 'like', 'pending_%')
+
+  if (userId) {
+    query = query.eq('user_id', userId)
+  }
+
+  const { data: addresses, error } = await query
 
   if (error) {
     return { scanned: 0, depositsFound: 0, errors: [error.message] }

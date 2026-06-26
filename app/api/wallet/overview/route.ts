@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { jsonError } from '@/lib/security/api'
+import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import { scanForDeposits } from '@/lib/wallet/deposit-monitor'
 
 export async function GET() {
   const supabase = await createClient()
@@ -11,6 +13,16 @@ export async function GET() {
 
   if (authError || !user) {
     return jsonError('Unauthorized', 401)
+  }
+
+  // Scan deposits for the current user in real-time
+  try {
+    const adminSupabase = createOptionalServiceClient()
+    if (adminSupabase) {
+      await scanForDeposits(adminSupabase, user.id)
+    }
+  } catch (err) {
+    console.error('[overview-auto-scan] failed:', err)
   }
 
   const [balanceRes, transactionsRes, depositsRes] = await Promise.all([

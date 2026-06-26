@@ -4,14 +4,7 @@ import type { DashboardStats, OrderRow } from '@/lib/db/types'
 const ORDER_LIST_COLUMNS =
   'id, user_id, network, usdt_amount, inr_amount, rate, payment_mode, transaction_hash, screenshot_url, status, created_at, updated_at, completed_at, rejected_at, expires_at, admin_notes, payment_snapshot'
 
-const inFlightOrderRequests = new Map<string, Promise<OrderRow[]>>()
-
 export async function fetchUserOrders(userId: string, options?: { limit?: number }) {
-  const cacheKey = `${userId}:${options?.limit ?? 'all'}`
-  const inFlight = inFlightOrderRequests.get(cacheKey)
-  if (inFlight) return inFlight
-
-  const request = (async () => {
   const supabase = createClient()
   try {
     await supabase.rpc('expire_stale_orders')
@@ -31,16 +24,6 @@ export async function fetchUserOrders(userId: string, options?: { limit?: number
 
   if (error) throw error
   return (data ?? []) as OrderRow[]
-  })()
-
-  inFlightOrderRequests.set(cacheKey, request)
-  void request.finally(() => {
-    if (inFlightOrderRequests.get(cacheKey) === request) {
-      inFlightOrderRequests.delete(cacheKey)
-    }
-  })
-
-  return request
 }
 
 export function computeDashboardStats(

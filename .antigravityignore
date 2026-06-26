@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.pnpm-store/
+.git/
+tsconfig.tsbuildinfo
+.DS_Store
+dist/
+build/
+coverage/
+temp/
+tmp/
+*.log

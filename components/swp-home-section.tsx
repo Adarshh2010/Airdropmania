@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -37,18 +37,60 @@ function SectionReveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: false, amount: 0.18, margin: "0px 0px -14% 0px" });
-  const reduceMotion = useReducedMotion();
+  const inView = useInView(ref, { once: true, margin: "-60px" });
 
   return (
     <motion.div
       ref={ref}
-      initial={false}
-      animate={reduceMotion || inView ? "visible" : "hidden"}
+      initial="hidden"
+      animate={inView ? "visible" : "hidden"}
       className={className}
     >
       {children}
     </motion.div>
+  );
+}
+
+function AnimatedNumber({
+  value,
+  prefix = "",
+  className,
+}: {
+  value: number;
+  prefix?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const reduceMotion = useReducedMotion();
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!inView || reduceMotion) {
+      setDisplay(value);
+      return;
+    }
+
+    const startTime = performance.now();
+    const duration = 1200;
+    let frame = 0;
+
+    const tick = (time: number) => {
+      const progress = Math.min((time - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(value * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [inView, reduceMotion, value]);
+
+  return (
+    <span ref={ref} className={className}>
+      {prefix}
+      {formatInr(display)}
+    </span>
   );
 }
 
@@ -64,10 +106,10 @@ function SwpProductWindow() {
 
   return (
     <SectionReveal>
-      <div className="relative overflow-hidden rounded-[1.5rem] border border-sidebar-border/70 bg-[linear-gradient(145deg,rgba(255,255,255,0.9),rgba(246,249,247,0.7))] p-3 shadow-[0_28px_90px_-62px_rgba(18,25,32,0.42)] dark:border-white/10 dark:bg-[linear-gradient(145deg,rgba(20,29,36,0.96),rgba(7,13,19,0.94))] sm:rounded-[1.75rem] sm:p-6">
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-sidebar-border/70 bg-[linear-gradient(145deg,rgba(255,255,255,0.9),rgba(246,249,247,0.7))] p-4 shadow-[0_28px_90px_-62px_rgba(18,25,32,0.42)] dark:bg-[linear-gradient(145deg,rgba(24,30,37,0.94),rgba(12,18,25,0.9))] sm:p-6">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(12,94,55,0.12),transparent_30%),radial-gradient(circle_at_88%_80%,rgba(63,143,184,0.1),transparent_30%)]" />
 
-        <div className="relative z-10 rounded-[1.25rem] border border-white/70 bg-white/86 p-4 shadow-[0_30px_80px_-58px_rgba(18,25,32,0.64)] backdrop-blur dark:border-white/12 dark:bg-white/[0.08] sm:rounded-[1.35rem] sm:p-5">
+        <div className="relative z-10 rounded-[1.35rem] border border-white/70 bg-white/86 p-4 shadow-[0_30px_80px_-58px_rgba(18,25,32,0.64)] backdrop-blur dark:border-white/10 dark:bg-white/[0.075] sm:p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
@@ -77,8 +119,8 @@ function SwpProductWindow() {
                 Monthly payout
               </h3>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sidebar-primary/10 px-2.5 py-1 text-xs font-bold text-sidebar-primary ring-1 ring-sidebar-primary/15 dark:bg-cyan-300/10 dark:text-cyan-100 dark:ring-cyan-300/18">
-              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary dark:bg-cyan-200" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sidebar-primary/10 px-2.5 py-1 text-xs font-bold text-sidebar-primary ring-1 ring-sidebar-primary/15">
+              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
               Active
             </span>
           </div>
@@ -88,15 +130,17 @@ function SwpProductWindow() {
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 You receive
               </p>
-              <span className="financial-nums mt-2 block text-4xl font-[760] tracking-[-0.035em] text-foreground">
-                ₹{formatInr(amount)}
-              </span>
+              <AnimatedNumber
+                value={amount}
+                prefix="₹"
+                className="financial-nums mt-2 block text-4xl font-[760] tracking-[-0.035em] text-foreground"
+              />
               <p className="mt-1 text-sm font-semibold text-muted-foreground">
                 Monthly plan
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
-              <div className="rounded-2xl border border-sidebar-border/70 bg-sidebar-primary/8 p-3 dark:border-white/10 dark:bg-cyan-300/8">
+              <div className="rounded-2xl border border-sidebar-border/70 bg-sidebar-primary/8 p-3">
                 <CalendarDays className="h-4 w-4 text-sidebar-primary" />
                 <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Day</p>
                 <p className="financial-nums text-2xl font-black text-foreground">05</p>
@@ -151,16 +195,16 @@ function SwpProductWindow() {
               </span>
               <div className="relative h-2 flex-1 rounded-full bg-border">
                 <motion.span
-                  className="absolute inset-y-0 left-0 w-full origin-left rounded-full bg-sidebar-primary will-change-transform"
-                  initial={reduceMotion ? false : { scaleX: 0 }}
-                  animate={reduceMotion ? { scaleX: 1 } : { scaleX: [0, 1, 1] }}
+                  className="absolute inset-y-0 left-0 rounded-full bg-sidebar-primary"
+                  initial={reduceMotion ? false : { width: "0%" }}
+                  animate={reduceMotion ? { width: "100%" } : { width: ["0%", "100%", "100%"] }}
                   transition={reduceMotion ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.6 }}
                 />
                 <motion.span
                   aria-hidden
-                  className="absolute -right-1 -top-2 grid h-6 w-6 place-items-center rounded-full bg-sidebar-primary text-xs font-black text-sidebar-primary-foreground shadow-[0_12px_28px_-16px_rgba(12,94,55,0.72)] will-change-transform"
-                  initial={reduceMotion ? false : { scale: 0.8, opacity: 0 }}
-                  animate={reduceMotion ? { scale: 1, opacity: 1 } : { scale: [0.8, 1, 1], opacity: [0, 1, 0] }}
+                  className="absolute -top-2 grid h-6 w-6 -translate-x-full place-items-center rounded-full bg-sidebar-primary text-xs font-black text-sidebar-primary-foreground shadow-[0_12px_28px_-16px_rgba(12,94,55,0.72)]"
+                  initial={reduceMotion ? false : { left: "0%", opacity: 0 }}
+                  animate={reduceMotion ? { left: "100%", opacity: 1 } : { left: ["0%", "100%", "100%"], opacity: [0, 1, 0] }}
                   transition={reduceMotion ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.6 }}
                 >
                   ₹

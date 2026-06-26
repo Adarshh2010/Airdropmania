@@ -28,7 +28,7 @@ export function ScrollReveal({ children, className, delay = 0 }: ScrollRevealPro
     <motion.div
       initial={reduceMotion ? false : { opacity: 0, y: 16 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: false, amount: 0.18, margin: '0px 0px -14% 0px' }}
+      viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.2, ease: 'easeOut', delay }}
       className={className}
     >
@@ -92,15 +92,9 @@ const chainRoutes = ['TRC20', 'BEP20', 'ERC20', 'BASE']
 
 export function AnimatedNetworkMap() {
   const reduceMotion = useReducedMotion()
-  const packetPaths = [
-    { label: 'USDT', y: '26%', delay: 0, x: ['0vw', '28vw', '54vw'], yMove: [0, 38, 58] },
-    { label: 'USDC', y: '42%', delay: 0.36, x: ['0vw', '26vw', '52vw'], yMove: [0, 10, 18] },
-    { label: 'QUOTE', y: '58%', delay: 0.72, x: ['0vw', '24vw', '50vw'], yMove: [0, -18, -30] },
-    { label: '₹', y: '50%', delay: 1.08, x: ['30vw', '44vw', '58vw'], yMove: [0, 8, -4] },
-  ]
 
   return (
-    <div className="relative min-h-[334px] overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#071019] p-3 text-white shadow-[0_45px_140px_-80px_rgba(0,0,0,0.95)] sm:min-h-[520px] sm:rounded-[1.75rem] sm:p-6">
+    <div className="relative min-h-[360px] overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#071019] p-3 text-white shadow-[0_45px_140px_-80px_rgba(0,0,0,0.95)] sm:min-h-[520px] sm:rounded-[1.75rem] sm:p-6">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(90,176,218,0.28),transparent_32%),radial-gradient(circle_at_20%_0%,rgba(118,184,148,0.18),transparent_28%),linear-gradient(145deg,rgba(255,255,255,0.08),transparent_46%)]" />
       <div className="absolute inset-x-0 top-12 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
       <div className="relative flex items-start justify-between gap-3">
@@ -116,7 +110,7 @@ export function AnimatedNetworkMap() {
         </span>
       </div>
 
-      <div className="relative mt-4 h-[198px] overflow-hidden rounded-2xl border border-white/8 bg-black/18 sm:mt-6 sm:h-[330px]">
+      <div className="relative mt-4 h-[214px] overflow-hidden rounded-2xl border border-white/8 bg-black/18 sm:mt-6 sm:h-[330px]">
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="routeGlow" x1="0" x2="1" y1="0" y2="1">
@@ -135,15 +129,14 @@ export function AnimatedNetworkMap() {
           <circle cx="88" cy="54" r="0.85" fill="#fef3c7" />
         </svg>
 
-        {packetPaths.map(({ label, y, delay, x, yMove }) => (
+        {['USDT', 'USDC', 'QUOTE', '₹'].map((label, index) => (
           <motion.div
             key={label}
             aria-hidden
-            className="absolute left-[10%] z-10 rounded-full border border-white/10 bg-white/12 px-2.5 py-1 text-[10px] font-black tracking-[0.08em] text-white shadow-[0_16px_34px_-24px_rgba(0,0,0,0.85)] backdrop-blur will-change-transform"
-            style={{ top: y }}
-            initial={reduceMotion ? false : { x: 0, y: 0, opacity: 0, scale: 0.96 }}
-            animate={reduceMotion ? undefined : { x, y: yMove, opacity: [0, 1, 0], scale: [0.96, 1, 0.98] }}
-            transition={{ duration: 3.8, repeat: Infinity, ease: 'linear', delay }}
+            className="absolute z-10 rounded-full border border-white/10 bg-white/12 px-2.5 py-1 text-[10px] font-black tracking-[0.08em] text-white shadow-[0_16px_34px_-24px_rgba(0,0,0,0.85)] backdrop-blur"
+            initial={reduceMotion ? false : { left: '10%', top: `${24 + index * 13}%`, opacity: 0 }}
+            animate={reduceMotion ? undefined : { left: ['10%', '49%', '88%'], top: [`${24 + index * 13}%`, '48%', `${38 + index * 5}%`], opacity: [0, 1, 0] }}
+            transition={{ duration: 3.8, repeat: Infinity, ease: 'linear', delay: index * 0.42 }}
           >
             {label}
           </motion.div>

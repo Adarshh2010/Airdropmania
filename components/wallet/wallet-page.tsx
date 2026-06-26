@@ -211,7 +211,7 @@ export function WalletPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<WalletView>("deposit");
-  const [showInstant, setShowInstant] = useState(false);
+  const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
   const copyTimeoutRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
   const networkScrollRef = useRef<HTMLDivElement | null>(null);
@@ -283,7 +283,12 @@ export function WalletPage() {
 
   function selectNetwork(id: WalletDepositNetwork) {
     setNetwork(id);
-    setShowInstant(false);
+    const item = networks.find((n) => n.id === id);
+    if (item?.supportsInstant) {
+      setDepositMode("instant");
+    } else {
+      setDepositMode("direct");
+    }
     setMessage(null);
     setError(null);
   }
@@ -301,22 +306,22 @@ export function WalletPage() {
   return (
     <LazyMotion features={domAnimation}>
       <div className="dashboard-page">
-        <div className="dashboard-page-inner dashboard-page-inner-wide space-y-3 sm:space-y-4">
+        <div className="dashboard-page-inner dashboard-page-inner-wide space-y-3.5 sm:space-y-5">
 
           {/* ══════════════════════════════════════════════════════
-              BALANCE CARD
+              BALANCE CARD (Apple style, rounded-3xl, shadow, borderless look)
               ══════════════════════════════════════════════════════ */}
           <m.section
             {...motionProps}
-            className="relative overflow-hidden rounded-2xl border border-sidebar-border/60 bg-white/80 p-4 shadow-sm dark:border-emerald-400/12 dark:bg-white/[0.035] sm:rounded-3xl sm:p-5"
+            className="relative overflow-hidden rounded-[28px] bg-white dark:bg-[#0c1219]/60 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none p-5 sm:p-6 border border-neutral-100 dark:border-white/[0.02] backdrop-blur-xl"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-sidebar-primary ring-1 ring-emerald-500/10 dark:bg-emerald-400/10 dark:text-emerald-200">
                   <Wallet className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
                     Available Balance
                   </p>
                   {loading ? (
@@ -326,7 +331,7 @@ export function WalletPage() {
                       <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
                         {formatWalletDollarBalance(overview.balance)}
                       </p>
-                      <p className="financial-nums text-xs font-medium text-sidebar-foreground/40">
+                      <p className="financial-nums text-xs font-semibold text-sidebar-foreground/40">
                         {rateLoading ? "…" : formatInr(inrEquivalent)}
                       </p>
                     </div>
@@ -335,30 +340,36 @@ export function WalletPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:w-[260px]">
-                <button
+                <m.button
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                   type="button"
                   onClick={() => setActiveView("deposit")}
-                  className="premium-tap flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-sm"
+                  className="premium-tap flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-sm"
                 >
                   <ArrowDownCircle className="h-4 w-4" />
                   Deposit
-                </button>
-                <Link
-                  href="/create-order"
-                  prefetch={false}
-                  className="premium-tap flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-sidebar-border bg-white/70 px-4 text-sm font-semibold text-sidebar-foreground/65 shadow-sm dark:border-white/10 dark:bg-white/[0.04]"
+                </m.button>
+                <m.div
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                  className="flex"
                 >
-                  Withdraw
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                  <Link
+                    href="/create-order"
+                    prefetch={false}
+                    className="flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 text-sm font-semibold text-sidebar-foreground/65 shadow-sm"
+                  >
+                    Withdraw
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </m.div>
               </div>
             </div>
           </m.section>
 
           {/* ══════════════════════════════════════════════════════
-              TAB BAR — Deposit / History
+              TAB BAR — Deposit / History (Apple segmented control)
               ══════════════════════════════════════════════════════ */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-sidebar-border/60 bg-white/70 p-1 shadow-sm dark:border-white/8 dark:bg-white/[0.03]">
+          <div className="relative flex p-1 rounded-2xl bg-neutral-100/80 dark:bg-[#141c25]/60 border border-neutral-200/10 dark:border-white/[0.01]">
             {(
               [
                 { id: "deposit" as const, label: "Deposit", icon: ArrowDownCircle },
@@ -373,12 +384,19 @@ export function WalletPage() {
                   type="button"
                   onClick={() => setActiveView(tab.id)}
                   className={cn(
-                    "premium-tap relative flex min-h-[44px] items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-150",
+                    "relative flex-1 flex min-h-[42px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors duration-200 z-10",
                     active
-                      ? "bg-sidebar-primary text-white shadow-sm"
-                      : "text-sidebar-foreground/50 hover:text-sidebar-foreground/70",
+                      ? "text-sidebar-foreground dark:text-white"
+                      : "text-sidebar-foreground/50 hover:text-sidebar-foreground/75",
                   )}
                 >
+                  {active && (
+                    <m.span
+                      layoutId="activeTabPill"
+                      className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[#1c2633] shadow-sm"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
                   <Icon className="h-4 w-4" />
                   {tab.label}
                 </button>
@@ -397,10 +415,11 @@ export function WalletPage() {
                 animate={{ opacity: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.15 }}
+                className="space-y-3.5 sm:space-y-5"
               >
-                {/* ── Network Selector ─────────────────────────── */}
-                <section className="rounded-2xl border border-sidebar-border/60 bg-white/80 p-3 shadow-sm dark:border-white/8 dark:bg-white/[0.03] sm:rounded-3xl sm:p-4">
-                  <p className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                {/* ── Network Selector (Apple borderless pills) ── */}
+                <section className="relative rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-5 backdrop-blur-xl">
+                  <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
                     Select Network
                   </p>
                   <div
@@ -416,13 +435,20 @@ export function WalletPage() {
                           type="button"
                           onClick={() => selectNetwork(item.id)}
                           className={cn(
-                            "premium-tap relative flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 sm:px-3 sm:py-3",
+                            "relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors duration-200 sm:px-4 sm:py-3 z-10 min-h-[52px]",
                             selected
-                              ? "bg-sidebar-primary/[0.07] ring-1 ring-sidebar-primary/25 dark:bg-emerald-400/10 dark:ring-emerald-400/20"
-                              : "hover:bg-sidebar-accent/60 dark:hover:bg-white/[0.04]",
+                              ? "text-sidebar-foreground font-semibold"
+                              : "text-sidebar-foreground/60 hover:text-sidebar-foreground/80 hover:bg-neutral-50 dark:hover:bg-white/[0.02]",
                           )}
                         >
-                          <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1", item.iconClassName)}>
+                          {selected && (
+                            <m.span
+                              layoutId="activeNetworkPill"
+                              className="absolute inset-0 -z-10 rounded-2xl bg-sidebar-primary/[0.06] dark:bg-emerald-400/8 ring-1 ring-sidebar-primary/10 dark:ring-emerald-400/10"
+                              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                            />
+                          )}
+                          <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
                             <Image
                               src={item.logo}
                               alt={item.label}
@@ -432,16 +458,13 @@ export function WalletPage() {
                             />
                           </span>
                           <span className="min-w-0">
-                            <span className={cn("block text-sm font-semibold", selected ? "text-sidebar-foreground" : "text-sidebar-foreground/70")}>
+                            <span className="block text-sm font-semibold">
                               {item.label}
                             </span>
-                            <span className="mt-0.5 block text-[11px] text-sidebar-foreground/45">
+                            <span className="mt-0.5 block text-[11px] opacity-75">
                               {item.asset} · {item.fee}
                             </span>
                           </span>
-                          {selected && (
-                            <CheckCircle2 className="ml-auto h-4 w-4 shrink-0 text-sidebar-primary dark:text-emerald-300" />
-                          )}
                         </button>
                       );
                     })}
@@ -457,178 +480,208 @@ export function WalletPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="mt-3 rounded-2xl border border-sidebar-border/60 bg-white/85 p-4 shadow-sm dark:border-white/8 dark:bg-white/[0.03] sm:mt-4 sm:rounded-3xl sm:p-5"
+                      className="rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
                     >
                       {/* Header */}
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-widest text-sidebar-primary">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-primary">
                             Your {activeNetwork.label} Wallet
                           </p>
                           <h2 className="mt-1 text-lg font-bold text-sidebar-foreground sm:text-xl">
                             Deposit {activeNetwork.asset}
                           </h2>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-100/60 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
                           <Image src={activeNetwork.logo} alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" />
                           {walletDepositRouteLabel(network)}
                         </span>
                       </div>
 
-                      {/* QR + Address */}
-                      <div className="mt-5 flex flex-col items-center gap-5 lg:flex-row lg:items-start">
-                        {/* QR Code */}
-                        <div className="relative shrink-0">
-                          <div className="rounded-2xl bg-white p-2 shadow-md ring-1 ring-black/5 dark:bg-white dark:shadow-lg dark:ring-black/10">
-                            <QrAddress
-                              address={activeAddress}
-                              size={180}
-                              logo={activeNetwork.logo}
-                              className="rounded-xl"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Address + Info */}
-                        <div className="w-full min-w-0 space-y-3.5">
-                          {/* Unique badge */}
-                          {isUserAddress && (
-                            <div className="flex items-center gap-2 rounded-xl bg-emerald-50/80 px-3 py-2 ring-1 ring-emerald-100 dark:bg-emerald-400/8 dark:ring-emerald-400/15">
-                              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-                                This address is unique to your account — deposits are credited automatically
-                              </p>
-                            </div>
-                          )}
-
-                          {/* Address display */}
-                          <div>
-                            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
-                              Deposit Address
-                            </p>
-                            <div className="rounded-xl border border-sidebar-border/60 bg-sidebar-accent/30 p-3 dark:border-white/8 dark:bg-white/[0.03]">
-                              <p className="break-all font-mono text-[13px] font-medium leading-relaxed text-sidebar-foreground/85 sm:text-sm">
-                                {activeAddress || "Loading…"}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Copy button — large, full-width on mobile */}
-                          <button
-                            type="button"
-                            onClick={copyAddress}
-                            disabled={!activeAddress}
-                            className={cn(
-                              "premium-tap flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-xl text-sm font-semibold transition-all duration-200 disabled:opacity-40",
-                              copied
-                                ? "bg-emerald-600 text-white shadow-sm"
-                                : "bg-sidebar-primary/[0.08] text-sidebar-primary ring-1 ring-sidebar-primary/15 hover:bg-sidebar-primary/[0.12] dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
-                            )}
-                          >
-                            {copied ? (
-                              <>
-                                <Check className="h-4.5 w-4.5" />
-                                Copied!
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-4.5 w-4.5" />
-                                Copy Address
-                              </>
-                            )}
-                          </button>
-
-                          {/* Warning */}
-                          <div className="flex items-start gap-2.5 rounded-xl bg-amber-50/70 px-3 py-2.5 text-xs text-amber-900 ring-1 ring-amber-200/60 dark:bg-amber-400/8 dark:text-amber-100 dark:ring-amber-400/15">
-                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                            <p className="leading-relaxed">
-                              Send only <strong>{activeNetwork.asset}</strong> on <strong>{walletDepositRouteLabel(network)}</strong>. Sending other tokens may result in permanent loss.
-                            </p>
-                          </div>
-
-                          {/* Live status */}
-                          <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50/60 px-3 py-2.5 ring-1 ring-emerald-100/60 dark:bg-emerald-400/6 dark:ring-emerald-400/12">
-                            <span className="relative flex h-2.5 w-2.5 shrink-0">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                            </span>
-                            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-200">
-                              Listening for deposits — balance updates automatically
-                            </p>
-                          </div>
-
-                          {/* How it works — compact */}
-                          <div className="grid grid-cols-3 gap-2 rounded-xl border border-sidebar-border/50 bg-white/50 p-2.5 dark:border-white/6 dark:bg-white/[0.02]">
-                            {[
-                              { icon: ArrowDownCircle, title: "Send", sub: "To your address" },
-                              { icon: Zap, title: "Detect", sub: "Auto-verified" },
-                              { icon: CheckCircle2, title: "Done", sub: "Balance updated" },
-                            ].map((step) => {
-                              const StepIcon = step.icon;
-                              return (
-                                <div key={step.title} className="text-center">
-                                  <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary dark:bg-emerald-400/15 dark:text-emerald-300">
-                                    <StepIcon className="h-3.5 w-3.5" />
-                                  </span>
-                                  <p className="mt-1 text-[11px] font-semibold text-sidebar-foreground/75">{step.title}</p>
-                                  <p className="text-[10px] text-sidebar-foreground/40 hidden sm:block">{step.sub}</p>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* ── OR: Instant Deposit ─────────────────────── */}
+                      {/* Deposit Option Selector (HIGHLIGHTED / DEFAULTS TO INSTANT) */}
                       {activeNetwork.supportsInstant && (
-                        <div className="mt-5">
-                          {!showInstant ? (
-                            <div className="relative">
-                              <div className="absolute inset-0 flex items-center" aria-hidden>
-                                <div className="w-full border-t border-sidebar-border/40 dark:border-white/6" />
-                              </div>
-                              <div className="relative flex justify-center">
-                                <button
-                                  type="button"
-                                  onClick={() => setShowInstant(true)}
-                                  className="premium-tap inline-flex items-center gap-2 rounded-full border border-sidebar-border/50 bg-white px-4 py-2 text-xs font-semibold text-sidebar-foreground/60 shadow-sm transition-colors hover:text-sidebar-primary dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)]"
-                                >
-                                  <Zap className="h-3.5 w-3.5" />
-                                  Or connect wallet to deposit instantly
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="rounded-2xl border border-sidebar-border/50 bg-sidebar-accent/20 p-3 dark:border-white/8 dark:bg-white/[0.02] sm:p-4">
-                              <div className="mb-3 flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <Zap className="h-4 w-4 text-sidebar-primary dark:text-emerald-300" />
-                                  <p className="text-sm font-semibold text-sidebar-foreground">Instant Deposit</p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowInstant(false)}
-                                  className="premium-tap rounded-full px-2.5 py-1 text-[11px] font-semibold text-sidebar-foreground/50 hover:text-sidebar-foreground"
-                                >
-                                  Close
-                                </button>
-                              </div>
-                              <InstantWalletDeposit
-                                network={network}
-                                onVerified={async (amount) => {
-                                  setMessage(
-                                    amount > 0
-                                      ? `${formatWalletUsdt(amount)} ${walletDepositAssetLabel(network)} credited.`
-                                      : "Deposit already credited.",
-                                  );
-                                  clearWalletOverviewCache();
-                                  await load({ force: true });
-                                }}
-                              />
-                            </div>
-                          )}
+                        <div className="relative flex p-1 rounded-2xl bg-neutral-50 dark:bg-[#141c25]/40 border border-neutral-200/10 dark:border-white/[0.01] mb-5">
+                          {(
+                            [
+                              { id: "instant" as const, label: "⚡ Instant Deposit", desc: "Recommended / Direct Web3 Transfer" },
+                              { id: "direct" as const, label: "📋 Direct Address", desc: "Manual Transfer via QR & Address" },
+                            ] as const
+                          ).map((mode) => {
+                            const active = depositMode === mode.id;
+                            return (
+                              <button
+                                key={mode.id}
+                                type="button"
+                                onClick={() => setDepositMode(mode.id)}
+                                className={cn(
+                                  "relative flex-1 flex flex-col py-2 px-3 items-center justify-center rounded-xl transition-colors duration-200 z-10 min-h-[48px]",
+                                  active
+                                    ? "text-sidebar-foreground dark:text-white"
+                                    : "text-sidebar-foreground/50 hover:text-sidebar-foreground/75",
+                                )}
+                              >
+                                {active && (
+                                  <m.span
+                                    layoutId="activeDepositModePill"
+                                    className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[#1c2633] shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+                                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                                  />
+                                )}
+                                <span className="text-xs font-bold">{mode.label}</span>
+                                <span className="text-[9px] opacity-60 hidden sm:inline mt-0.5">{mode.desc}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
+
+                      {/* Content Swapping Pane */}
+                      <AnimatePresence mode="wait">
+                        {depositMode === "instant" && activeNetwork.supportsInstant ? (
+                          <m.div
+                            key="instant-pane"
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.15 }}
+                            className="space-y-4"
+                          >
+                            <div className="rounded-2xl bg-emerald-500/[0.04] p-4 text-xs text-emerald-800 dark:text-emerald-300 border border-emerald-500/10 flex items-start gap-3">
+                              <Zap className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-450" />
+                              <div>
+                                <p className="font-bold mb-0.5">Recommended instant deposit</p>
+                                <p className="opacity-90 leading-relaxed">
+                                  Connect your browser wallet (MetaMask, Coinbase Wallet, etc.) to deposit USDT directly to your AMOTCX account in real-time. No manual verification needed.
+                                </p>
+                              </div>
+                            </div>
+
+                            <InstantWalletDeposit
+                              network={network}
+                              onVerified={async (amount, _balance, _txHash) => {
+                                setMessage(
+                                  amount > 0
+                                    ? `${formatWalletUsdt(amount)} ${walletDepositAssetLabel(network)} credited.`
+                                    : "Deposit already credited.",
+                                );
+                                clearWalletOverviewCache();
+                                await load({ force: true });
+                              }}
+                            />
+                          </m.div>
+                        ) : (
+                          <m.div
+                            key="direct-pane"
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.15 }}
+                            className="flex flex-col items-center gap-5 lg:flex-row lg:items-start"
+                          >
+                            {/* QR Code */}
+                            <div className="relative shrink-0">
+                              <div className="rounded-[24px] bg-white p-3 shadow-md ring-1 ring-black/5 dark:bg-white dark:shadow-lg dark:ring-black/10">
+                                <QrAddress
+                                  address={activeAddress}
+                                  size={180}
+                                  logo={activeNetwork.logo}
+                                  className="rounded-xl"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Address + Info */}
+                            <div className="w-full min-w-0 space-y-4">
+                              {/* Unique address badge (Changed text to "Your AMOTCX wallet address") */}
+                              {isUserAddress && (
+                                <div className="flex items-start gap-2.5 rounded-2xl bg-emerald-500/[0.04] p-3 border border-emerald-500/10">
+                                  <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                                  <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                                    Your AMOTCX wallet address — deposits are credited automatically
+                                  </p>
+                                </div>
+                              )}
+
+                              {/* Address display */}
+                              <div>
+                                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
+                                  Deposit Address
+                                </p>
+                                <div className="rounded-2xl bg-neutral-50 dark:bg-white/[0.02] p-4 border border-neutral-200/10 dark:border-white/[0.01]">
+                                  <p className="break-all font-mono text-[13px] font-medium leading-relaxed text-sidebar-foreground/85 sm:text-sm">
+                                    {activeAddress || "Loading…"}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Copy button — large, full-width on mobile */}
+                              <m.button
+                                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                                type="button"
+                                onClick={copyAddress}
+                                disabled={!activeAddress}
+                                className={cn(
+                                  "premium-tap flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold transition-all duration-200 disabled:opacity-40",
+                                  copied
+                                    ? "bg-emerald-600 text-white shadow-sm"
+                                    : "bg-sidebar-primary/[0.08] text-sidebar-primary ring-1 ring-sidebar-primary/15 hover:bg-sidebar-primary/[0.12] dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
+                                )}
+                              >
+                                {copied ? (
+                                  <>
+                                    <Check className="h-4.5 w-4.5" />
+                                    Copied!
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-4.5 w-4.5" />
+                                    Copy Address
+                                  </>
+                                )}
+                              </m.button>
+
+                              {/* Warning */}
+                              <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/[0.04] p-3 text-xs text-amber-900 border border-amber-500/10 dark:text-amber-100">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                <p className="leading-relaxed">
+                                  Send only <strong>{activeNetwork.asset}</strong> on <strong>{walletDepositRouteLabel(network)}</strong>. Sending other tokens may result in permanent loss.
+                                </p>
+                              </div>
+
+                              {/* Live status (Changed text to "Monitoring funds in real-time") */}
+                              <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-500/[0.04] p-3 border border-emerald-500/10">
+                                <span className="relative flex h-2 w-2 shrink-0">
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                                </span>
+                                <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                                  Monitoring funds in real-time — balance updates automatically
+                                </p>
+                              </div>
+
+                              {/* How it works — compact */}
+                              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-neutral-50 dark:bg-white/[0.01] p-3 border border-neutral-200/10 dark:border-white/[0.01]">
+                                {[
+                                  { icon: ArrowDownCircle, title: "Send", sub: "To your address" },
+                                  { icon: Zap, title: "Detect", sub: "Auto-verified" },
+                                  { icon: CheckCircle2, title: "Done", sub: "Balance updated" },
+                                ].map((step) => {
+                                  const StepIcon = step.icon;
+                                  return (
+                                    <div key={step.title} className="text-center">
+                                      <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary dark:bg-emerald-400/15 dark:text-emerald-300">
+                                        <StepIcon className="h-3.5 w-3.5" />
+                                      </span>
+                                      <p className="mt-1 text-[11px] font-semibold text-sidebar-foreground/75">{step.title}</p>
+                                      <p className="text-[10px] text-sidebar-foreground/40 hidden sm:block">{step.sub}</p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </m.div>
+                        )}
+                      </AnimatePresence>
 
                       {/* Success / Error messages */}
                       {message && (
@@ -647,7 +700,7 @@ export function WalletPage() {
 
                 {/* Prompt to select network */}
                 {!network && !loading && (
-                  <div className="mt-3 flex flex-col items-center justify-center rounded-2xl border border-dashed border-sidebar-border/40 bg-sidebar-accent/20 p-8 text-center dark:border-white/6 dark:bg-white/[0.015]">
+                  <div className="mt-3 flex flex-col items-center justify-center rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-8 text-center border border-neutral-100 dark:border-white/[0.02] shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none">
                     <ArrowDownCircle className="h-8 w-8 text-sidebar-foreground/20" />
                     <p className="mt-3 text-sm font-medium text-sidebar-foreground/45">
                       Select a network above to get your deposit address
@@ -665,11 +718,11 @@ export function WalletPage() {
                 animate={{ opacity: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="rounded-2xl border border-sidebar-border/60 bg-white/80 p-4 shadow-sm dark:border-white/8 dark:bg-white/[0.03] sm:rounded-3xl sm:p-5"
+                className="rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3 mb-5">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-sidebar-primary">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-primary">
                       Activity
                     </p>
                     <h2 className="mt-1 text-lg font-bold text-sidebar-foreground sm:text-xl">
@@ -679,7 +732,7 @@ export function WalletPage() {
                   <button
                     type="button"
                     onClick={() => void load({ force: true })}
-                    className="premium-tap inline-flex items-center gap-1.5 rounded-full border border-sidebar-border/50 bg-white/70 px-3 py-2 text-xs font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground dark:border-white/8 dark:bg-white/5"
+                    className="premium-tap inline-flex items-center gap-1.5 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-3.5 py-2 text-xs font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground"
                   >
                     <RefreshCw className="h-3 w-3" />
                     Refresh
@@ -711,7 +764,7 @@ export function WalletPage() {
                         return (
                           <div
                             key={entry.id}
-                            className="rounded-2xl border border-sidebar-border/50 bg-white/70 p-3.5 transition-colors dark:border-white/6 dark:bg-white/[0.02] sm:p-4"
+                            className="rounded-2xl bg-neutral-50 dark:bg-white/[0.01] p-4 border border-neutral-200/10 dark:border-white/[0.01] transition-colors"
                           >
                             <div className="flex items-start gap-3">
                               <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1", meta.className)}>
@@ -736,13 +789,13 @@ export function WalletPage() {
                                     {formatWalletUsdt(Number(entry.amount))}
                                   </p>
                                 </div>
-                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-sidebar-border/40 pt-2.5 dark:border-white/5">
+                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-neutral-200/10 dark:border-white/[0.01] pt-2.5">
                                   <span className="text-[11px] font-medium text-sidebar-foreground/40">
                                     {formatRelativeTime(entry.created_at)}
                                   </span>
                                   <div className="flex items-center gap-1.5">
                                     {routeLabel && (
-                                      <span className="rounded-full bg-sidebar-accent/80 px-2 py-0.5 text-[10px] font-bold uppercase text-sidebar-foreground/50 ring-1 ring-sidebar-border/40 dark:bg-white/5 dark:ring-white/8">
+                                      <span className="rounded-full bg-sidebar-accent/85 px-2 py-0.5 text-[10px] font-bold uppercase text-sidebar-foreground/50 ring-1 ring-neutral-200/10 dark:bg-white/5">
                                         {routeLabel}
                                       </span>
                                     )}

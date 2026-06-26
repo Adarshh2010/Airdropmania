@@ -29,6 +29,10 @@ const BASE_RPC_URL = 'https://mainnet.base.org'
 const BSC_RPC_URL = 'https://bsc-dataseed.binance.org'
 const ETH_RPC_URL = 'https://ethereum-rpc.publicnode.com'
 const SOLANA_RPC_URL = 'https://solana-rpc.publicnode.com'
+const SOLANA_FALLBACK_RPC_URLS = [
+  SOLANA_RPC_URL,
+  'https://api.mainnet-beta.solana.com',
+]
 const RPC_TIMEOUT_MS = 8_000
 const ZERO_BIGINT = BigInt(0)
 const ONE_BIGINT = BigInt(1)
@@ -39,6 +43,10 @@ function env(name: string) {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is not configured.`)
   return value
+}
+
+function uniqueValues(values: Array<string | undefined>) {
+  return Array.from(new Set(values.filter((value): value is string => Boolean(value))))
 }
 
 async function fetchWithTimeout(
@@ -187,6 +195,35 @@ async function solanaRpc(url: string, method: string, params: unknown[]) {
   }
   if (data.error) throw new Error(data.error.message ?? 'Solana RPC error.')
   return data.result
+}
+
+function getSolanaRpcUrls() {
+  return uniqueValues([
+    process.env.SOLANA_RPC_URL,
+    process.env.NEXT_PUBLIC_SOLANA_RPC_URL,
+    ...SOLANA_FALLBACK_RPC_URLS,
+  ])
+}
+
+async function solanaRpcFromAny<T>(
+  rpcUrls: string[],
+  method: string,
+  params: unknown[],
+): Promise<{ result: T; rpcUrl: string }> {
+  const errors: string[] = []
+
+  for (const rpcUrl of rpcUrls) {
+    try {
+      return {
+        result: (await solanaRpc(rpcUrl, method, params)) as T,
+        rpcUrl,
+      }
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  throw new Error(errors.join(' | ') || 'Solana RPC unavailable.')
 }
 
 async function verifyEvmTransfer(input: VerificationInput) {
@@ -469,7 +506,7 @@ async function verifySolanaTransfer(input: VerificationInput) {
     throw new Error('Invalid TX hash')
   }
 
-  const rpcUrl = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL || SOLANA_RPC_URL
+  const rpcUrls = getSolanaRpcUrls()
   const configuredReceiver = input.receiverWallet.trim()
   const envReceiver = process.env.SOLANA_DEPOSIT_ADDRESS?.trim() ?? ''
   const expectedReceiver = configuredReceiver || envReceiver
@@ -495,14 +532,14 @@ async function verifySolanaTransfer(input: VerificationInput) {
   })
 
   try {
-    const transaction = (await solanaRpc(rpcUrl, 'getTransaction', [
+    const { result: transaction, rpcUrl } = await solanaRpcFromAny<SolanaTransaction | null>(rpcUrls, 'getTransaction', [
       input.txHash,
       {
         encoding: 'jsonParsed',
         commitment: 'confirmed',
         maxSupportedTransactionVersion: 0,
       },
-    ])) as SolanaTransaction | null
+    ])
 
     if (!transaction) {
       throw new Error('Transaction not found')
@@ -563,7 +600,26 @@ async function verifySolanaTransfer(input: VerificationInput) {
       let isExpectedReceiver = tokenOwner === expectedReceiver
 
       if ((!isExpectedReceiver || tokenMint !== usdtMint) && tokenAccount) {
-        const tokenAccountInfo = await readSolanaTokenAccount(rpcUrl, tokenAccount)
+        const { result: tokenAccountInfo } = await solanaRpcFromAny<{ mint: string; owner: string }>(
+          uniqueValues([rpcUrl, ...rpcUrls]),
+          'getAccountInfo',
+          [
+            tokenAccount,
+            {
+              encoding: 'jsonParsed',
+              commitment: 'confirmed',
+            },
+          ],
+        ).then(async ({ result, rpcUrl: tokenAccountRpcUrl }) => {
+          const account = result as unknown as SolanaTokenAccountInfo | null
+          return {
+            result: {
+              mint: account?.value?.data?.parsed?.info?.mint ?? '',
+              owner: account?.value?.data?.parsed?.info?.owner ?? '',
+            },
+            rpcUrl: tokenAccountRpcUrl,
+          }
+        })
         tokenOwner = tokenAccountInfo.owner || tokenOwner
         tokenMint = tokenAccountInfo.mint || tokenMint
         isExpectedReceiver = tokenOwner === expectedReceiver && tokenMint === usdtMint
@@ -608,9 +664,11 @@ async function verifySolanaTransfer(input: VerificationInput) {
       throw new Error('Wrong token')
     }
 
-    const latestSlot = (await solanaRpc(rpcUrl, 'getSlot', [
-      { commitment: 'confirmed' },
-    ])) as number | null
+    const { result: latestSlot } = await solanaRpcFromAny<number | null>(
+      uniqueValues([rpcUrl, ...rpcUrls]),
+      'getSlot',
+      [{ commitment: 'confirmed' }],
+    )
     const confirmations =
       typeof latestSlot === 'number' && typeof transaction.slot === 'number'
         ? Math.max(1, latestSlot - transaction.slot + 1)

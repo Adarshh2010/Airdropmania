@@ -418,10 +418,18 @@ async function fetchEvmDepositsWithFallbacks(
 
 const SOLANA_USDT_MINT =
   process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+const SOLANA_FALLBACK_RPC_URLS = [
+  'https://solana-rpc.publicnode.com',
+  'https://api.mainnet-beta.solana.com',
+]
 
 type SolSignatureInfo = {
   signature?: string
   err?: unknown
+}
+
+type SolSignatureRecord = SolSignatureInfo & {
+  rpcUrl: string
 }
 
 type SolanaTokenBalance = {
@@ -471,6 +479,14 @@ async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): 
   return data.result as T
 }
 
+function getSolanaRpcUrls() {
+  return uniqueValues([
+    process.env.SOLANA_RPC_URL,
+    process.env.NEXT_PUBLIC_SOLANA_RPC_URL,
+    ...SOLANA_FALLBACK_RPC_URLS,
+  ])
+}
+
 function solanaTokenAmount(balance: SolanaTokenBalance | undefined) {
   if (!balance?.uiTokenAmount?.amount) return BigInt(0)
   return BigInt(balance.uiTokenAmount.amount)
@@ -498,7 +514,7 @@ async function getSolanaAssociatedTokenAccount(ownerAddress: string, mintAddress
  * Checks last 25 signatures.
  */
 async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandidate[]> {
-  const rpcUrl = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://solana-rpc.publicnode.com'
+  const rpcUrls = getSolanaRpcUrls()
   let associatedTokenAccount = ''
 
   try {
@@ -508,20 +524,36 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
   }
 
   const scanAddresses = uniqueValues([walletAddress, associatedTokenAccount])
-  const signaturesByHash = new Map<string, SolSignatureInfo>()
+  const signaturesByHash = new Map<string, SolSignatureRecord>()
+  const signatureErrors: string[] = []
 
   for (const address of scanAddresses) {
-    try {
-      const signatures = await solanaRpc<SolSignatureInfo[]>(rpcUrl, 'getSignaturesForAddress', [
-        address,
-        { limit: 50 },
-      ])
+    let addressQuerySucceeded = false
 
-      for (const signature of signatures) {
-        if (signature.signature) signaturesByHash.set(signature.signature, signature)
+    for (const rpcUrl of rpcUrls) {
+      try {
+        const signatures = await solanaRpc<SolSignatureInfo[]>(rpcUrl, 'getSignaturesForAddress', [
+          address,
+          { limit: 50 },
+        ])
+
+        addressQuerySucceeded = true
+        for (const signature of signatures) {
+          if (signature.signature) {
+            signaturesByHash.set(signature.signature, { ...signature, rpcUrl })
+          }
+        }
+
+        if (signatures.length > 0) break
+      } catch (err) {
+        signatureErrors.push(
+          `${describeRpcUrl(rpcUrl)} ${address.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
+        )
       }
-    } catch (err) {
-      throw new Error(`Solana signature query failed for ${address.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+
+    if (!addressQuerySucceeded) {
+      throw new Error(`Solana signature query failed: ${signatureErrors.join(' | ')}`)
     }
   }
 
@@ -536,15 +568,19 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
       batch.map(async (sig) => {
         if (!sig.signature || sig.err) return
 
-        let parsed: SolParsedTx
-        try {
-          parsed = await solanaRpc<SolParsedTx>(rpcUrl, 'getParsedTransaction', [
-            sig.signature,
-            { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 },
-          ])
-        } catch {
-          return
+        let parsed: SolParsedTx | null = null
+        for (const rpcUrl of uniqueValues([sig.rpcUrl, ...rpcUrls])) {
+          try {
+            parsed = await solanaRpc<SolParsedTx>(rpcUrl, 'getParsedTransaction', [
+              sig.signature,
+              { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 },
+            ])
+            break
+          } catch {
+            // Try the next Solana RPC. Rate limits are common on public endpoints.
+          }
         }
+        if (!parsed) return
 
         if (parsed.meta?.err) return
 

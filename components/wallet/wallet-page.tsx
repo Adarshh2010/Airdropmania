@@ -590,6 +590,11 @@ export function WalletPage() {
                                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                                   />
                                 )}
+                                {mode.id === "instant" && (
+                                  <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.75)] dark:bg-emerald-300 dark:text-[#06111b]">
+                                    Recommended
+                                  </span>
+                                )}
                                 <span className="flex items-center gap-1.5 text-xs font-bold">
                                   {mode.label}
                                 </span>

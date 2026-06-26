@@ -71,7 +71,7 @@ const erc20TransferAbi = [
   },
 ] as const;
 
-const quickAmounts = [50, 100, 250, 500];
+const quickAmounts = [200, 500, 1000, 5000];
 const pendingDepositStorageKey = "amotcx:pending-instant-deposit";
 
 const progressSteps = [
@@ -84,6 +84,11 @@ const progressSteps = [
 function truncateAddress(value: string) {
   if (value.length <= 14) return value;
   return `${value.slice(0, 6)}...${value.slice(-6)}`;
+}
+
+function formatQuickAmount(value: number) {
+  if (value >= 1000) return `$${value / 1000}k`;
+  return `$${value}`;
 }
 
 function isEvmAddress(value: string) {
@@ -784,20 +789,20 @@ export function InstantWalletDeposit({
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
             {quickAmounts.map((item) => (
               <button
                 type="button"
                 key={item}
                 onClick={() => setAmount(String(item))}
                 className={cn(
-                  "financial-nums rounded-xl border py-2 text-xs font-bold transition-all duration-200 active:scale-[0.96]",
+                  "financial-nums rounded-xl border px-1 py-2 text-[11px] font-bold transition-all duration-200 active:scale-[0.96] sm:text-xs",
                   amount === String(item)
                     ? "border-sidebar-primary bg-sidebar-primary text-white shadow-md shadow-sidebar-primary/10"
                     : "border-border bg-white dark:bg-white/[0.04] text-muted-foreground hover:border-sidebar-primary/30 hover:text-foreground",
                 )}
               >
-                +{item}
+                +{formatQuickAmount(item)}
               </button>
             ))}
           </div>

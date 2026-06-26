@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public.treasury_sweeps (
   admin_id UUID NOT NULL REFERENCES public.profiles(id),
   user_id UUID NOT NULL REFERENCES public.profiles(id),
   wallet_address TEXT NOT NULL,
-  network TEXT NOT NULL CHECK (network IN ('trc20', 'bep20', 'erc20', 'base')),
+  network TEXT NOT NULL CHECK (network IN ('trc20', 'bep20', 'erc20', 'base', 'sol')),
   token TEXT NOT NULL CHECK (token IN ('USDT', 'USDC')),
   amount NUMERIC(24, 8) NOT NULL CHECK (amount > 0),
   gas_fee NUMERIC(24, 8) NOT NULL CHECK (gas_fee >= 0),

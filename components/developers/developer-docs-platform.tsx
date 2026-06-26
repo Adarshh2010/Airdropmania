@@ -88,65 +88,207 @@ const errors = [
 ] as const
 
 const faqs = [
-  'How do I create my first sandbox quote?',
-  'Which APIs are live today?',
-  'Are production settlement APIs live?',
-  'What is the sandbox base URL?',
-  'How do I create a sandbox API key?',
-  'Can I use API keys in browser JavaScript?',
-  'How do I rotate an API key?',
-  'What happens when I revoke a key?',
-  'What networks are supported for USDT?',
-  'Why is Base listed as USDC only?',
-  'How long is a sandbox quote valid?',
-  'Does a sandbox quote reserve funds?',
-  'Does the Quotes API create an order?',
-  'How do deposits work in the product wallet?',
-  'Are deposit APIs available to partners today?',
-  'How are webhooks delivered?',
-  'Are webhooks live in production?',
-  'What webhook events are planned?',
-  'How should I verify webhook signatures?',
-  'How do I test webhooks locally?',
-  'How do I retry failed requests?',
-  'What is the request ID used for?',
-  'How do I handle 429 responses?',
-  'What timeout should my server use?',
-  'Should I implement idempotency keys?',
-  'Are idempotency keys supported today?',
-  'How do I move from sandbox to production?',
-  'What does production review require?',
-  'Can I whitelist IP addresses?',
-  'Is IP whitelisting live today?',
-  'What SDKs are available?',
-  'When will Node.js SDK be available?',
-  'Can I integrate from Python today?',
-  'Can I integrate from PHP today?',
-  'Can I integrate from Go today?',
-  'What is the rate source in sandbox?',
-  'Is the sandbox rate live market data?',
-  'Can I reset sandbox data?',
-  'Can I simulate failed orders?',
-  'Can Telegram bots use AMOTCX APIs?',
-  'Can brokers use AMOTCX APIs?',
-  'Can merchants use AMOTCX APIs?',
-  'Can exchanges use AMOTCX APIs?',
-  'What security practices are required?',
-  'Can I log request bodies?',
-  'Can I store customer payout details?',
-  'What response format do errors use?',
-  'What currencies are returned?',
-  'How do I contact support with an API issue?',
-  'How do I know if the API is healthy?',
-].map((question, index) => ({
-  question,
-  answer:
-    index < 14
-      ? 'Use the sandbox developer portal to generate a key, call Rates, then call Quotes from your backend. Current external APIs are sandbox-only and do not move funds.'
-      : index < 30
-        ? 'Treat this as an integration contract. Planned production features are marked Coming Soon until AMOTCX enables them for approved partners.'
-        : 'Follow server-side authentication, preserve request IDs, avoid logging secrets, and use the status section to confirm supported networks and current API availability.',
-}))
+  {
+    question: 'How do I create my first sandbox quote?',
+    answer: 'Generate a sandbox key in the Developer Portal, call GET /rates to confirm authentication, then POST /quotes with asset, network, amount, and payoutMethod.',
+  },
+  {
+    question: 'Which external APIs are live today?',
+    answer: 'The public external developer contract currently includes GET /rates and POST /quotes under /api/developers. Other /api/developers routes power the first-party portal UI.',
+  },
+  {
+    question: 'Are production settlement APIs live?',
+    answer: 'No public production settlement API is documented as live. Production access is approval-gated, and live order/deposit/settlement APIs are marked Coming Soon.',
+  },
+  {
+    question: 'What is the sandbox base URL?',
+    answer: `Use ${apiBase}. The app can override this with NEXT_PUBLIC_DEVELOPER_API_BASE_URL, but production docs default to the app.amotcx.com developer API path.`,
+  },
+  {
+    question: 'How do I create a sandbox API key?',
+    answer: 'Open the Developer Portal while signed in, create or initialize a workspace, then generate a sandbox key. The raw secret is shown once.',
+  },
+  {
+    question: 'Can I use API keys in browser JavaScript?',
+    answer: 'No. API keys are bearer secrets and must stay on your backend. Browser, mobile, and desktop clients should call your server instead.',
+  },
+  {
+    question: 'How do I rotate an API key?',
+    answer: 'Use the Developer Portal key rotation action. Rotation replaces the stored secret hash and returns the new raw secret once.',
+  },
+  {
+    question: 'What happens when I revoke a key?',
+    answer: 'A revoked key can no longer authenticate. Requests with that secret return authentication_error.',
+  },
+  {
+    question: 'What networks are supported for USDT quotes?',
+    answer: 'USDT quotes support trc20, bep20, erc20, and sol in the current sandbox quote implementation.',
+  },
+  {
+    question: 'Why is Base listed as USDC only?',
+    answer: 'The current sandbox asset-network map lists USDC on base. USDT on Base is not part of the developer quote contract shown by GET /rates.',
+  },
+  {
+    question: 'How long is a sandbox quote valid?',
+    answer: 'The Quotes API returns expiresAt five minutes after creation. The quote is non-binding and does not reserve funds.',
+  },
+  {
+    question: 'Does a sandbox quote reserve funds?',
+    answer: 'No. The response includes binding: false and the disclaimer says no funds are reserved or moved.',
+  },
+  {
+    question: 'Does the Quotes API create an order?',
+    answer: 'No. POST /quotes returns a quote_sandbox_* identifier only. It does not create an order or touch settlement tables.',
+  },
+  {
+    question: 'How do deposits work in the product wallet?',
+    answer: 'Deposits are part of the AMOTCX app wallet experience, not the external developer API contract. Partner deposit APIs are not documented as live.',
+  },
+  {
+    question: 'Are deposit APIs available to partners today?',
+    answer: 'No public partner deposit API is documented as live in this portal. Deposit lifecycle docs are included as architecture context only.',
+  },
+  {
+    question: 'How are webhooks delivered?',
+    answer: 'Webhook endpoint management exists in the portal, but outbound webhook delivery is not documented as live for external production integrations.',
+  },
+  {
+    question: 'Are webhooks live in production?',
+    answer: 'Not as a documented external production delivery contract. Webhook sections are clearly marked Coming Soon where delivery semantics are planned.',
+  },
+  {
+    question: 'What webhook events are planned?',
+    answer: 'The codebase defines sandbox.created, sandbox.deposit_detected, sandbox.processing, sandbox.completed, and sandbox.failed event names for sandbox simulation context.',
+  },
+  {
+    question: 'How should I verify webhook signatures?',
+    answer: 'Signature verification is planned. Do not rely on webhook signature examples until AMOTCX publishes the live delivery contract.',
+  },
+  {
+    question: 'How do I test webhooks locally?',
+    answer: 'Today you can configure webhook endpoints in the portal. Full local delivery testing instructions are Coming Soon with outbound webhook delivery.',
+  },
+  {
+    question: 'How do I retry failed requests?',
+    answer: 'Retry GET /rates and POST /quotes with exponential backoff and jitter. Respect Retry-After when the response is 429.',
+  },
+  {
+    question: 'What is the request ID used for?',
+    answer: 'Every developer API response includes requestId and X-Request-Id. Store it in logs so AMOTCX can trace support issues.',
+  },
+  {
+    question: 'How do I handle 429 responses?',
+    answer: 'Stop sending requests for the window, respect Retry-After: 60 when present, then retry with jitter.',
+  },
+  {
+    question: 'What timeout should my server use?',
+    answer: 'Use a practical server timeout such as 10 seconds for sandbox calls and make retries bounded. Do not retry indefinitely.',
+  },
+  {
+    question: 'Should I implement idempotency keys?',
+    answer: 'For current Rates and Quotes calls, idempotency keys are not required because they do not mutate financial state. They are recommended for future order APIs.',
+  },
+  {
+    question: 'Are idempotency keys supported today?',
+    answer: 'No public idempotency-key header is documented for the current external Rates and Quotes APIs.',
+  },
+  {
+    question: 'How do I move from sandbox to production?',
+    answer: 'Submit a production access request in the Developer Portal with use case, website, compliance contact, and expected monthly volume.',
+  },
+  {
+    question: 'What does production review require?',
+    answer: 'The portal collects company/workspace details, website, support contact, use case, expected monthly volume, and compliance contact.',
+  },
+  {
+    question: 'Can I whitelist IP addresses?',
+    answer: 'IP whitelisting is not documented as live. Treat it as a future production security control until AMOTCX enables it.',
+  },
+  {
+    question: 'Is IP whitelisting live today?',
+    answer: 'No. The current code uses rate limits and API-key authentication for developer endpoints.',
+  },
+  {
+    question: 'What SDKs are available?',
+    answer: 'No official SDK package is documented as released. Use the cURL, Node.js, Python, PHP, Go, or TypeScript examples directly today.',
+  },
+  {
+    question: 'When will Node.js SDK be available?',
+    answer: 'The Node.js SDK section is a planned documentation placeholder. No release date is stated in the current docs.',
+  },
+  {
+    question: 'Can I integrate from Python today?',
+    answer: 'Yes. Use HTTPS requests from your backend with the Authorization header. The docs include a requests example.',
+  },
+  {
+    question: 'Can I integrate from PHP today?',
+    answer: 'Yes. Use server-side cURL or stream requests with the Authorization header. Do not expose the key to a browser.',
+  },
+  {
+    question: 'Can I integrate from Go today?',
+    answer: 'Yes. Use net/http with a backend-held sandbox key and bounded timeouts.',
+  },
+  {
+    question: 'What is the rate source in sandbox?',
+    answer: 'GET /rates returns source: sandbox_fixed and rate: 98.7 from the current developer constants.',
+  },
+  {
+    question: 'Is the sandbox rate live market data?',
+    answer: 'No. The response disclaimer states it is a sandbox rate for integration testing and not a live settlement quote.',
+  },
+  {
+    question: 'Can I reset sandbox data?',
+    answer: 'The portal includes sandbox simulation tooling, but this docs page does not document a public external reset API.',
+  },
+  {
+    question: 'Can I simulate failed orders?',
+    answer: 'The first-party portal has sandbox run status simulation concepts. Public external order simulation APIs are not part of the live Rates/Quotes contract.',
+  },
+  {
+    question: 'Can Telegram bots use AMOTCX APIs?',
+    answer: 'Yes, from the bot server only. The bot must never send AMOTCX API keys to Telegram clients or user devices.',
+  },
+  {
+    question: 'Can brokers use AMOTCX APIs?',
+    answer: 'Yes, brokers can use sandbox Rates and Quotes to model INR estimates. Live settlement flows require production approval.',
+  },
+  {
+    question: 'Can merchants use AMOTCX APIs?',
+    answer: 'Merchants can use sandbox quote estimates today. Live merchant settlement APIs are not documented as generally available.',
+  },
+  {
+    question: 'Can exchanges use AMOTCX APIs?',
+    answer: 'Exchanges can integrate the sandbox endpoints for testing. Production access requires AMOTCX review and approval.',
+  },
+  {
+    question: 'What security practices are required?',
+    answer: 'Keep keys server-side, rotate exposed keys, avoid logging secrets, store request IDs, and apply bounded retries.',
+  },
+  {
+    question: 'Can I log request bodies?',
+    answer: 'For Rates and Quotes, log only what you need for debugging. Never log bearer keys or future sensitive payout/customer data.',
+  },
+  {
+    question: 'Can I store customer payout details?',
+    answer: 'The current external Rates and Quotes APIs do not require customer payout details. Future production integrations should store only what compliance and operations require.',
+  },
+  {
+    question: 'What response format do errors use?',
+    answer: 'Errors return an error object with code and message, plus requestId. Some 429 responses include Retry-After.',
+  },
+  {
+    question: 'What currencies are returned?',
+    answer: 'Rates uses baseCurrency USD and quoteCurrency INR. Quotes returns receiveCurrency INR.',
+  },
+  {
+    question: 'How do I contact support with an API issue?',
+    answer: 'Send the endpoint, timestamp, environment, HTTP status, and requestId. Do not send raw API keys.',
+  },
+  {
+    question: 'How do I know if the API is healthy?',
+    answer: 'Call GET /rates with a valid sandbox key. A 200 response with requestId confirms sandbox authentication and API availability.',
+  },
+]
 
 const rateSamples: Record<Language, string> = {
   cURL: `curl --fail-with-body "${apiBase}/rates" \\
@@ -441,10 +583,10 @@ export function DeveloperDocsPlatform() {
                 AMOTCX API Docs
               </div>
               <h1 className="mt-6 max-w-4xl font-display text-4xl font-semibold tracking-[-0.052em] sm:text-6xl">
-                Build verified INR settlement flows with AMOTCX.
+                Model INR settlement flows with AMOTCX sandbox APIs.
               </h1>
               <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
-                A practical integration manual for sandbox API keys, rates, quotes, architecture, errors, security, webhooks, and production readiness.
+                A practical integration manual for sandbox API keys, rates, quotes, architecture, errors, security, webhook planning, and production review readiness.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 font-semibold"><Clock3 className="h-4 w-4" />{readingMinutes} min read</span>
@@ -544,7 +686,7 @@ export function DeveloperDocsPlatform() {
               <CodeBlock label="Authorization header" code="Authorization: Bearer amx_sandbox_sk_xxxxx" />
               <InfoGrid items={[
                 [KeyRound, 'Sandbox keys', 'Prefix: amx_sandbox_sk. Valid only for sandbox Rates and Quotes.'],
-                [LockKeyhole, 'Production keys', 'Prefix: amx_live_sk. Coming Soon for approved partners only.'],
+                [LockKeyhole, 'Production keys', 'Prefix: amx_live_sk. Key management is approval-gated; public production settlement APIs are not documented as live.'],
                 [ShieldCheck, 'Best practices', 'Store in secret managers, rotate on exposure, never log raw keys, never ship keys in browser bundles.'],
                 [Clock3, 'Rate limits', 'Rates: 120/minute. Quotes: 60/minute. Authentication abuse controls also apply.'],
               ]} />

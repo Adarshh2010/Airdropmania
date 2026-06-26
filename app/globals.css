@@ -803,7 +803,7 @@ html.dark {
 
 @media (max-width: 767px) {
   .checkout-flow-page {
-    --checkout-cta-space: 4.8rem;
+    --checkout-cta-space: 7.5rem;
   }
 
   .checkout-sticky-cta {
@@ -820,7 +820,7 @@ html.dark {
 
 @media (max-height: 740px) and (max-width: 767px) {
   .checkout-flow-page {
-    --checkout-cta-space: 4.2rem;
+    --checkout-cta-space: 7rem;
     padding-top: 0.625rem;
   }
 

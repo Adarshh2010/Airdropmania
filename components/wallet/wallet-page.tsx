@@ -472,7 +472,7 @@ export function WalletPage() {
                   </p>
                   <div
                     ref={networkScrollRef}
-                    className="flex gap-2 overflow-x-auto pb-1 scrollbar-none sm:grid sm:grid-cols-5 sm:overflow-visible"
+                    className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible"
                     style={{ WebkitOverflowScrolling: "touch" }}
                   >
                     {networks.map((item) => {

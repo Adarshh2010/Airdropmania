@@ -162,7 +162,7 @@ export function Calculator() {
                 />
                 Powered by Base
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible">
                 {chains.map((chain) => (
                   <motion.button
                     key={chain.id}
@@ -171,7 +171,7 @@ export function Calculator() {
                     whileHover={reduceMotion ? undefined : { y: -2 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                     transition={{ duration: 0.16 }}
-                    className={`relative overflow-hidden rounded-lg border p-2.5 text-left transition-colors duration-200 ${
+                    className={`relative overflow-hidden rounded-lg border p-2.5 text-left transition-colors duration-200 shrink-0 min-w-[124px] sm:min-w-0 sm:shrink-0 ${
                       selectedChain === chain.id
                         ? "border-accent bg-accent/10 shadow-sm"
                         : "border-border bg-white/70 hover:border-accent/50 dark:bg-white/[0.04]"

@@ -19,7 +19,8 @@ export async function GET() {
   try {
     const adminSupabase = createOptionalServiceClient()
     if (adminSupabase) {
-      await scanForDeposits(adminSupabase, user.id)
+      // Use a shallow scan (500 blocks) for fast, frequent auto-polls
+      await scanForDeposits(adminSupabase, user.id, 500)
     }
   } catch (err) {
     console.error('[overview-auto-scan] failed:', err)

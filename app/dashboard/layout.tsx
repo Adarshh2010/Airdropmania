@@ -61,13 +61,13 @@ function guideHrefForPath(pathname: string) {
   return "/how-it-works#welcome";
 }
 
-function PageGuideButton() {
+function PageGuideButton({ className }: { className?: string }) {
   const pathname = usePathname();
 
   return (
     <Link
       href={guideHrefForPath(pathname ?? "/dashboard")}
-      className="premium-tap fixed right-4 top-[64px] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl transition-all duration-200 hover:text-sidebar-foreground active:scale-[0.985] lg:right-6 lg:top-5"
+      className={`premium-tap flex items-center justify-center transition-all duration-200 active:scale-[0.985] ${className || ""}`}
       aria-label="How this works"
       title="How this works"
     >
@@ -452,6 +452,7 @@ export default function DashboardLayout({
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          <PageGuideButton className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--dashboard-border-soft)] text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] transition-all duration-150" />
           <button
             type="button"
             aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
@@ -482,7 +483,7 @@ export default function DashboardLayout({
         onNavClick={handleNavClick}
       />
 
-      <PageGuideButton />
+      <PageGuideButton className="hidden lg:flex fixed right-6 top-5 z-30 h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl hover:text-sidebar-foreground" />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
       <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">

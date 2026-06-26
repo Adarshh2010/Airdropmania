@@ -861,7 +861,7 @@ export function CheckoutFlow() {
                       <m.div
                         key={method.id}
                         whileTap={disabled ? undefined : { scale: 0.99 }}
-                        className={`flex w-full flex-wrap items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
+                        className={`flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 ${
                           disabled
                             ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55 dark:border-red-400/25 dark:bg-red-950/15"
                             : selected
@@ -869,90 +869,104 @@ export function CheckoutFlow() {
                               : "border-sidebar-border bg-white dark:border-emerald-400/18 dark:bg-black/20"
                         }`}
                       >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                          <PaymentIcon type={method.type} />
-                        </div>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => setSelectedPayout(method.id)}
-                          className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
-                        >
-                          <p className="font-semibold text-sidebar-foreground">
-                            <span className="inline-flex flex-wrap items-center gap-2">
-                              {method.name}
-                              {method.type === "cdm" && (
-                                <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
-                                  Recommended
-                                </span>
-                              )}
-                            </span>
-                          </p>
-                          <p className="text-sm text-sidebar-foreground/55">{method.details}</p>
-                          {disabled && (
-                            <p className="mt-1.5 text-xs font-semibold text-red-600">
-                              {method.disabledReason}
-                            </p>
-                          )}
-                        </button>
-                        {method.type === "cdm" && cdmMethods.length > 1 && (
-                          <select
-                            value={selectedCdm?.id ?? ""}
-                            onChange={(event) => {
-                              setSelectedCdmId(event.target.value);
-                              setSelectedPayout(method.id);
-                            }}
-                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
-                          >
-                            {cdmMethods.map((cdm) => (
-                              <option key={cdm.id} value={cdm.id}>
-                                {cdm.bankName || "CDM"} · {cdm.accountNumber.slice(-4)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {method.type === "bank" && bankMethods.length > 1 && (
-                          <select
-                            value={selectedBank?.id ?? ""}
-                            onChange={(event) => {
-                              setSelectedBankId(event.target.value);
-                              setSelectedPayout(method.id);
-                            }}
-                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
-                          >
-                            {bankMethods.map((bank) => (
-                              <option key={bank.id} value={bank.id}>
-                                {bank.bankName || "Bank"} · {bank.accountNumber.slice(-4)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {method.type === "upi" && upiMethods.length > 1 && (
-                          <select
-                            value={selectedUpi?.id ?? ""}
-                            onChange={(event) => {
-                              setSelectedUpiId(event.target.value);
-                              setSelectedPayout(method.id);
-                            }}
-                            className="h-10 max-w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
-                          >
-                            {upiMethods.map((upi) => (
-                              <option key={upi.id} value={upi.id}>
-                                {upi.upiId}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {method.disabledReason === "Add Payment Method" && (
+                        <div className="flex items-center gap-3 w-full sm:flex-1 sm:min-w-0">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                            <PaymentIcon type={method.type} />
+                          </div>
                           <button
                             type="button"
-                            onClick={() => router.push("/payment-methods")}
-                            className="shrink-0 rounded-xl border border-sidebar-border bg-white px-3 py-2 text-xs font-semibold text-sidebar-primary transition hover:bg-emerald-50"
+                            disabled={disabled}
+                            onClick={() => setSelectedPayout(method.id)}
+                            className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
                           >
-                            Add
+                            <p className="font-semibold text-sidebar-foreground">
+                              <span className="inline-flex flex-wrap items-center gap-2">
+                                {method.name}
+                                {method.type === "cdm" && (
+                                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
+                                    Recommended
+                                  </span>
+                                )}
+                              </span>
+                            </p>
+                            <p className="text-sm text-sidebar-foreground/55 truncate">{method.details}</p>
+                            {disabled && (
+                              <p className="mt-1.5 text-xs font-semibold text-red-600">
+                                {method.disabledReason}
+                              </p>
+                            )}
                           </button>
-                        )}
-                        {selected && !disabled && <Check className="h-5 w-5 text-sidebar-primary" />}
+                          {selected && !disabled && (
+                            <div className="sm:hidden ml-auto">
+                              <Check className="h-5 w-5 text-sidebar-primary shrink-0" />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 w-full sm:w-auto sm:shrink-0">
+                          {method.type === "cdm" && cdmMethods.length > 1 && (
+                            <select
+                              value={selectedCdm?.id ?? ""}
+                              onChange={(event) => {
+                                setSelectedCdmId(event.target.value);
+                                setSelectedPayout(method.id);
+                              }}
+                              className="h-10 w-full sm:w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
+                            >
+                              {cdmMethods.map((cdm) => (
+                                <option key={cdm.id} value={cdm.id}>
+                                  {cdm.bankName || "CDM"} · {cdm.accountNumber.slice(-4)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {method.type === "bank" && bankMethods.length > 1 && (
+                            <select
+                              value={selectedBank?.id ?? ""}
+                              onChange={(event) => {
+                                setSelectedBankId(event.target.value);
+                                setSelectedPayout(method.id);
+                              }}
+                              className="h-10 w-full sm:w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
+                            >
+                              {bankMethods.map((bank) => (
+                                <option key={bank.id} value={bank.id}>
+                                  {bank.bankName || "Bank"} · {bank.accountNumber.slice(-4)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {method.type === "upi" && upiMethods.length > 1 && (
+                            <select
+                              value={selectedUpi?.id ?? ""}
+                              onChange={(event) => {
+                                setSelectedUpiId(event.target.value);
+                                setSelectedPayout(method.id);
+                              }}
+                              className="h-10 w-full sm:w-[150px] rounded-xl border border-sidebar-border bg-white px-3 text-xs font-semibold text-sidebar-foreground outline-none transition focus:border-sidebar-primary dark:border-emerald-400/20 dark:bg-[#0b1511] dark:text-emerald-50"
+                            >
+                              {upiMethods.map((upi) => (
+                                <option key={upi.id} value={upi.id}>
+                                  {upi.upiId}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {method.disabledReason === "Add Payment Method" && (
+                            <button
+                              type="button"
+                              onClick={() => router.push("/payment-methods")}
+                              className="h-10 w-full sm:w-auto shrink-0 rounded-xl border border-sidebar-border bg-white px-3 py-2 text-xs font-semibold text-sidebar-primary transition hover:bg-emerald-50"
+                            >
+                              Add
+                            </button>
+                          )}
+                          {selected && !disabled && (
+                            <div className="hidden sm:block">
+                              <Check className="h-5 w-5 text-sidebar-primary" />
+                            </div>
+                          )}
+                        </div>
                       </m.div>
                     );
                   })}

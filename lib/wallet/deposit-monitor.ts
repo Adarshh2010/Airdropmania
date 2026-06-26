@@ -215,6 +215,7 @@ async function fetchEvmDeposits(
   decimals: number,
   network: string,
   asset: string,
+  scanDepth: number = 200_000,
 ): Promise<DepositCandidate[]> {
   if (!rpcUrl) return []
 
@@ -227,8 +228,8 @@ async function fetchEvmDeposits(
   }
   const latest = Number(BigInt(latestHex))
 
-  // Scan last 200,000 blocks (~7 days on BSC, ~28 days on ETH)
-  const SCAN_DEPTH = 200_000
+  // Scan last scanDepth blocks
+  const SCAN_DEPTH = scanDepth
   const CHUNK_SIZE = 10_000  // 10k blocks per RPC call to avoid timeouts
   const scanFrom = Math.max(0, latest - SCAN_DEPTH)
 
@@ -507,6 +508,7 @@ async function creditDeposit(
 export async function scanForDeposits(
   adminSupabase: SupabaseClient,
   userId?: string,
+  scanDepth?: number,
 ): Promise<ScanResult> {
   const errors: string[] = []
   let depositsFound = 0
@@ -559,6 +561,7 @@ export async function scanForDeposits(
                 decimals,
                 cfg.network,
                 cfg.asset,
+                scanDepth,
               ).catch((err) => {
                 errors.push(
                   `EVM scan error [${cfg.network}] ${row.address.slice(0, 8)}: ${

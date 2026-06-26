@@ -404,9 +404,9 @@ function HeroSection() {
               ))}
             </div>
 
-            <div className="mt-7 grid grid-cols-3 gap-2 sm:mt-9 sm:grid-cols-5 sm:gap-4">
+            <div className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-3 sm:mt-9 sm:grid sm:grid-cols-5 sm:gap-4">
               {trustStats.map((stat) => (
-                <div key={stat.label} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 transition-transform duration-200 hover:-translate-y-0.5 sm:gap-3">
+                <div key={stat.label} className="flex min-w-[70px] max-w-[85px] sm:max-w-none flex-col items-center gap-2 rounded-2xl p-2 transition-transform duration-200 hover:-translate-y-0.5 sm:gap-3">
                   <Image
                     src={stat.image}
                     alt={stat.label}

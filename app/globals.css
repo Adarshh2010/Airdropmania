@@ -596,7 +596,6 @@ html.dark {
     0 1px 0 oklch(1 0 0 / 0.88) inset,
     0 18px 46px -36px oklch(0.18 0.024 245 / 0.28);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-  contain: paint;
 }
 
 .dashboard-card:active {
@@ -628,11 +627,18 @@ html.dark {
     linear-gradient(145deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
 }
 
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 .premium-tap {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-  cursor: pointer;
 }
 
 .premium-tap:active {
@@ -735,7 +741,6 @@ html.dark {
   min-width: 0;
   max-width: 72rem;
   margin-inline: auto;
-  overflow-anchor: none;
 }
 
 .dashboard-page-inner-narrow {
@@ -1031,7 +1036,6 @@ html.dark {
   background: var(--dashboard-panel-bg);
   box-shadow: 0 16px 42px -36px rgba(18, 25, 32, 0.34), inset 0 1px 0 rgba(255,255,255,0.72);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
-  contain: paint;
 }
 
 .dark .dashboard-compact-card {
@@ -1067,47 +1071,11 @@ html.dark {
   .premium-card,
   .dashboard-compact-card {
     border-radius: 1.125rem;
-    box-shadow: 0 12px 30px -26px rgba(18, 25, 32, 0.26), inset 0 1px 0 rgba(255,255,255,0.58);
-    transition-duration: 110ms;
   }
 
   .dashboard-page-subtitle {
     font-size: 0.8125rem;
   }
-
-  .premium-tap {
-    transition-duration: 90ms;
-  }
-}
-
-[data-low-power="true"] {
-  --dashboard-panel-shadow: 0 10px 26px -24px rgba(18,25,32,0.28);
-  --dashboard-shadow: 8px 0 28px -26px rgba(18,25,32,0.24);
-  --dashboard-topbar-shadow: 0 8px 22px -20px rgba(18,25,32,0.22);
-}
-
-[data-low-power="true"] .dashboard-card,
-[data-low-power="true"] .premium-card,
-[data-low-power="true"] .dashboard-compact-card {
-  box-shadow: 0 8px 24px -22px rgba(18,25,32,0.22);
-  transition-duration: 80ms;
-}
-
-[data-low-power="true"] .premium-shimmer::after,
-[data-low-power="true"] .animate-soft-pulse,
-[data-low-power="true"] .sidebar-rate-orbit::before {
-  animation: none !important;
-}
-
-[data-low-power="true"] aside,
-[data-low-power="true"] header {
-  backdrop-filter: blur(8px) saturate(125%) !important;
-  -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
-}
-
-[data-low-power="true"] .premium-tap,
-[data-low-power="true"] .premium-row {
-  transition-duration: 80ms;
 }
 
 .fintech-surface {
@@ -1124,7 +1092,8 @@ html.dark {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  content-visibility: visible;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 .home-section-divider::before {
@@ -1133,9 +1102,14 @@ html.dark {
   z-index: 3;
   inset-inline: 0;
   top: 0;
-  height: 0;
+  height: 1px;
   pointer-events: none;
-  background: transparent;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--border) 82%, transparent),
+    transparent
+  );
 }
 
 .home-section-light {
@@ -1159,7 +1133,12 @@ html.dark {
 }
 
 .dark .home-section-divider::before {
-  background: transparent;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(64 78 94 / 0.72),
+    transparent
+  );
 }
 
 .dark .home-section-light {

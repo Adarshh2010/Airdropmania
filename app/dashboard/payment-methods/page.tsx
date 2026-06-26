@@ -9,7 +9,6 @@ import {
   Building,
   Check,
   Edit2,
-  Loader2,
   Plus,
   QrCode,
   Smartphone,
@@ -83,7 +82,6 @@ export default function PaymentMethodsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [qrFile, setQrFile] = useState<File | null>(null);
   const [qrPreviewUrl, setQrPreviewUrl] = useState("");
-  const [showSuccessAnimation, setShowSuccessAnimation] = useState(false);
 
   useEffect(() => {
     if (!user.id) return;
@@ -99,18 +97,6 @@ export default function PaymentMethodsPage() {
       cancelled = true;
     };
   }, [user.id]);
-
-  // Lock body scroll when modal is open
-  useEffect(() => {
-    if (isModalOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isModalOpen]);
 
   const resetForm = () => {
     setFormData({
@@ -260,10 +246,6 @@ export default function PaymentMethodsPage() {
       );
       setIsModalOpen(false);
       resetForm();
-      
-      // Show success animation
-      setShowSuccessAnimation(true);
-      setTimeout(() => setShowSuccessAnimation(false), 2000);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to save payment method");
     } finally {
@@ -437,47 +419,43 @@ export default function PaymentMethodsPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: premiumEase }}
           />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
-            <motion.div
-              className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-[1.5rem] border border-sidebar-border bg-sidebar p-4 sm:p-6 shadow-2xl"
-              initial={{ opacity: 0, scale: 0.96, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 18 }}
-              transition={{ duration: 0.2, ease: premiumEase }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-5 sm:mb-6">
-                <h3 className="text-base sm:text-lg font-semibold text-sidebar-foreground">
-                  {editingId ? "Edit" : "Add"} {sectionMeta[modalType].title}
-                </h3>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isSaving}
-                  className="h-9 w-9 text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                >
-                  <X className="w-5 h-5" />
-                </Button>
-              </div>
+          <motion.div
+            className="fixed inset-x-4 top-1/2 z-50 max-w-md mx-auto max-h-[calc(100svh-2rem)] -translate-y-1/2 overflow-y-auto rounded-[1.5rem] border border-sidebar-border bg-sidebar p-5 shadow-2xl sm:p-6"
+            initial={{ opacity: 0, scale: 0.96, y: "-46%" }}
+            animate={{ opacity: 1, scale: 1, y: "-50%" }}
+            exit={{ opacity: 0, scale: 0.96, y: "-46%" }}
+            transition={{ duration: 0.2, ease: premiumEase }}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold text-sidebar-foreground">
+                {editingId ? "Edit" : "Add"} {sectionMeta[modalType].title}
+              </h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsModalOpen(false)}
+                className="text-sidebar-foreground/60 hover:text-sidebar-foreground"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
 
-              <div className="space-y-3.5 sm:space-y-4">
+            <div className="space-y-4">
               {modalType !== "upi" ? (
                 <>
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">Bank Name</Label>
+                    <Label className="dashboard-label">Bank Name</Label>
                     <Input
                       value={formData.bankName}
                       onChange={(event) =>
                         setFormData({ ...formData, bankName: event.target.value })
                       }
                       placeholder="e.g., HDFC Bank"
-                      disabled={isSaving}
-                      className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">
+                    <Label className="dashboard-label">
                       Account Number
                     </Label>
                     <Input
@@ -488,26 +466,24 @@ export default function PaymentMethodsPage() {
                       inputMode="numeric"
                       pattern="[0-9]*"
                       placeholder="Enter account number"
-                      disabled={isSaving}
-                      className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   {modalType === "bank" && (
                     <div>
-                      <Label className="dashboard-label text-xs sm:text-sm">IFSC Code</Label>
+                      <Label className="dashboard-label">IFSC Code</Label>
                       <Input
                         value={formData.ifscCode}
                         onChange={(event) =>
                           setFormData({ ...formData, ifscCode: event.target.value })
                         }
                         placeholder="e.g., HDFC0001234"
-                        disabled={isSaving}
-                        className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                        className="dashboard-field mt-2"
                       />
                     </div>
                   )}
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">
+                    <Label className="dashboard-label">
                       Account Holder Name
                     </Label>
                     <Input
@@ -516,27 +492,25 @@ export default function PaymentMethodsPage() {
                         setFormData({ ...formData, accountHolder: event.target.value })
                       }
                       placeholder="Name as per bank records"
-                      disabled={isSaving}
-                      className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                 </>
               ) : (
                 <>
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">UPI ID</Label>
+                    <Label className="dashboard-label">UPI ID</Label>
                     <Input
                       value={formData.upiId}
                       onChange={(event) =>
                         setFormData({ ...formData, upiId: event.target.value })
                       }
                       placeholder="e.g., yourname@upi"
-                      disabled={isSaving}
-                      className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">
+                    <Label className="dashboard-label">
                       Account Holder Name
                     </Label>
                     <Input
@@ -545,21 +519,19 @@ export default function PaymentMethodsPage() {
                         setFormData({ ...formData, accountHolder: event.target.value })
                       }
                       placeholder="Your name"
-                      disabled={isSaving}
-                      className="dashboard-field mt-1.5 sm:mt-2 text-sm sm:text-base"
+                      className="dashboard-field mt-2"
                     />
                   </div>
                   <div>
-                    <Label className="dashboard-label text-xs sm:text-sm">UPI QR</Label>
-                    <label className={`premium-tap mt-1.5 sm:mt-2 flex cursor-pointer items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-2.5 sm:p-3 transition hover:bg-sidebar-accent/75 ${isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
+                    <Label className="dashboard-label">UPI QR</Label>
+                    <label className="premium-tap mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/55 p-3 transition hover:bg-sidebar-accent">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         className="sr-only"
-                        disabled={isSaving}
                         onChange={(event) => handleQrFileChange(event.target.files?.[0])}
                       />
-                      <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg sm:rounded-xl bg-white ring-1 ring-sidebar-border dark:bg-white/[0.06]">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-sidebar-border dark:bg-white/[0.06]">
                         {qrPreviewUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -568,85 +540,49 @@ export default function PaymentMethodsPage() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <QrCode className="h-5 w-5 sm:h-6 sm:w-6 text-sidebar-foreground/55" />
+                          <QrCode className="h-6 w-6 text-sidebar-foreground/55" />
                         )}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-sm font-semibold text-sidebar-foreground">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-sidebar-foreground">
                           Upload QR image
                         </p>
-                        <p className="text-[10px] sm:text-xs text-sidebar-foreground/55 mt-0.5">
+                        <p className="text-xs text-sidebar-foreground/55">
                           Required for UPI payouts. PNG, JPG, or WebP.
                         </p>
                       </div>
-                      <UploadCloud className="ml-auto h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-sidebar-foreground/45" />
+                      <UploadCloud className="ml-auto h-5 w-5 shrink-0 text-sidebar-foreground/45" />
                     </label>
                   </div>
                 </>
               )}
 
               {formError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs sm:text-sm font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100 break-words">
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100">
                   {formError}
-                </div>
+                </p>
               )}
 
-              <div className="flex gap-2.5 sm:gap-3 pt-3 sm:pt-4">
+              <div className="flex gap-3 pt-4">
                 <Button
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
-                  disabled={isSaving}
-                  className="min-h-10 sm:min-h-11 flex-1 rounded-xl text-sm sm:text-base border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+                  className="min-h-11 flex-1 rounded-xl border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
                 >
                   Cancel
                 </Button>
                 <Button
                   onClick={() => void handleSave()}
                   disabled={isSaving}
-                  className="min-h-10 sm:min-h-11 flex-1 rounded-xl text-sm sm:text-base bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2 relative"
+                  className="min-h-11 flex-1 rounded-xl bg-sidebar-primary hover:bg-sidebar-primary/90 gap-2"
                 >
-                  {isSaving ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Saving...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Save</span>
-                    </>
-                  )}
+                  <Check className="w-4 h-4" />
+                  {isSaving ? "Saving" : "Save"}
                 </Button>
               </div>
-              </div>
-            </motion.div>
-          </div>
-        </>
-        )}
-      </AnimatePresence>
-
-      {/* Success Animation Toast */}
-      <AnimatePresence>
-        {showSuccessAnimation && (
-          <motion.div
-            className="fixed top-4 sm:top-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border border-emerald-200 bg-emerald-50 px-4 sm:px-5 py-3 sm:py-3.5 shadow-2xl dark:border-emerald-400/30 dark:bg-emerald-950/90 mx-3 max-w-[calc(100vw-1.5rem)]"
-            initial={{ opacity: 0, y: -20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.9 }}
-            transition={{ duration: 0.3, ease: premiumEase }}
-          >
-            <motion.div
-              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-emerald-500 shrink-0"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.1, type: "spring", stiffness: 200, damping: 15 }}
-            >
-              <Check className="h-4 w-4 sm:h-5 sm:w-5 text-white" strokeWidth={3} />
-            </motion.div>
-            <p className="text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-50">
-              Payment method saved successfully!
-            </p>
+            </div>
           </motion.div>
+        </>
         )}
       </AnimatePresence>
     </div>

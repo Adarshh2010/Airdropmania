@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, memo } from "react";
+import { useMemo, memo } from "react";
 import QRCode from "qrcode";
 
 type QrAddressProps = {
@@ -12,7 +12,7 @@ type QrAddressProps = {
 };
 
 /**
- * Renders a QR code from a wallet address using canvas.
+ * Renders a QR code from a wallet address using SVG for instant, crisp rendering.
  * Memoized — only re-renders when address or size changes.
  */
 export const QrAddress = memo(function QrAddress({
@@ -21,26 +21,33 @@ export const QrAddress = memo(function QrAddress({
   logo,
   className,
 }: QrAddressProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const qr = useMemo(() => {
+    if (!address) return null;
+    try {
+      return QRCode.create(address, {
+        errorCorrectionLevel: logo ? "H" : "M",
+      });
+    } catch (e) {
+      console.error("Failed to generate QR code", e);
+      return null;
+    }
+  }, [address, logo]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !address) return;
+  const pathData = useMemo(() => {
+    if (!qr) return "";
+    const qrSize = qr.modules.size;
+    const paths: string[] = [];
+    for (let r = 0; r < qrSize; r++) {
+      for (let c = 0; c < qrSize; c++) {
+        if (qr.modules.get(r, c)) {
+          paths.push(`M${c},${r}h1v1h-1z`);
+        }
+      }
+    }
+    return paths.join(" ");
+  }, [qr]);
 
-    QRCode.toCanvas(canvas, address, {
-      width: size,
-      margin: 2,
-      color: {
-        dark: "#1a1a2e",
-        light: "#ffffff",
-      },
-      errorCorrectionLevel: logo ? "H" : "M",
-    }).catch(() => {
-      // Silently fail — canvas stays blank
-    });
-  }, [address, size, logo]);
-
-  if (!address) {
+  if (!address || !qr) {
     return (
       <div
         className={className}
@@ -53,17 +60,22 @@ export const QrAddress = memo(function QrAddress({
     );
   }
 
+  const qrSize = qr.modules.size;
+
   return (
     <div className={className} style={{ width: size, height: size, position: "relative" }}>
-      <canvas
-        ref={canvasRef}
+      <svg
+        viewBox={`0 0 ${qrSize} ${qrSize}`}
+        className="w-full h-full"
         style={{
-          width: size,
-          height: size,
           borderRadius: 12,
           display: "block",
+          background: "#ffffff",
         }}
-      />
+        shapeRendering="crispEdges"
+      >
+        <path d={pathData} fill="#1a1a2e" />
+      </svg>
       {logo && (
         <div
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-1 shadow-sm ring-1 ring-black/5"
@@ -74,6 +86,7 @@ export const QrAddress = memo(function QrAddress({
             src={logo}
             alt=""
             className="h-full w-full object-contain"
+            decoding="sync"
           />
         </div>
       )}

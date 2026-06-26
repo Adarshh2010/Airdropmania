@@ -203,7 +203,7 @@ export default function PaymentMethodsPage() {
       const upiQrUrl =
         modalType === "upi" && qrFile
           ? await uploadUpiQr(user.id, qrFile)
-          : formData.upiQrUrl;
+          : formData.upiQrUrl || null;
       const saved = editingId
         ? await updatePaymentMethod(user.id, editingId, {
             bankName: modalType === "upi" ? undefined : formData.bankName,

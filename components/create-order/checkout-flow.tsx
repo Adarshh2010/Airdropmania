@@ -459,7 +459,7 @@ export function CheckoutFlow() {
               account_number: null,
               ifsc: null,
               upi: selectedUpi.upiId,
-              upi_qr_url: selectedUpi.upiQrUrl,
+              upi_qr_url: selectedUpi.upiQrUrl || null,
             } satisfies PaymentSnapshot)
           : null,
       },

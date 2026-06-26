@@ -141,7 +141,7 @@ export async function insertPaymentMethod(
     | {
         type: 'upi'
         upiId: string
-        upiQrUrl: string
+        upiQrUrl: string | null
         accountHolder: string
       },
 ) {
@@ -183,7 +183,7 @@ export async function insertPaymentMethod(
           user_id: userId,
           type: 'upi',
           upi_id: input.upiId,
-          upi_qr_url: input.upiQrUrl,
+          upi_qr_url: input.upiQrUrl || null,
           account_holder: input.accountHolder,
           bank_name: null,
           account_number: null,
@@ -210,7 +210,7 @@ export async function updatePaymentMethod(
     accountNumber?: string
     ifscCode?: string
     upiId?: string
-    upiQrUrl?: string
+    upiQrUrl?: string | null
     accountHolder?: string
   },
 ) {
@@ -221,7 +221,7 @@ export async function updatePaymentMethod(
     updates.account_number = input.accountNumber
   if (input.ifscCode !== undefined) updates.ifsc = input.ifscCode
   if (input.upiId !== undefined) updates.upi_id = input.upiId
-  if (input.upiQrUrl !== undefined) updates.upi_qr_url = input.upiQrUrl
+  if (input.upiQrUrl !== undefined) updates.upi_qr_url = input.upiQrUrl || null
   if (input.accountHolder !== undefined)
     updates.account_holder = input.accountHolder
 

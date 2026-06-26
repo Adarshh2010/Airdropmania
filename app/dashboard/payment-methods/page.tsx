@@ -153,10 +153,6 @@ export default function PaymentMethodsPage() {
     if (modalType === "upi") {
       if (!required(formData.upiId, "UPI ID")) return false;
       if (!required(formData.accountHolder, "Account Holder Name")) return false;
-      if (!qrFile && !formData.upiQrUrl) {
-        setFormError("Upload UPI QR");
-        return false;
-      }
       return true;
     }
 
@@ -548,7 +544,7 @@ export default function PaymentMethodsPage() {
                           Upload QR image
                         </p>
                         <p className="text-xs text-sidebar-foreground/55">
-                          Required for UPI payouts. PNG, JPG, or WebP.
+                          Optional. PNG, JPG, or WebP.
                         </p>
                       </div>
                       <UploadCloud className="ml-auto h-5 w-5 shrink-0 text-sidebar-foreground/45" />

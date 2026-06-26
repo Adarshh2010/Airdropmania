@@ -448,8 +448,6 @@ export function CheckoutFlow() {
         maxInr: null,
         disabledReason: !selectedUpi
           ? "Add Payment Method"
-          : !selectedUpi.upiQrUrl
-            ? "Upload UPI QR in Payment Methods"
           : amountInr < UPI_MIN_INR
             ? "Minimum ₹3,000 required"
             : null,

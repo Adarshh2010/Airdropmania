@@ -63,7 +63,7 @@ interface SweepWalletItem {
     fullName: string;
   };
   walletAddress: string;
-  network: "trc20" | "bep20" | "erc20" | "base";
+  network: "trc20" | "bep20" | "erc20" | "base" | "sol";
   token: "USDT" | "USDC";
   balance: number;
   nativeBalance: number;
@@ -115,6 +115,7 @@ function explorerUrl(network: string, txHash: string) {
   if (network === "bep20") return `https://bscscan.com/tx/${txHash}`;
   if (network === "erc20") return `https://etherscan.io/tx/${txHash}`;
   if (network === "base") return `https://basescan.org/tx/${txHash}`;
+  if (network === "sol") return `https://solscan.io/tx/${txHash}`;
   return "#";
 }
 
@@ -123,6 +124,7 @@ function networkLabel(net: string) {
   if (net === "bep20") return "BSC BEP20";
   if (net === "erc20") return "ETH ERC20";
   if (net === "base") return "Base";
+  if (net === "sol") return "Solana";
   return net.toUpperCase();
 }
 
@@ -622,6 +624,8 @@ export default function AdminWalletPage() {
                                 ? "bg-amber-500/10 text-amber-600 ring-amber-500/20"
                                 : item.network === "erc20"
                                 ? "bg-indigo-500/10 text-indigo-600 ring-indigo-500/20"
+                                : item.network === "sol"
+                                ? "bg-purple-500/10 text-purple-600 ring-purple-500/20"
                                 : "bg-red-500/10 text-red-600 ring-red-500/20"
                             )}
                           >

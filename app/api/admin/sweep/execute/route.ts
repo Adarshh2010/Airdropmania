@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const { network, token, derivationIndex, userId, walletAddress } = body
 
     // 2. Validate parameters
-    if (!network || !['trc20', 'bep20', 'erc20', 'base'].includes(network)) {
+    if (!network || !['trc20', 'bep20', 'erc20', 'base', 'sol'].includes(network)) {
       return jsonError('Invalid network parameter.', 400)
     }
 

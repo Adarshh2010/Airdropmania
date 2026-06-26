@@ -199,6 +199,79 @@ export async function GET() {
             }
           })()
         )
+      } else if (row.network === 'sol') {
+        promises.push(
+          (async () => {
+            try {
+              const state = await SweepService.fetchSubWalletState('sol', row.address)
+
+              const { data: latestSweep } = await supabase
+                .from('treasury_sweeps')
+                .select('status, tx_hash, error_message, updated_at')
+                .eq('wallet_address', row.address)
+                .eq('network', 'sol')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle()
+
+              const { data: lastDeposit } = await supabase
+                .from('detected_deposits')
+                .select('amount, credited_at')
+                .eq('user_deposit_address_id', row.id)
+                .eq('network', 'sol')
+                .order('detected_at', { ascending: false })
+                .limit(1)
+                .maybeSingle()
+
+              return {
+                id: `${row.id}_sol`,
+                addressId: row.id,
+                user: userLite,
+                walletAddress: row.address,
+                network: 'sol',
+                token: state.token,
+                balance: state.balance,
+                nativeBalance: state.nativeBalance,
+                nativeAsset: state.nativeAsset,
+                gasFeeEstimate: state.gasFeeEstimate,
+                isNativeBalanceSufficient: state.isNativeBalanceSufficient,
+                treasuryAddress: state.treasuryAddress,
+                derivationIndex: row.derivation_index,
+                lastDeposit: lastDeposit
+                  ? {
+                      amount: Number(lastDeposit.amount),
+                      date: lastDeposit.credited_at,
+                    }
+                  : null,
+                sweepStatus: latestSweep?.status || 'not_started',
+                sweepTxHash: latestSweep?.tx_hash || null,
+                sweepError: latestSweep?.error_message || null,
+                sweepUpdatedAt: latestSweep?.updated_at || null,
+              }
+            } catch (err) {
+              return {
+                id: `${row.id}_sol`,
+                addressId: row.id,
+                user: userLite,
+                walletAddress: row.address,
+                network: 'sol',
+                token: 'USDT',
+                balance: 0,
+                nativeBalance: 0,
+                nativeAsset: 'SOL',
+                gasFeeEstimate: 0,
+                isNativeBalanceSufficient: false,
+                treasuryAddress: '',
+                derivationIndex: row.derivation_index,
+                lastDeposit: null,
+                sweepStatus: 'failed',
+                sweepTxHash: null,
+                sweepError: err instanceof Error ? err.message : 'Query failed',
+                sweepUpdatedAt: new Date().toISOString(),
+              }
+            }
+          })()
+        )
       }
     }
 

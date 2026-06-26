@@ -6,7 +6,7 @@ import bs58 from 'bs58'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { fetchWalletDepositConfig } from '@/lib/db/settings'
 import { OFFICIAL_WALLET_DEPOSIT_CONFIG } from '@/lib/wallet/deposit-config'
-import { deriveEvmPrivateKey, deriveTronPrivateKey } from './hd-wallet'
+import { deriveEvmPrivateKey, deriveTronPrivateKey, deriveSolanaKeypair } from './hd-wallet'
 
 async function getWalletsConfigSafe() {
   try {
@@ -20,8 +20,77 @@ async function getWalletsConfigSafe() {
 // Types & Config
 // ---------------------------------------------------------------------------
 
-export type SweepNetwork = 'trc20' | 'bep20' | 'erc20' | 'base'
+export type SweepNetwork = 'trc20' | 'bep20' | 'erc20' | 'base' | 'sol'
 export type SweepToken = 'USDT' | 'USDC'
+
+// ---------------------------------------------------------------------------
+// Solana Helper Configs & Queries
+// ---------------------------------------------------------------------------
+
+async function getSolanaSolBalance(rpcUrl: string, address: string): Promise<number> {
+  try {
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getBalance',
+        params: [address, { commitment: 'confirmed' }]
+      }),
+      cache: 'no-store'
+    })
+    if (!response.ok) return 0
+    const data = (await response.json()) as { result?: { value?: number } }
+    const lamports = data.result?.value ?? 0
+    return lamports / 1_000_000_000 // 9 decimals
+  } catch {
+    return 0
+  }
+}
+
+async function getSolanaUsdtBalance(rpcUrl: string, ownerAddress: string, mintAddress: string): Promise<number> {
+  try {
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getTokenAccountsByOwner',
+        params: [
+          ownerAddress,
+          { mint: mintAddress },
+          { encoding: 'jsonParsed', commitment: 'confirmed' }
+        ]
+      }),
+      cache: 'no-store'
+    })
+    if (!response.ok) return 0
+    const data = (await response.json()) as {
+      result?: {
+        value?: Array<{
+          account?: {
+            data?: {
+              parsed?: {
+                info?: {
+                  tokenAmount?: {
+                    uiAmount?: number
+                  }
+                }
+              }
+            }
+          }
+        }>
+      }
+    }
+    const accounts = data.result?.value || []
+    if (accounts.length === 0) return 0
+    return accounts[0]?.account?.data?.parsed?.info?.tokenAmount?.uiAmount ?? 0
+  } catch {
+    return 0
+  }
+}
 
 export interface SubWalletState {
   walletAddress: string
@@ -164,6 +233,27 @@ export class SweepService {
         balance,
         nativeBalance,
         nativeAsset: 'TRX',
+        gasFeeEstimate,
+        isNativeBalanceSufficient,
+        treasuryAddress,
+      }
+    } else if (network === 'sol') {
+      const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'
+      const mintAddress = process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+      const balance = await getSolanaUsdtBalance(rpcUrl, walletAddress, mintAddress)
+      const nativeBalance = await getSolanaSolBalance(rpcUrl, walletAddress)
+      
+      // Safe SOL fee estimation is 0.00001 SOL
+      const gasFeeEstimate = 0.00001
+      const isNativeBalanceSufficient = nativeBalance >= gasFeeEstimate
+
+      return {
+        walletAddress,
+        network,
+        token: 'USDT',
+        balance,
+        nativeBalance,
+        nativeAsset: 'SOL',
         gasFeeEstimate,
         isNativeBalanceSufficient,
         treasuryAddress,
@@ -451,6 +541,106 @@ export class SweepService {
           success: true,
           txHash,
           amount: walletState.balance,
+          gasFee: walletState.gasFeeEstimate,
+          treasuryAddress,
+        }
+
+      } else if (network === 'sol') {
+        // Solana Sweep Execution
+        const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'
+        const mintStr = process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+
+        const { Connection, PublicKey, Keypair, Transaction, sendAndConfirmTransaction } = await import('@solana/web3.js')
+        const { getAssociatedTokenAddressSync, createTransferInstruction, createAssociatedTokenAccountInstruction, getAccount } = await import('@solana/spl-token')
+
+        const connection = new Connection(rpcUrl, 'confirmed')
+
+        // 1. Setup signing account
+        const { secretKey } = deriveSolanaKeypair(derivationIndex)
+        const fromKeypair = Keypair.fromSecretKey(secretKey)
+
+        // Wipe secretKey buffer as soon as Keypair is initialized (proactive cleanup)
+        secretKey.fill(0)
+
+        const fromAddress = fromKeypair.publicKey
+        const toAddress = new PublicKey(treasuryAddress)
+        const mint = new PublicKey(mintStr)
+
+        // 2. Get ATAs
+        const fromAta = getAssociatedTokenAddressSync(mint, fromAddress)
+        const toAta = getAssociatedTokenAddressSync(mint, toAddress)
+
+        // 3. Check if sender ATA has balance
+        let balanceRaw = BigInt(0)
+        try {
+          const fromAtaInfo = await getAccount(connection, fromAta)
+          balanceRaw = fromAtaInfo.amount
+        } catch (e: any) {
+          throw new Error('Associated token account does not exist or has no funds.')
+        }
+
+        if (balanceRaw === BigInt(0)) {
+          throw new Error('This sub-wallet has 0 balance to sweep.')
+        }
+
+        // 4. Check if receiver ATA exists
+        let toAtaExists = false
+        try {
+          await getAccount(connection, toAta)
+          toAtaExists = true
+        } catch (e: any) {
+          toAtaExists = false
+        }
+
+        // 5. Build transaction
+        const transaction = new Transaction()
+        if (!toAtaExists) {
+          transaction.add(
+            createAssociatedTokenAccountInstruction(
+              fromAddress, // payer
+              toAta, // associated token account address to be created
+              toAddress, // owner of the new associated token account
+              mint // mint
+            )
+          )
+        }
+
+        transaction.add(
+          createTransferInstruction(
+            fromAta,
+            toAta,
+            fromAddress,
+            balanceRaw
+          )
+        )
+
+        // 6. Sign and send transaction
+        const latestBlockhash = await connection.getLatestBlockhash('confirmed')
+        transaction.recentBlockhash = latestBlockhash.blockhash
+        transaction.feePayer = fromAddress
+
+        const txHash = await sendAndConfirmTransaction(
+          connection,
+          transaction,
+          [fromKeypair],
+          { commitment: 'confirmed', preflightCommitment: 'confirmed' }
+        )
+
+        // 7. Record success
+        await adminSupabase
+          .from('treasury_sweeps')
+          .update({
+            status: 'completed',
+            tx_hash: txHash,
+          })
+          .eq('id', sweepLogId)
+
+        const uiAmount = Number(balanceRaw) / Math.pow(10, 6)
+
+        return {
+          success: true,
+          txHash,
+          amount: uiAmount,
           gasFee: walletState.gasFeeEstimate,
           treasuryAddress,
         }

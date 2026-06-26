@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   parseWalletDepositConfig,
   walletConfigToAddressMap,
+  OFFICIAL_WALLET_DEPOSIT_CONFIG,
   type WalletDepositConfig,
   type WalletAddressMap,
 } from '@/lib/wallet/deposit-config'
@@ -201,15 +202,45 @@ export async function fetchWalletDepositConfig(): Promise<WalletDepositConfig> {
     .eq('key', 'wallets')
     .maybeSingle()
 
-  if (error) {
-    throw new Error('Could not load deposit wallet settings.')
+  const fallbackConfig: WalletDepositConfig = {
+    trc20: {
+      address: process.env.TRON_DEPOSIT_ADDRESS || OFFICIAL_WALLET_DEPOSIT_CONFIG.trc20.address,
+      qr: OFFICIAL_WALLET_DEPOSIT_CONFIG.trc20.qr,
+    },
+    bep20: {
+      address: process.env.BEP20_DEPOSIT_ADDRESS || OFFICIAL_WALLET_DEPOSIT_CONFIG.bep20.address,
+      qr: OFFICIAL_WALLET_DEPOSIT_CONFIG.bep20.qr,
+    },
+    erc20: {
+      address: process.env.ERC20_DEPOSIT_ADDRESS || OFFICIAL_WALLET_DEPOSIT_CONFIG.erc20.address,
+      qr: OFFICIAL_WALLET_DEPOSIT_CONFIG.erc20.qr,
+    },
+    sol: {
+      address: process.env.SOLANA_DEPOSIT_ADDRESS || OFFICIAL_WALLET_DEPOSIT_CONFIG.sol.address,
+      qr: OFFICIAL_WALLET_DEPOSIT_CONFIG.sol.qr,
+    },
+    base: {
+      address: process.env.BASE_DEPOSIT_ADDRESS || OFFICIAL_WALLET_DEPOSIT_CONFIG.base.address,
+      qr: OFFICIAL_WALLET_DEPOSIT_CONFIG.base.qr,
+    },
   }
 
-  if (!data?.value) {
-    throw new Error('Deposit wallet settings are missing.')
+  if (error || !data?.value) {
+    return fallbackConfig
   }
 
-  return parseWalletDepositConfig(data.value)
+  try {
+    const parsed = parseWalletDepositConfig(data.value)
+    const networks: (keyof WalletDepositConfig)[] = ['trc20', 'bep20', 'erc20', 'sol', 'base']
+    for (const net of networks) {
+      if (!parsed[net] || !parsed[net].address) {
+        parsed[net] = fallbackConfig[net]
+      }
+    }
+    return parsed
+  } catch {
+    return fallbackConfig
+  }
 }
 
 export async function fetchWalletAddresses(): Promise<WalletAddressMap> {

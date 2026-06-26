@@ -501,6 +501,17 @@ async function readSolanaTokenAccount(
   }
 }
 
+async function getSolanaAssociatedTokenAccount(ownerAddress: string, mintAddress: string) {
+  const [{ PublicKey }, { getAssociatedTokenAddress }] = await Promise.all([
+    import('@solana/web3.js'),
+    import('@solana/spl-token'),
+  ])
+
+  return (
+    await getAssociatedTokenAddress(new PublicKey(mintAddress), new PublicKey(ownerAddress))
+  ).toBase58()
+}
+
 async function verifySolanaTransfer(input: VerificationInput) {
   if (!SOLANA_SIGNATURE_PATTERN.test(input.txHash)) {
     throw new Error('Invalid TX hash')
@@ -583,6 +594,18 @@ async function verifySolanaTransfer(input: VerificationInput) {
     let sawExpectedReceiverTokenBalance = false
     let amountRaw = ZERO_BIGINT
     let decimals = defaultDecimals
+    let expectedReceiverTokenAccount = ''
+
+    try {
+      expectedReceiverTokenAccount = await getSolanaAssociatedTokenAccount(expectedReceiver, usdtMint)
+    } catch (error) {
+      console.warn('[wallet:sol] associated token account derivation failed', {
+        tx: hashForLog(input.txHash),
+        expectedReceiver: hashForLog(expectedReceiver),
+        mint: hashForLog(usdtMint),
+        error: error instanceof Error ? error.message : 'Unknown derivation error',
+      })
+    }
 
     for (const postBalance of transaction.meta.postTokenBalances ?? []) {
       if (postBalance.mint !== usdtMint) continue
@@ -597,7 +620,12 @@ async function verifySolanaTransfer(input: VerificationInput) {
       const tokenAccount = solanaAccountPubkey(accountKeys[postBalance.accountIndex])
       let tokenOwner = postBalance.owner ?? ''
       let tokenMint = postBalance.mint ?? ''
-      let isExpectedReceiver = tokenOwner === expectedReceiver
+      let tokenAccountMatchesExpected =
+        tokenAccount === expectedReceiver ||
+        (Boolean(expectedReceiverTokenAccount) && tokenAccount === expectedReceiverTokenAccount)
+      let isExpectedReceiver =
+        tokenOwner === expectedReceiver ||
+        (tokenMint === usdtMint && tokenAccountMatchesExpected)
 
       if ((!isExpectedReceiver || tokenMint !== usdtMint) && tokenAccount) {
         const { result: tokenAccountInfo } = await solanaRpcFromAny<{ mint: string; owner: string }>(
@@ -622,7 +650,12 @@ async function verifySolanaTransfer(input: VerificationInput) {
         })
         tokenOwner = tokenAccountInfo.owner || tokenOwner
         tokenMint = tokenAccountInfo.mint || tokenMint
-        isExpectedReceiver = tokenOwner === expectedReceiver && tokenMint === usdtMint
+        tokenAccountMatchesExpected =
+          tokenAccount === expectedReceiver ||
+          (Boolean(expectedReceiverTokenAccount) && tokenAccount === expectedReceiverTokenAccount)
+        isExpectedReceiver =
+          tokenMint === usdtMint &&
+          (tokenOwner === expectedReceiver || tokenAccountMatchesExpected)
       }
 
       if (isExpectedReceiver) {

@@ -252,12 +252,12 @@ export function WalletPage() {
   useEffect(() => {
     void load();
 
-    // Auto-poll balance every 12 seconds
+    // Auto-poll balance every 3 seconds for instant detection
     pollRef.current = window.setInterval(() => {
       fetchWalletOverview({ force: true })
         .then((wallet) => setOverview(wallet))
         .catch(() => {});
-    }, 12_000);
+    }, 3_000);
 
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);

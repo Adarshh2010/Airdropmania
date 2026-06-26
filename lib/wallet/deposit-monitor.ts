@@ -251,243 +251,254 @@ export async function scanForDeposits(
   }
 
   const addressRows = (addresses ?? []) as UserAddressRow[]
+  const detectedDeposits: DetectedDeposit[] = []
 
-  for (const row of addressRows) {
-    try {
-      let detectedDeposits: DetectedDeposit[] = []
+  // Check balances for all addresses in parallel
+  await Promise.all(
+    addressRows.map(async (row) => {
+      try {
+        if (row.network === 'evm') {
+          // Check across all EVM chains (Base, BEP20, ERC20) in parallel
+          const evmPromises = Object.entries(CHAIN_CONFIGS).flatMap(([chainKey, config]) => {
+            if (!config.rpcUrl) return []
+            return config.contracts.map(async (contract) => {
+              const balance = await checkEvmTokenBalance(
+                config.rpcUrl,
+                contract.address,
+                row.address,
+                contract.decimals,
+              ).catch(() => 0)
 
-      if (row.network === 'evm') {
-        // Check across all EVM chains (Base, BEP20, ERC20)
-        for (const [chainKey, config] of Object.entries(CHAIN_CONFIGS)) {
-          if (!config.rpcUrl) continue
-          for (const contract of config.contracts) {
-            const balance = await checkEvmTokenBalance(
-              config.rpcUrl,
-              contract.address,
-              row.address,
-              contract.decimals,
-            )
+              // Check if we already credited this balance
+              const { data: existing } = await adminSupabase
+                .from('detected_deposits')
+                .select('amount, status')
+                .eq('user_deposit_address_id', row.id)
+                .eq('network', contract.network)
 
-            // Check if we already credited this balance
-            const { data: existing } = await adminSupabase
-              .from('detected_deposits')
-              .select('amount, status')
-              .eq('user_deposit_address_id', row.id)
-              .eq('network', contract.network)
-
-            let totalCredited = 0
-            let totalSwept = 0
-            if (existing) {
-              for (const d of existing) {
-                if (d.status === 'credited') {
-                  totalCredited += Number(d.amount)
-                } else if (d.status === 'failed') {
-                  totalSwept += Number(d.amount)
+              let totalCredited = 0
+              let totalSwept = 0
+              if (existing) {
+                for (const d of existing) {
+                  if (d.status === 'credited') {
+                    totalCredited += Number(d.amount)
+                  } else if (d.status === 'failed') {
+                    totalSwept += Number(d.amount)
+                  }
                 }
               }
-            }
-            const calculatedBalance = totalCredited - totalSwept
+              const calculatedBalance = totalCredited - totalSwept
 
-            if (balance > calculatedBalance + 0.001) {
-              const depositAmount = balance - calculatedBalance
-              detectedDeposits.push({
-                addressId: row.id,
-                userId: row.user_id,
-                network: contract.network,
-                asset: contract.asset,
-                txHash: `auto_${contract.network}_${row.address}_${Date.now()}`,
-                amount: depositAmount,
-              })
-            } else if (balance < calculatedBalance - 0.001) {
-              const sweepAmount = calculatedBalance - balance
-              // Record the sweep so we adjust the baseline
-              await adminSupabase
-                .from('detected_deposits')
-                .insert({
-                  user_deposit_address_id: row.id,
-                  user_id: row.user_id,
+              if (balance > calculatedBalance + 0.001) {
+                const depositAmount = balance - calculatedBalance
+                detectedDeposits.push({
+                  addressId: row.id,
+                  userId: row.user_id,
                   network: contract.network,
                   asset: contract.asset,
-                  tx_hash: `sweep_${contract.network}_${row.address}_${Date.now()}`,
-                  amount: sweepAmount,
-                  status: 'failed',
-                  credited_at: new Date().toISOString(),
+                  txHash: `auto_${contract.network}_${row.address}_${Date.now()}`,
+                  amount: depositAmount,
                 })
-            }
-          }
-        }
-      } else if (row.network === 'trc20') {
-        const balance = await checkTronUsdtBalance(row.address)
-
-        const { data: existing } = await adminSupabase
-          .from('detected_deposits')
-          .select('amount, status')
-          .eq('user_deposit_address_id', row.id)
-          .eq('network', 'trc20')
-
-        let totalCredited = 0
-        let totalSwept = 0
-        if (existing) {
-          for (const d of existing) {
-            if (d.status === 'credited') {
-              totalCredited += Number(d.amount)
-            } else if (d.status === 'failed') {
-              totalSwept += Number(d.amount)
-            }
-          }
-        }
-        const calculatedBalance = totalCredited - totalSwept
-
-        if (balance > calculatedBalance + 0.001) {
-          const depositAmount = balance - calculatedBalance
-          detectedDeposits.push({
-            addressId: row.id,
-            userId: row.user_id,
-            network: 'trc20',
-            asset: 'USDT',
-            txHash: `auto_trc20_${row.address}_${Date.now()}`,
-            amount: depositAmount,
+              } else if (balance < calculatedBalance - 0.001) {
+                const sweepAmount = calculatedBalance - balance
+                // Record the sweep so we adjust the baseline
+                await adminSupabase
+                  .from('detected_deposits')
+                  .insert({
+                    user_deposit_address_id: row.id,
+                    user_id: row.user_id,
+                    network: contract.network,
+                    asset: contract.asset,
+                    tx_hash: `sweep_${contract.network}_${row.address}_${Date.now()}`,
+                    amount: sweepAmount,
+                    status: 'failed',
+                    credited_at: new Date().toISOString(),
+                  })
+              }
+            })
           })
-        } else if (balance < calculatedBalance - 0.001) {
-          const sweepAmount = calculatedBalance - balance
-          await adminSupabase
+          await Promise.all(evmPromises)
+        } else if (row.network === 'trc20') {
+          const balance = await checkTronUsdtBalance(row.address).catch(() => 0)
+
+          const { data: existing } = await adminSupabase
             .from('detected_deposits')
-            .insert({
-              user_deposit_address_id: row.id,
-              user_id: row.user_id,
+            .select('amount, status')
+            .eq('user_deposit_address_id', row.id)
+            .eq('network', 'trc20')
+
+          let totalCredited = 0
+          let totalSwept = 0
+          if (existing) {
+            for (const d of existing) {
+              if (d.status === 'credited') {
+                totalCredited += Number(d.amount)
+              } else if (d.status === 'failed') {
+                totalSwept += Number(d.amount)
+              }
+            }
+          }
+          const calculatedBalance = totalCredited - totalSwept
+
+          if (balance > calculatedBalance + 0.001) {
+            const depositAmount = balance - calculatedBalance
+            detectedDeposits.push({
+              addressId: row.id,
+              userId: row.user_id,
               network: 'trc20',
               asset: 'USDT',
-              tx_hash: `sweep_trc20_${row.address}_${Date.now()}`,
-              amount: sweepAmount,
-              status: 'failed',
-              credited_at: new Date().toISOString(),
+              txHash: `auto_trc20_${row.address}_${Date.now()}`,
+              amount: depositAmount,
             })
-        }
-      } else if (row.network === 'sol') {
-        const balance = await checkSolanaUsdtBalance(row.address)
+          } else if (balance < calculatedBalance - 0.001) {
+            const sweepAmount = calculatedBalance - balance
+            await adminSupabase
+              .from('detected_deposits')
+              .insert({
+                user_deposit_address_id: row.id,
+                user_id: row.user_id,
+                network: 'trc20',
+                asset: 'USDT',
+                tx_hash: `sweep_trc20_${row.address}_${Date.now()}`,
+                amount: sweepAmount,
+                status: 'failed',
+                credited_at: new Date().toISOString(),
+              })
+          }
+        } else if (row.network === 'sol') {
+          const balance = await checkSolanaUsdtBalance(row.address).catch(() => 0)
 
-        const { data: existing } = await adminSupabase
-          .from('detected_deposits')
-          .select('amount, status')
-          .eq('user_deposit_address_id', row.id)
-          .eq('network', 'sol')
+          const { data: existing } = await adminSupabase
+            .from('detected_deposits')
+            .select('amount, status')
+            .eq('user_deposit_address_id', row.id)
+            .eq('network', 'sol')
 
-        let totalCredited = 0
-        let totalSwept = 0
-        if (existing) {
-          for (const d of existing) {
-            if (d.status === 'credited') {
-              totalCredited += Number(d.amount)
-            } else if (d.status === 'failed') {
-              totalSwept += Number(d.amount)
+          let totalCredited = 0
+          let totalSwept = 0
+          if (existing) {
+            for (const d of existing) {
+              if (d.status === 'credited') {
+                totalCredited += Number(d.amount)
+              } else if (d.status === 'failed') {
+                totalSwept += Number(d.amount)
+              }
             }
           }
-        }
-        const calculatedBalance = totalCredited - totalSwept
+          const calculatedBalance = totalCredited - totalSwept
 
-        if (balance > calculatedBalance + 0.001) {
-          const depositAmount = balance - calculatedBalance
-          detectedDeposits.push({
-            addressId: row.id,
-            userId: row.user_id,
-            network: 'sol',
-            asset: 'USDT',
-            txHash: `auto_sol_${row.address}_${Date.now()}`,
-            amount: depositAmount,
-          })
-        } else if (balance < calculatedBalance - 0.001) {
-          const sweepAmount = calculatedBalance - balance
-          await adminSupabase
-            .from('detected_deposits')
-            .insert({
-              user_deposit_address_id: row.id,
-              user_id: row.user_id,
+          if (balance > calculatedBalance + 0.001) {
+            const depositAmount = balance - calculatedBalance
+            detectedDeposits.push({
+              addressId: row.id,
+              userId: row.user_id,
               network: 'sol',
               asset: 'USDT',
-              tx_hash: `sweep_sol_${row.address}_${Date.now()}`,
-              amount: sweepAmount,
-              status: 'failed',
-              credited_at: new Date().toISOString(),
+              txHash: `auto_sol_${row.address}_${Date.now()}`,
+              amount: depositAmount,
             })
-        }
-      }
-
-      // Credit each detected deposit
-      for (const deposit of detectedDeposits) {
-        // Insert into detected_deposits
-        const { error: insertError } = await adminSupabase
-          .from('detected_deposits')
-          .insert({
-            user_deposit_address_id: deposit.addressId,
-            user_id: deposit.userId,
-            network: deposit.network,
-            asset: deposit.asset,
-            tx_hash: deposit.txHash,
-            amount: deposit.amount,
-            status: 'credited',
-            credited_at: new Date().toISOString(),
-          })
-
-        if (insertError) {
-          if (insertError.code === '23505') {
-            // Duplicate — already processed
-            continue
+          } else if (balance < calculatedBalance - 0.001) {
+            const sweepAmount = calculatedBalance - balance
+            await adminSupabase
+              .from('detected_deposits')
+              .insert({
+                user_deposit_address_id: row.id,
+                user_id: row.user_id,
+                network: 'sol',
+                asset: 'USDT',
+                tx_hash: `sweep_sol_${row.address}_${Date.now()}`,
+                amount: sweepAmount,
+                status: 'failed',
+                credited_at: new Date().toISOString(),
+              })
           }
-          errors.push(`Credit failed for ${deposit.userId}: ${insertError.message}`)
+        }
+      } catch (err) {
+        errors.push(
+          `Scan failed for ${row.network}:${row.address.slice(0, 8)}...: ${
+            err instanceof Error ? err.message : 'Unknown error'
+          }`,
+        )
+      }
+    })
+  )
+
+  // Credit each detected deposit sequentially to prevent lost updates on user wallet balance
+  for (const deposit of detectedDeposits) {
+    try {
+      // Insert into detected_deposits
+      const { error: insertError } = await adminSupabase
+        .from('detected_deposits')
+        .insert({
+          user_deposit_address_id: deposit.addressId,
+          user_id: deposit.userId,
+          network: deposit.network,
+          asset: deposit.asset,
+          tx_hash: deposit.txHash,
+          amount: deposit.amount,
+          status: 'credited',
+          credited_at: new Date().toISOString(),
+        })
+
+      if (insertError) {
+        if (insertError.code === '23505') {
+          // Duplicate — already processed
           continue
         }
+        errors.push(`Credit failed for ${deposit.userId}: ${insertError.message}`)
+        continue
+      }
 
-        // Credit the user's wallet balance using service role
-        // First ensure wallet_balances row exists
+      // Credit the user's wallet balance using service role
+      // First ensure wallet_balances row exists
+      await adminSupabase
+        .from('wallet_balances')
+        .upsert(
+          { user_id: deposit.userId, asset: 'USDT', available_balance: 0 },
+          { onConflict: 'user_id,asset' },
+        )
+
+      // Get current balance
+      const { data: balanceRow } = await adminSupabase
+        .from('wallet_balances')
+        .select('id, available_balance')
+        .eq('user_id', deposit.userId)
+        .eq('asset', 'USDT')
+        .single()
+
+      if (balanceRow) {
+        const newBalance = Number(balanceRow.available_balance) + deposit.amount
+
         await adminSupabase
           .from('wallet_balances')
-          .upsert(
-            { user_id: deposit.userId, asset: 'USDT', available_balance: 0 },
-            { onConflict: 'user_id,asset' },
-          )
+          .update({ available_balance: newBalance })
+          .eq('id', balanceRow.id)
 
-        // Get current balance
-        const { data: balanceRow } = await adminSupabase
-          .from('wallet_balances')
-          .select('id, available_balance')
-          .eq('user_id', deposit.userId)
-          .eq('asset', 'USDT')
-          .single()
+        // Insert wallet transaction
+        await adminSupabase
+          .from('wallet_transactions')
+          .insert({
+            user_id: deposit.userId,
+            asset: 'USDT',
+            network: deposit.network,
+            transaction_type: 'deposit',
+            amount: deposit.amount,
+            balance_after: newBalance,
+            tx_hash: deposit.txHash,
+            metadata: {
+              source: 'auto_detection',
+              deposited_asset: deposit.asset,
+              credited_asset: 'USDT',
+            },
+          })
 
-        if (balanceRow) {
-          const newBalance = Number(balanceRow.available_balance) + deposit.amount
-
-          await adminSupabase
-            .from('wallet_balances')
-            .update({ available_balance: newBalance })
-            .eq('id', balanceRow.id)
-
-          // Insert wallet transaction
-          await adminSupabase
-            .from('wallet_transactions')
-            .insert({
-              user_id: deposit.userId,
-              asset: 'USDT',
-              network: deposit.network,
-              transaction_type: 'deposit',
-              amount: deposit.amount,
-              balance_after: newBalance,
-              tx_hash: deposit.txHash,
-              metadata: {
-                source: 'auto_detection',
-                deposited_asset: deposit.asset,
-                credited_asset: 'USDT',
-              },
-            })
-
-          depositsFound++
-        }
+        depositsFound++
       }
     } catch (err) {
       errors.push(
-        `Scan failed for ${row.network}:${row.address.slice(0, 8)}...: ${
+        `Failed to credit deposit on ${deposit.network} for user ${deposit.userId}: ${
           err instanceof Error ? err.message : 'Unknown error'
-        }`,
+        }`
       )
     }
   }

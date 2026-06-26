@@ -31,6 +31,7 @@ import { useRate } from "@/components/rate-provider";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
   fetchWalletOverview,
+  fetchUserDepositAddresses,
   formatWalletDollarBalance,
   formatWalletUsdt,
   clearWalletOverviewCache,
@@ -41,6 +42,7 @@ import {
   walletTransactionLabel,
   type WalletDepositNetwork,
   type WalletOverview,
+  type UserDepositAddresses,
 } from "@/lib/db/wallet";
 import type { WalletDepositConfig } from "@/lib/wallet/deposit-config";
 import { formatDateTime, truncateHash } from "@/lib/db/format";
@@ -126,22 +128,17 @@ const networks: NetworkCard[] = [
 const depositSteps = [
   {
     title: "Send",
-    text: "Deposit token",
+    text: "To your address",
     icon: ArrowDownCircle,
   },
   {
-    title: "Confirm",
-    text: "Network finalizes",
+    title: "Detect",
+    text: "Auto-detected",
     icon: Activity,
   },
   {
-    title: "Verify",
-    text: "Paste transaction hash",
-    icon: ClipboardPaste,
-  },
-  {
     title: "Credited",
-    text: "Funds added",
+    text: "Balance updated",
     icon: CheckCircle2,
   },
 ];
@@ -225,6 +222,7 @@ export function WalletPage() {
   const prefersReducedMotion = useReducedMotion();
   const [overview, setOverview] = useState<WalletOverview>(emptyOverview);
   const [depositConfig, setDepositConfig] = useState<WalletDepositConfig | null>(null);
+  const [userAddresses, setUserAddresses] = useState<UserDepositAddresses | null>(null);
   const [network, setNetwork] = useState<WalletDepositNetwork | null>(null);
   const [txHash, setTxHash] = useState("");
   const [loading, setLoading] = useState(true);
@@ -235,14 +233,19 @@ export function WalletPage() {
   const [activeView, setActiveView] = useState<WalletView>("deposit");
   const [depositMethod, setDepositMethod] = useState<DepositMethod | null>(null);
   const [showMethodStep, setShowMethodStep] = useState(false);
+  const [showManualFallback, setShowManualFallback] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
   const methodSectionRef = useRef<HTMLElement | null>(null);
+  const pollRef = useRef<number | null>(null);
 
   const activeNetwork = useMemo(
     () => networks.find((item) => item.id === network) ?? networks[0],
     [network],
   );
-  const activeAddress = network ? depositConfig?.[network]?.address ?? "" : "";
+  // Use user's HD-derived address if available, fall back to platform config
+  const activeAddress = network
+    ? userAddresses?.[network]?.address ?? depositConfig?.[network]?.address ?? ""
+    : "";
   const activeQr = network ? depositConfig?.[network]?.qr ?? "" : "";
   const inrEquivalent = overview.balance * rate;
   const hasWalletSettings = Boolean(activeAddress && activeQr);
@@ -254,12 +257,14 @@ export function WalletPage() {
     setLoading(true);
     setError(null);
     try {
-      const [config, wallet] = await Promise.all([
+      const [config, wallet, addresses] = await Promise.all([
         fetchWalletDepositConfig(),
         fetchWalletOverview(options),
+        fetchUserDepositAddresses(options),
       ]);
       setDepositConfig(config);
       setOverview(wallet);
+      if (addresses) setUserAddresses(addresses);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load wallet.");
     } finally {
@@ -269,6 +274,17 @@ export function WalletPage() {
 
   useEffect(() => {
     void load();
+
+    // Auto-poll balance every 15 seconds to detect new deposits
+    pollRef.current = window.setInterval(() => {
+      fetchWalletOverview({ force: true })
+        .then((wallet) => setOverview(wallet))
+        .catch(() => {});
+    }, 15_000);
+
+    return () => {
+      if (pollRef.current) window.clearInterval(pollRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -762,7 +778,15 @@ export function WalletPage() {
                         <div className="min-w-0 space-y-4">
                           <div>
                             <div className="mb-2 flex items-center justify-between gap-3">
-                            <Label className="text-sm font-semibold text-sidebar-foreground/75">AMOTCX Address</Label>
+                            <Label className="text-sm font-semibold text-sidebar-foreground/75">
+                              {userAddresses?.[network!] ? "Your Deposit Address" : "AMOTCX Address"}
+                            </Label>
+                            {userAddresses?.[network!] && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                                <ShieldCheck className="h-3 w-3" />
+                                Unique to you
+                              </span>
+                            )}
                             </div>
                             <div className="relative">
                               <Input
@@ -799,7 +823,7 @@ export function WalletPage() {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-sidebar-border/65 bg-white/52 p-2.5 dark:bg-black/14">
+                          <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-sidebar-border/65 bg-white/52 p-2.5 dark:bg-black/14">
                             {depositSteps.map((step, index) => {
                               const StepIcon = step.icon;
                               return (
@@ -817,6 +841,21 @@ export function WalletPage() {
                               );
                             })}
                           </div>
+
+                          {/* Auto-detect deposit notice */}
+                          {userAddresses?.[network!] && (
+                            <div className="mt-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-3.5 text-xs text-emerald-900 shadow-sm dark:border-emerald-400/15 dark:bg-emerald-400/10 dark:text-emerald-100 sm:text-sm">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-400/20">
+                                  <Zap className="h-4 w-4 text-emerald-700 dark:text-emerald-200" />
+                                </div>
+                                <div>
+                                  <p className="font-semibold">Auto-detection enabled</p>
+                                  <p className="mt-0.5 text-emerald-800/70 dark:text-emerald-200/70">Your balance will update automatically within seconds of your deposit confirming on-chain.</p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
 

@@ -103,6 +103,60 @@ export async function fetchWalletOverview(options?: { force?: boolean }): Promis
   return overview
 }
 
+export type UserDepositAddress = {
+  network: WalletDepositNetwork
+  address: string
+  asset: string
+}
+
+export type UserDepositAddresses = Record<WalletDepositNetwork, UserDepositAddress>
+
+let userAddressCache: {
+  expiresAt: number
+  data: UserDepositAddresses
+} | null = null
+
+const USER_ADDRESS_CACHE_MS = 60_000 * 5 // 5 minutes — addresses rarely change
+
+/**
+ * Fetch the current user's unique HD-derived deposit addresses.
+ * Returns one address per network. EVM address is shared across BEP20/ERC20/Base.
+ */
+export async function fetchUserDepositAddresses(options?: { force?: boolean }): Promise<UserDepositAddresses | null> {
+  if (
+    !options?.force &&
+    userAddressCache &&
+    userAddressCache.expiresAt > Date.now()
+  ) {
+    return userAddressCache.data
+  }
+
+  const response = await fetch('/api/wallet/user-addresses', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  const data = (await response.json().catch(() => null)) as
+    | { addresses?: UserDepositAddresses; error?: string }
+    | null
+
+  if (!response.ok || !data?.addresses) {
+    return null
+  }
+
+  userAddressCache = {
+    data: data.addresses,
+    expiresAt: Date.now() + USER_ADDRESS_CACHE_MS,
+  }
+
+  return data.addresses
+}
+
+export function clearUserAddressCache() {
+  userAddressCache = null
+}
+
 export async function submitWalletDeposit(input: {
   network: WalletDepositNetwork
   txHash: string

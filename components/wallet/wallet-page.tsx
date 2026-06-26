@@ -211,6 +211,7 @@ export function WalletPage() {
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<WalletView>("deposit");
   const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
   const copyTimeoutRef = useRef<number | null>(null);
@@ -255,6 +256,7 @@ export function WalletPage() {
     setRefreshing(true);
     setError(null);
     setMessage(null);
+    setScanNotice(null);
     try {
       const result = await refreshWalletBalances();
       console.info("Balance refresh result:", result);
@@ -272,13 +274,16 @@ export function WalletPage() {
         );
       }
 
-      // Show scan errors if any
+      // Keep raw RPC/provider failures out of the user-facing UI.
       if (result.errors && result.errors.length > 0) {
-        setError(`Failed to scan some networks: ${result.errors.join("; ")}`);
+        console.warn("Wallet network scan warnings:", result.errors);
+        if (result.depositsFound === 0) {
+          setScanNotice("Network confirmation is taking a little longer. We’ll keep checking automatically.");
+        }
       }
     } catch (err) {
       console.error("Refresh balances failed:", err);
-      setError(err instanceof Error ? err.message : "Failed to refresh balances.");
+      setError("Could not refresh right now. Your deposit is safe; try again in a moment.");
     } finally {
       setRefreshing(false);
     }
@@ -328,6 +333,7 @@ export function WalletPage() {
     }
     setMessage(null);
     setError(null);
+    setScanNotice(null);
   }
 
   /* ── Render ───────────────────────────────────────────────────── */
@@ -637,15 +643,16 @@ export function WalletPage() {
                             className="flex flex-col items-center gap-5 lg:flex-row lg:items-start"
                           >
                             {/* QR Code */}
-                            <div className="relative shrink-0">
-                              <div className="rounded-[24px] bg-white p-3 shadow-md ring-1 ring-black/5 dark:bg-white dark:shadow-lg dark:ring-black/10">
+                            <div className="relative shrink-0 rounded-[30px] bg-white p-2 shadow-[0_22px_55px_rgba(15,23,42,0.18)] ring-1 ring-black/5 dark:bg-white dark:shadow-[0_24px_70px_rgba(0,0,0,0.42)] dark:ring-white/12">
+                              <div className="rounded-[24px] bg-white p-3 ring-1 ring-slate-900/5">
                                 <QrAddress
                                   address={activeAddress}
                                   size={180}
                                   logo={activeNetwork.logo}
-                                  className="rounded-xl"
+                                  className="rounded-2xl"
                                 />
                               </div>
+                              <div className="pointer-events-none absolute inset-2 rounded-[24px] ring-1 ring-white/80" />
                             </div>
 
                             {/* Address + Info */}
@@ -745,6 +752,12 @@ export function WalletPage() {
                       {message && (
                         <div className="mt-4">
                           <DashboardAlert tone="success" title={message} />
+                        </div>
+                      )}
+                      {scanNotice && !error && !message && (
+                        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-500/15 bg-amber-500/[0.05] p-3 text-xs font-semibold leading-relaxed text-amber-900 dark:border-amber-300/15 dark:bg-amber-300/[0.06] dark:text-amber-100">
+                          <RefreshCw className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", refreshing && "animate-spin")} />
+                          <span>{scanNotice}</span>
                         </div>
                       )}
                       {error && (

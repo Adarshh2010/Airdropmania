@@ -38,6 +38,11 @@ function uuidToDerivationIndex(uuid: string): number {
   return Math.abs(hash) % 2147483648
 }
 
+function deriveAddressForRow(row: UserDepositAddressRow) {
+  const derived = deriveAllAddresses(row.derivation_index)
+  return derived[row.network]
+}
+
 /**
  * GET /api/wallet/user-addresses
  *
@@ -117,15 +122,12 @@ export async function GET() {
     const needsDerivation = addressRows.some((row) => row.address.startsWith('pending_'))
 
     if (needsDerivation) {
-      const derivationIndex = addressRows[0].derivation_index
-      const derived = deriveAllAddresses(derivationIndex)
-
       console.info('[wallet:addresses] deriving HD addresses', {
         user: hashForLog(user.id),
-        index: derivationIndex,
-        evm: hashForLog(derived.evm),
-        trc20: hashForLog(derived.trc20),
-        sol: hashForLog(derived.sol),
+        indexes: addressRows.map((row) => ({
+          network: row.network,
+          index: row.derivation_index,
+        })),
       })
 
       const isMock = addressRows.some((row) => row.id.startsWith('mock-'))
@@ -140,7 +142,7 @@ export async function GET() {
           if (process.env.NODE_ENV === 'development') {
             console.warn('[wallet:addresses] service role client not available in development, returning derived addresses directly')
             for (const row of addressRows) {
-              const realAddress = derived[row.network]
+              const realAddress = deriveAddressForRow(row)
               if (row.address.startsWith('pending_') && realAddress) {
                 row.address = realAddress
               }
@@ -151,7 +153,7 @@ export async function GET() {
           }
         } else {
           for (const row of addressRows) {
-            const realAddress = derived[row.network]
+            const realAddress = deriveAddressForRow(row)
             if (row.address.startsWith('pending_') && realAddress) {
               const { error: updateError } = await adminSupabase
                 .from('user_deposit_addresses')
@@ -173,7 +175,7 @@ export async function GET() {
       } else {
         // Just assign derived addresses directly for mock rows
         for (const row of addressRows) {
-          const realAddress = derived[row.network]
+          const realAddress = deriveAddressForRow(row)
           if (realAddress) {
             row.address = realAddress
           }

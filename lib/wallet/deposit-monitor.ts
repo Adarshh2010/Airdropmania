@@ -45,6 +45,9 @@ type ScanResult = {
   errors: string[]
 }
 
+const RPC_TIMEOUT_MS = 8_000
+const SCAN_CONCURRENCY_LIMIT = 15
+
 // ---------------------------------------------------------------------------
 // Shared helpers
 // ---------------------------------------------------------------------------
@@ -57,6 +60,43 @@ function parseTokenUnits(raw: bigint, decimals: number): number {
   const whole = raw / divisor
   const fraction = raw % divisor
   return Number(whole) + Number(fraction) / Number(divisor)
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = RPC_TIMEOUT_MS,
+) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    })
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+async function runWithConcurrencyLimit<T>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<void>,
+) {
+  let nextIndex = 0
+  const workerCount = Math.min(Math.max(1, limit), items.length)
+
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex
+        nextIndex += 1
+        await worker(items[index], index)
+      }
+    }),
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -82,7 +122,6 @@ type TronTrc20Tx = {
  */
 async function fetchTrc20Deposits(walletAddress: string): Promise<DepositCandidate[]> {
   const apiKey = process.env.TRONGRID_API_KEY
-  if (!apiKey) return []
 
   const url =
     `${TRONGRID_BASE_URL}/v1/accounts/${walletAddress}/transactions/trc20` +
@@ -90,14 +129,14 @@ async function fetchTrc20Deposits(walletAddress: string): Promise<DepositCandida
 
   let data: { data?: TronTrc20Tx[]; success?: boolean }
   try {
-    const res = await fetch(url, {
-      headers: { 'TRON-PRO-API-KEY': apiKey },
+    const res = await fetchWithTimeout(url, {
+      headers: apiKey ? { 'TRON-PRO-API-KEY': apiKey } : undefined,
       cache: 'no-store',
     })
-    if (!res.ok) return []
+    if (!res.ok) throw new Error(`TronGrid HTTP ${res.status}`)
     data = (await res.json()) as typeof data
-  } catch {
-    return []
+  } catch (err) {
+    throw new Error(`TronGrid query failed: ${err instanceof Error ? err.message : String(err)}`)
   }
 
   const txList = data.data ?? []
@@ -139,6 +178,7 @@ const EVM_CHAIN_CONFIGS: Array<{
   network: string
   asset: string
   rpcUrlEnv: string
+  defaultRpcUrl: string
   contractEnv: string
   defaultContract: string
   decimalsEnv: string
@@ -149,6 +189,7 @@ const EVM_CHAIN_CONFIGS: Array<{
     network: 'bep20',
     asset: 'USDT',
     rpcUrlEnv: 'QUICKNODE_BSC_URL',
+    defaultRpcUrl: 'https://bsc-dataseed.binance.org',
     contractEnv: 'BEP20_USDT_CONTRACT',
     defaultContract: '0x55d398326f99059ff775485246999027b3197955',
     decimalsEnv: 'BEP20_USDT_DECIMALS',
@@ -159,6 +200,7 @@ const EVM_CHAIN_CONFIGS: Array<{
     network: 'erc20',
     asset: 'USDT',
     rpcUrlEnv: 'QUICKNODE_ETH_URL',
+    defaultRpcUrl: 'https://ethereum-rpc.publicnode.com',
     contractEnv: 'ERC20_USDT_CONTRACT',
     defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     decimalsEnv: 'ERC20_USDT_DECIMALS',
@@ -169,6 +211,7 @@ const EVM_CHAIN_CONFIGS: Array<{
     network: 'base',
     asset: 'USDC',
     rpcUrlEnv: 'BASE_RPC_URL',
+    defaultRpcUrl: 'https://mainnet.base.org',
     contractEnv: 'BASE_USDC_CONTRACT',
     defaultContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
     decimalsEnv: 'BASE_USDC_DECIMALS',
@@ -188,7 +231,7 @@ type EthRpcResponse = {
 }
 
 async function evmRpc<T>(url: string, method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -333,7 +376,7 @@ type SolRpcResponse<T> = {
 }
 
 async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(rpcUrl, {
+  const res = await fetchWithTimeout(rpcUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -350,8 +393,7 @@ async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): 
  * Checks last 25 signatures.
  */
 async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandidate[]> {
-  const rpcUrl = process.env.SOLANA_RPC_URL
-  if (!rpcUrl) return []
+  const rpcUrl = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://solana-rpc.publicnode.com'
 
   let signatures: SolSignatureInfo[]
   try {
@@ -359,8 +401,8 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
       walletAddress,
       { limit: 25 },
     ])
-  } catch {
-    return []
+  } catch (err) {
+    throw new Error(`Solana signature query failed: ${err instanceof Error ? err.message : String(err)}`)
   }
 
   const candidates: DepositCandidate[] = []
@@ -478,8 +520,10 @@ export async function scanForDeposits(
 
   // ── Scan each address across all relevant chains ──────────────────────────
 
-  await Promise.all(
-    rows.map(async (row) => {
+  await runWithConcurrencyLimit(
+    rows,
+    SCAN_CONCURRENCY_LIMIT,
+    async (row) => {
       const candidates: DepositCandidate[] = []
 
       try {
@@ -488,18 +532,21 @@ export async function scanForDeposits(
           const txs = await fetchTrc20Deposits(row.address)
           candidates.push(...txs)
         } else if (row.network === 'evm') {
-          // EVM address is shared across BEP20, ERC20, and Base — scan all three
-          const evmResults = await Promise.all(
-            EVM_CHAIN_CONFIGS.map(async (cfg) => {
-              const rpcUrl = process.env[cfg.rpcUrlEnv] ?? ''
-              const contract = (
-                process.env[cfg.contractEnv] ?? cfg.defaultContract
-              ).toLowerCase()
-              const decimals = parseInt(
-                process.env[cfg.decimalsEnv] ?? String(cfg.defaultDecimals),
-                10,
-              )
-              return fetchEvmDeposits(
+          // EVM address is shared across BEP20, ERC20, and Base. Scan those
+          // chains sequentially within this address job so the outer worker
+          // pool remains the global concurrency gate.
+          for (const cfg of EVM_CHAIN_CONFIGS) {
+            const rpcUrl = process.env[cfg.rpcUrlEnv] || cfg.defaultRpcUrl
+            const contract = (
+              process.env[cfg.contractEnv] ?? cfg.defaultContract
+            ).toLowerCase()
+            const decimals = parseInt(
+              process.env[cfg.decimalsEnv] ?? String(cfg.defaultDecimals),
+              10,
+            )
+
+            try {
+              const txs = await fetchEvmDeposits(
                 rpcUrl,
                 contract,
                 row.address,
@@ -507,17 +554,16 @@ export async function scanForDeposits(
                 cfg.network,
                 cfg.asset,
                 scanDepth,
-              ).catch((err) => {
-                errors.push(
-                  `EVM scan error [${cfg.network}] ${row.address.slice(0, 8)}: ${
-                    err instanceof Error ? err.message : String(err)
-                  }`,
-                )
-                return [] as DepositCandidate[]
-              })
-            }),
-          )
-          for (const batch of evmResults) candidates.push(...batch)
+              )
+              candidates.push(...txs)
+            } catch (err) {
+              errors.push(
+                `EVM scan error [${cfg.network}] ${row.address.slice(0, 8)}: ${
+                  err instanceof Error ? err.message : String(err)
+                }`,
+              )
+            }
+          }
         } else if (row.network === 'sol') {
           // Solana SPL token transfer history
           const txs = await fetchSolanaDeposits(row.address)
@@ -548,52 +594,8 @@ export async function scanForDeposits(
           )
         }
       }
-    }),
+    },
   )
-
-  // Recalculate available balance for all scanned users based on transaction history
-  // to instantly heal any race conditions / drifts from historical scans.
-  try {
-    const uniqueUserIds = Array.from(new Set(rows.map((r) => r.user_id)))
-    await Promise.all(
-      uniqueUserIds.map(async (uId) => {
-        // Query sum of all transactions
-        const { data: sumData, error: sumError } = await adminSupabase
-          .from('wallet_transactions')
-          .select('amount')
-          .eq('user_id', uId)
-          .eq('asset', 'USDT')
-
-        if (sumError) {
-          console.error(`[deposit-monitor:sync] failed to fetch transactions for user ${uId}:`, sumError.message)
-          return
-        }
-
-        const calculatedBalance = (sumData ?? []).reduce((acc, tx) => acc + Number(tx.amount), 0)
-
-        // Ensure wallet_balances row exists
-        await adminSupabase
-          .from('wallet_balances')
-          .upsert(
-            { user_id: uId, asset: 'USDT', available_balance: calculatedBalance },
-            { onConflict: 'user_id,asset' }
-          )
-
-        // Update balance
-        const { error: updateError } = await adminSupabase
-          .from('wallet_balances')
-          .update({ available_balance: calculatedBalance })
-          .eq('user_id', uId)
-          .eq('asset', 'USDT')
-
-        if (updateError) {
-          console.error(`[deposit-monitor:sync] failed to update balance for user ${uId}:`, updateError.message)
-        }
-      })
-    )
-  } catch (syncErr) {
-    console.error('[deposit-monitor:sync] unexpected error during balance synchronization:', syncErr)
-  }
 
   return {
     scanned: rows.length,

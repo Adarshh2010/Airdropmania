@@ -222,6 +222,19 @@ export function clearWalletOverviewCache() {
   walletOverviewCache = null
 }
 
+export async function refreshWalletBalances(): Promise<void> {
+  clearWalletOverviewCache()
+  const response = await fetch('/api/wallet/refresh-balances', {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    throw new Error(data?.error ?? 'Failed to refresh balances.')
+  }
+}
+
 export function formatWalletUsdt(amount: number) {
   return amount.toLocaleString('en-IN', {
     maximumFractionDigits: 4,

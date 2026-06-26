@@ -29,6 +29,7 @@ import {
   formatWalletDollarBalance,
   formatWalletUsdt,
   clearWalletOverviewCache,
+  refreshWalletBalances,
   walletDepositAssetLabel,
   walletDepositRouteLabel,
   walletTransactionLabel,
@@ -206,6 +207,7 @@ export function WalletPage() {
   const [userAddresses, setUserAddresses] = useState<UserDepositAddresses | null>(null);
   const [network, setNetwork] = useState<WalletDepositNetwork | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -249,8 +251,24 @@ export function WalletPage() {
     }
   }, []);
 
+  const triggerRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshWalletBalances();
+      const wallet = await fetchWalletOverview({ force: true });
+      setOverview(wallet);
+    } catch (err) {
+      console.error("Refresh balances failed:", err);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
   useEffect(() => {
-    void load();
+    void load().then(() => {
+      // Background-refresh balances on load/reload to scan all chains instantly
+      void triggerRefresh();
+    });
 
     // Auto-poll balance every 3 seconds for instant detection
     pollRef.current = window.setInterval(() => {
@@ -262,7 +280,7 @@ export function WalletPage() {
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);
     };
-  }, [load]);
+  }, [load, triggerRefresh]);
 
   useEffect(() => {
     return () => {
@@ -320,9 +338,20 @@ export function WalletPage() {
                   <Wallet className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
-                    Available Balance
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
+                      Available Balance
+                    </p>
+                    <button
+                      type="button"
+                      onClick={triggerRefresh}
+                      disabled={refreshing}
+                      className="text-sidebar-foreground/40 hover:text-sidebar-foreground/75 disabled:opacity-50 transition-colors p-1 rounded hover:bg-neutral-100 dark:hover:bg-white/5"
+                      title="Refresh balances from blockchain"
+                    >
+                      <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
+                    </button>
+                  </div>
                   {loading ? (
                     <Skeleton className="mt-1 h-7 w-36 rounded-xl" />
                   ) : (

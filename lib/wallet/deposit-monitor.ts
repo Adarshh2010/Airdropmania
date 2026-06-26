@@ -178,44 +178,62 @@ const EVM_CHAIN_CONFIGS: Array<{
   network: string
   asset: string
   rpcUrlEnv: string
-  defaultRpcUrl: string
+  fallbackRpcUrls: string[]
   contractEnv: string
   defaultContract: string
   decimalsEnv: string
   defaultDecimals: number
+  chunkSize: number
+  fallbackChunkSize: number
+  fallbackScanDepth: number
 }> = [
   {
     key: 'bep20',
     network: 'bep20',
     asset: 'USDT',
     rpcUrlEnv: 'QUICKNODE_BSC_URL',
-    defaultRpcUrl: 'https://bsc-dataseed.binance.org',
+    fallbackRpcUrls: [
+      'https://bsc-mainnet.public.blastapi.io',
+    ],
     contractEnv: 'BEP20_USDT_CONTRACT',
     defaultContract: '0x55d398326f99059ff775485246999027b3197955',
     decimalsEnv: 'BEP20_USDT_DECIMALS',
     defaultDecimals: 18,
+    chunkSize: 1000,
+    fallbackChunkSize: 10,
+    fallbackScanDepth: 750,
   },
   {
     key: 'erc20',
     network: 'erc20',
     asset: 'USDT',
     rpcUrlEnv: 'QUICKNODE_ETH_URL',
-    defaultRpcUrl: 'https://ethereum-rpc.publicnode.com',
+    fallbackRpcUrls: [
+      'https://ethereum-rpc.publicnode.com',
+    ],
     contractEnv: 'ERC20_USDT_CONTRACT',
     defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     decimalsEnv: 'ERC20_USDT_DECIMALS',
     defaultDecimals: 6,
+    chunkSize: 1000,
+    fallbackChunkSize: 1000,
+    fallbackScanDepth: 5000,
   },
   {
     key: 'base',
     network: 'base',
     asset: 'USDC',
     rpcUrlEnv: 'BASE_RPC_URL',
-    defaultRpcUrl: 'https://mainnet.base.org',
+    fallbackRpcUrls: [
+      'https://mainnet.base.org',
+    ],
     contractEnv: 'BASE_USDC_CONTRACT',
     defaultContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
     decimalsEnv: 'BASE_USDC_DECIMALS',
     defaultDecimals: 6,
+    chunkSize: 1000,
+    fallbackChunkSize: 1000,
+    fallbackScanDepth: 5000,
   },
 ]
 
@@ -243,6 +261,18 @@ async function evmRpc<T>(url: string, method: string, params: unknown[]): Promis
   return data.result as T
 }
 
+function uniqueValues(values: Array<string | undefined>): string[] {
+  return Array.from(new Set(values.filter((value): value is string => Boolean(value))))
+}
+
+function describeRpcUrl(url: string) {
+  try {
+    return new URL(url).host
+  } catch {
+    return 'configured RPC'
+  }
+}
+
 /**
  * Fetch ERC-20 Transfer events TO walletAddress for a given contract.
  *
@@ -259,21 +289,22 @@ async function fetchEvmDeposits(
   network: string,
   asset: string,
   scanDepth: number = 5000,
+  chunkSize: number = 1000,
 ): Promise<DepositCandidate[]> {
-  if (!rpcUrl) return []
+  if (!rpcUrl) throw new Error('RPC URL not configured')
 
   // Get latest block number
   let latestHex: string
   try {
     latestHex = await evmRpc<string>(rpcUrl, 'eth_blockNumber', [])
-  } catch {
-    return []
+  } catch (err) {
+    throw new Error(`Block number query failed: ${err instanceof Error ? err.message : String(err)}`)
   }
   const latest = Number(BigInt(latestHex))
 
   // Scan last scanDepth blocks
   const SCAN_DEPTH = scanDepth
-  const CHUNK_SIZE = 1000  // 1k blocks per RPC call to avoid BSC/Eth range limits
+  const CHUNK_SIZE = chunkSize
   const scanFrom = Math.max(0, latest - SCAN_DEPTH)
 
   // Pad wallet address to 32-byte topic
@@ -332,6 +363,49 @@ async function fetchEvmDeposits(
   }
 
   return candidates
+}
+
+async function fetchEvmDepositsWithFallbacks(
+  rpcUrls: string[],
+  tokenContract: string,
+  walletAddress: string,
+  decimals: number,
+  network: string,
+  asset: string,
+  scanDepth: number | undefined,
+  primaryChunkSize: number,
+  fallbackChunkSize: number,
+  fallbackScanDepth: number,
+): Promise<DepositCandidate[]> {
+  const providerErrors: string[] = []
+
+  for (let i = 0; i < rpcUrls.length; i += 1) {
+    const rpcUrl = rpcUrls[i]
+    const isPrimary = i === 0
+    const effectiveScanDepth = isPrimary
+      ? scanDepth
+      : Math.min(scanDepth ?? fallbackScanDepth, fallbackScanDepth)
+    const effectiveChunkSize = isPrimary ? primaryChunkSize : fallbackChunkSize
+
+    try {
+      return await fetchEvmDeposits(
+        rpcUrl,
+        tokenContract,
+        walletAddress,
+        decimals,
+        network,
+        asset,
+        effectiveScanDepth,
+        effectiveChunkSize,
+      )
+    } catch (err) {
+      providerErrors.push(
+        `${describeRpcUrl(rpcUrl)}: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+  }
+
+  throw new Error(providerErrors.join(' | ') || 'No EVM RPC providers available')
 }
 
 // ---------------------------------------------------------------------------
@@ -536,7 +610,10 @@ export async function scanForDeposits(
           // chains sequentially within this address job so the outer worker
           // pool remains the global concurrency gate.
           for (const cfg of EVM_CHAIN_CONFIGS) {
-            const rpcUrl = process.env[cfg.rpcUrlEnv] || cfg.defaultRpcUrl
+            const rpcUrls = uniqueValues([
+              process.env[cfg.rpcUrlEnv],
+              ...cfg.fallbackRpcUrls,
+            ])
             const contract = (
               process.env[cfg.contractEnv] ?? cfg.defaultContract
             ).toLowerCase()
@@ -546,14 +623,17 @@ export async function scanForDeposits(
             )
 
             try {
-              const txs = await fetchEvmDeposits(
-                rpcUrl,
+              const txs = await fetchEvmDepositsWithFallbacks(
+                rpcUrls,
                 contract,
                 row.address,
                 decimals,
                 cfg.network,
                 cfg.asset,
                 scanDepth,
+                cfg.chunkSize,
+                cfg.fallbackChunkSize,
+                cfg.fallbackScanDepth,
               )
               candidates.push(...txs)
             } catch (err) {

@@ -331,9 +331,10 @@ export default function LoginPage() {
     setAuthError(null);
 
     try {
-      prepareReferralForOAuth();
+      const referralCode = prepareReferralForOAuth();
       const callbackUrl = new URL("/auth/callback", window.location.origin);
       callbackUrl.searchParams.set("next", nextPath);
+      if (referralCode) callbackUrl.searchParams.set("ref", referralCode);
 
       const { error } = await signInWithGoogle(callbackUrl.toString());
       if (error) throw error;

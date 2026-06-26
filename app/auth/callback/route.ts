@@ -1,5 +1,6 @@
 import { resolvePostAuthRedirect } from '@/lib/auth/post-auth-redirect'
 import { createClient } from '@/lib/supabase/server'
+import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { sessionFingerprintSeed } from '@/lib/auth/session-fingerprint'
@@ -7,6 +8,7 @@ import {
   REFERRAL_COOKIE_NAME,
   normalizeReferralCode,
 } from '@/lib/referrals/config'
+import { attachReferralCodeForUser } from '@/lib/referrals/attach'
 
 function hashSessionToken(token: string) {
   return createHash('sha256').update(sessionFingerprintSeed(token)).digest('hex')
@@ -106,16 +108,25 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const referralCode = normalizeReferralCode(
-    request.cookies.get(REFERRAL_COOKIE_NAME)?.value,
-  )
+  const referralCode =
+    normalizeReferralCode(searchParams.get('ref')) ||
+    normalizeReferralCode(request.cookies.get(REFERRAL_COOKIE_NAME)?.value)
   let referralProcessed = false
   if (referralCode) {
-    const { error: referralError } = await supabase.rpc(
-      'attach_referral_code_for_current_user',
-      { input_referral_code: referralCode },
-    )
-    referralProcessed = !referralError
+    const service = createOptionalServiceClient()
+    if (service) {
+      try {
+        referralProcessed = await attachReferralCodeForUser(
+          service,
+          session.user.id,
+          referralCode,
+        )
+      } catch (error) {
+        console.error('[auth:callback] referral attach failed', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
   }
 
   const destination = await resolvePostAuthRedirect(next)

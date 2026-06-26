@@ -83,6 +83,7 @@ export default function PaymentMethodsPage() {
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [qrFile, setQrFile] = useState<File | null>(null);
+  const [compressedQrFile, setCompressedQrFile] = useState<File | null>(null);
   const [qrPreviewUrl, setQrPreviewUrl] = useState("");
 
   useEffect(() => {
@@ -122,6 +123,7 @@ export default function PaymentMethodsPage() {
     });
     setFormError(null);
     setQrFile(null);
+    setCompressedQrFile(null);
     setQrPreviewUrl("");
     setSaveStatus("idle");
   };
@@ -190,6 +192,40 @@ export default function PaymentMethodsPage() {
     setFormData({ ...formData, accountNumber: digitsOnly });
   };
 
+  const compressQrImage = (file: File): Promise<File> => {
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { resolve(file); return; }
+        const maxDim = 600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => resolve(blob ? new File([blob], file.name, { type: "image/jpeg", lastModified: Date.now() }) : file),
+          "image/jpeg",
+          0.8
+        );
+      };
+      img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(file); };
+      img.src = objectUrl;
+    });
+  };
+
   const handleQrFileChange = (file?: File) => {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
@@ -202,7 +238,10 @@ export default function PaymentMethodsPage() {
     }
     setFormError(null);
     setQrFile(file);
+    setCompressedQrFile(null); // reset until compression done
     setQrPreviewUrl(URL.createObjectURL(file));
+    // Pre-compress in background so save is instant
+    void compressQrImage(file).then(setCompressedQrFile);
   };
 
   const handleSave = async () => {
@@ -214,9 +253,14 @@ export default function PaymentMethodsPage() {
     if (!validateForm()) return;
     setSaveStatus("saving");
     try {
+      // Use pre-compressed file if ready, else fall back to original
+      const finalQrFile = modalType === "upi" && qrFile
+        ? (compressedQrFile ?? await compressQrImage(qrFile))
+        : null;
+
       const upiQrUrl =
-        modalType === "upi" && qrFile
-          ? await uploadUpiQr(user.id, qrFile)
+        modalType === "upi" && finalQrFile
+          ? await uploadUpiQr(user.id, finalQrFile)
           : formData.upiQrUrl || null;
       const saved = editingId
         ? await updatePaymentMethod(user.id, editingId, {

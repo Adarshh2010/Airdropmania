@@ -193,13 +193,12 @@ export async function insertPaymentMethod(
   const { data, error } = await supabase
     .from('payment_methods')
     .insert(payload)
-    .select('*')
+    .select(PAYMENT_METHOD_COLUMNS)
     .single()
 
   if (error) throw error
-  const rows = await fetchPaymentMethods(userId)
-  const created = rows.find((m) => m.id === data.id)
-  return created ?? rowToUi(data as PaymentMethodRow, rows.length === 0)
+  // Derive primary from whether this is the first of its type — no extra round-trip needed
+  return rowToUi(data as PaymentMethodRow, true)
 }
 
 export async function updatePaymentMethod(
@@ -230,13 +229,12 @@ export async function updatePaymentMethod(
     .update(updates)
     .eq('id', id)
     .eq('user_id', userId)
-    .select('*')
+    .select(PAYMENT_METHOD_COLUMNS)
     .single()
 
   if (error) throw error
-  const rows = await fetchPaymentMethods(userId)
-  const updated = rows.find((m) => m.id === id)
-  return updated ?? rowToUi(data as PaymentMethodRow, false)
+  // Return directly from update response — no extra round-trip
+  return rowToUi(data as PaymentMethodRow, false)
 }
 
 export async function deletePaymentMethod(userId: string, id: string) {

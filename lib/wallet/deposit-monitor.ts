@@ -420,75 +420,20 @@ async function creditDeposit(
   adminSupabase: SupabaseClient,
   deposit: DepositCandidate,
 ): Promise<boolean> {
-  // Insert — ON CONFLICT DO NOTHING via unique index on (lower(tx_hash), network)
-  const { error: insertError, data: inserted } = await adminSupabase
-    .from('detected_deposits')
-    .insert({
-      user_deposit_address_id: deposit.addressId,
-      user_id: deposit.userId,
-      network: deposit.network,
-      asset: deposit.asset,
-      tx_hash: deposit.txHash,
-      amount: deposit.amount,
-      status: 'credited',
-      credited_at: new Date().toISOString(),
-    })
-    .select('id')
-    .maybeSingle()
-
-  if (insertError) {
-    // code 23505 = unique_violation — tx already processed, skip silently
-    if (insertError.code === '23505') return false
-    throw new Error(`detected_deposits insert failed: ${insertError.message}`)
-  }
-
-  if (!inserted) {
-    // Row wasn't inserted — already exists (race condition / duplicate)
-    return false
-  }
-
-  // Ensure wallet_balances row exists
-  await adminSupabase
-    .from('wallet_balances')
-    .upsert(
-      { user_id: deposit.userId, asset: 'USDT', available_balance: 0 },
-      { onConflict: 'user_id,asset' },
-    )
-
-  // Fetch current balance (get-then-update to avoid race; service role bypasses RLS)
-  const { data: balanceRow } = await adminSupabase
-    .from('wallet_balances')
-    .select('id, available_balance')
-    .eq('user_id', deposit.userId)
-    .eq('asset', 'USDT')
-    .single()
-
-  if (!balanceRow) return false
-
-  const newBalance = Number(balanceRow.available_balance) + deposit.amount
-
-  await adminSupabase
-    .from('wallet_balances')
-    .update({ available_balance: newBalance })
-    .eq('id', balanceRow.id)
-
-  // Record in wallet_transactions for activity feed
-  await adminSupabase.from('wallet_transactions').insert({
-    user_id: deposit.userId,
-    asset: 'USDT',
-    network: deposit.network,
-    transaction_type: 'deposit',
-    amount: deposit.amount,
-    balance_after: newBalance,
-    tx_hash: deposit.txHash,
-    metadata: {
-      source: 'blockchain_scan',
-      deposited_asset: deposit.asset,
-      credited_asset: 'USDT',
-    },
+  const { data: credited, error } = await adminSupabase.rpc('credit_detected_deposit', {
+    input_address_id: deposit.addressId,
+    input_user_id: deposit.userId,
+    input_network: deposit.network,
+    input_asset: deposit.asset,
+    input_tx_hash: deposit.txHash,
+    input_amount: deposit.amount,
   })
 
-  return true
+  if (error) {
+    throw new Error(`credit_detected_deposit RPC failed: ${error.message}`)
+  }
+
+  return Boolean(credited)
 }
 
 // ---------------------------------------------------------------------------

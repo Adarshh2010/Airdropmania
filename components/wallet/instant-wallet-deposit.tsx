@@ -14,6 +14,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Wallet,
+  AlertCircle,
 } from "lucide-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
@@ -338,6 +339,12 @@ export function InstantWalletDeposit({
   const progressPercent = getProgressPercent(status, connectedWallet.isCompatible);
   const isProcessing = status === "confirming" || status === "broadcast" || status === "verifying";
   const hasPendingTx = Boolean(txHash && status === "error");
+  const currentStep = useMemo(() => {
+    if (status === "success") return 4;
+    if (isProcessing || hasPendingTx) return 3;
+    if (connectedWallet.isConnected && connectedWallet.isCompatible) return 2;
+    return 1;
+  }, [connectedWallet.isConnected, connectedWallet.isCompatible, status, isProcessing, hasPendingTx]);
   const staleWalletError = /connect (an? )?(evm|solana) wallet/i.test(error ?? "");
   const visibleError = chainMismatchMessage ?? walletMismatchMessage ?? (staleWalletError && connectedWallet.isCompatible ? null : error);
   const actionLabel =
@@ -668,7 +675,7 @@ export function InstantWalletDeposit({
           <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-sidebar-primary" />
           <div>
             <h3 className="text-base font-semibold text-sidebar-foreground">Instant deposit is currently unavailable on TRC20</h3>
-            <p className="mt-1 text-sm text-sidebar-foreground/50">Use Manual Deposit or choose another network</p>
+            <p className="mt-1 text-sm text-sidebar-foreground/55">Use Manual Deposit or choose another network</p>
           </div>
         </div>
       </section>
@@ -676,11 +683,11 @@ export function InstantWalletDeposit({
   }
 
   return (
-    <section className="rounded-[1.35rem] border border-sidebar-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(251,250,246,0.76))] p-3 shadow-[0_18px_48px_-40px_rgba(12,40,24,0.5)] backdrop-blur dark:border-emerald-400/15 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.025))] sm:rounded-[1.75rem] sm:p-4">
-      <div className="flex items-start justify-between gap-3">
+    <section className="rounded-[1.35rem] border border-sidebar-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(251,250,246,0.76))] p-3.5 shadow-[0_18px_48px_-40px_rgba(12,40,24,0.5)] backdrop-blur dark:border-emerald-400/15 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.025))] sm:rounded-[1.75rem] sm:p-5">
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-xl font-semibold text-sidebar-foreground sm:text-2xl">
-            Deposit {targetAssetSymbol}
+          <h2 className="text-lg font-bold text-sidebar-foreground sm:text-xl">
+            Instant Deposit
           </h2>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
@@ -688,295 +695,316 @@ export function InstantWalletDeposit({
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="rounded-[1.15rem] border border-sidebar-border/70 bg-white/62 p-3 shadow-sm dark:bg-black/14">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">Connected wallet</p>
-              <p className="mt-1 text-sm font-semibold text-sidebar-foreground">
-                {connectedWallet.isConnected ? truncateAddress(connectedWallet.walletAddress) : "Connect wallet"}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {primaryWallet && (
-                <button
-                  type="button"
-                  onClick={() => disconnectActiveWallet(false)}
-                  disabled={isProcessing}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sidebar-border/70 bg-white/70 px-2.5 text-[11px] font-semibold text-sidebar-foreground/55 transition hover:border-red-200 hover:text-red-600 disabled:pointer-events-none disabled:opacity-45 dark:bg-white/[0.04] dark:hover:border-red-400/25 dark:hover:text-red-200"
-                  aria-label="Disconnect wallet"
-                >
-                  <LogOut className="h-3 w-3" />
-                  Disconnect
-                </button>
-              )}
-              <span
-                className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-2xl ring-1",
-                  connectedWallet.isCompatible && "bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
-                  connectedWallet.isConnected && !connectedWallet.isCompatible && "bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
-                  !connectedWallet.isConnected && "bg-sidebar-accent text-sidebar-foreground/45",
-                )}
+      {currentStep === 1 && (
+        <div className="flex flex-col items-center justify-center py-6 text-center">
+          <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-primary/10 text-sidebar-primary ring-4 ring-sidebar-primary/5 dark:bg-white/[0.05] dark:text-emerald-400">
+            <Wallet className="h-7 w-7 animate-pulse" />
+          </div>
+          <h3 className="text-lg font-bold text-foreground">
+            {!connectedWallet.isConnected ? "Connect Wallet" : "Compatible Wallet Required"}
+          </h3>
+          <p className="mt-2 max-w-[280px] text-xs font-semibold text-muted-foreground leading-relaxed">
+            {!connectedWallet.isConnected
+              ? "Connect your Web3 wallet to authorize instant deposits."
+              : walletMismatchMessage || `Switch to a ${expectedChain === "EVM" ? "supported EVM" : "Solana"} wallet.`}
+          </p>
+
+          <div className="mt-6 flex w-full max-w-[240px] flex-col gap-2">
+            <Button
+              type="button"
+              onClick={() => {
+                if (primaryWallet) {
+                  disconnectActiveWallet(true);
+                  return;
+                }
+                dynamic?.setShowAuthFlow(true);
+              }}
+              disabled={!dynamicEnvironmentId || isProcessing}
+              className="h-11 w-full rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/95 text-white font-bold active:scale-[0.98] transition-transform"
+            >
+              {!connectedWallet.isConnected ? "Connect Wallet" : "Switch Wallet"}
+            </Button>
+            {connectedWallet.isConnected && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => disconnectActiveWallet(false)}
+                className="h-11 w-full rounded-2xl border-border/80 text-muted-foreground font-semibold active:scale-[0.98] transition-transform"
               >
-                <Wallet className="h-5 w-5" />
+                Disconnect
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {currentStep === 2 && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-xl bg-secondary/50 dark:bg-white/[0.03] px-3 py-2 border border-border/40 dark:border-white/5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Wallet Connected</span>
+              <span className="financial-nums text-[11px] font-bold text-foreground bg-background dark:bg-white/[0.05] px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5 truncate">
+                {truncateAddress(connectedWallet.walletAddress)}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => disconnectActiveWallet(false)}
+              className="text-xs font-bold text-rose-500 hover:text-rose-600 transition-colors"
+            >
+              Disconnect
+            </button>
           </div>
-          <Button
-            type="button"
-            variant={primaryWallet ? "outline" : "default"}
-            onClick={() => {
-              if (primaryWallet) {
-                disconnectActiveWallet(true);
-                return;
-              }
-              dynamic?.setShowAuthFlow(true);
-            }}
-            className="mt-3 h-11 w-full rounded-2xl"
-            disabled={!dynamicEnvironmentId || isProcessing}
-          >
-            {primaryWallet ? "Change wallet" : "Connect wallet"}
-          </Button>
-          {connectedWallet.isCompatible && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {expectedChain === "EVM" && connectedChainId ? `Connected to ${getEvmNetworkName(connectedChainId)}` : "Connected"}
-            </p>
-          )}
-          {checkingChain && connectedWallet.isCompatible && expectedChain === "EVM" && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/55 ring-1 ring-sidebar-border dark:bg-white/[0.04]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Checking network
-            </p>
-          )}
-          {connectedWallet.isConnected && !connectedWallet.isCompatible && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20">
-              {connectedWallet.walletType === "EVM" ? "EVM wallet connected" : "Wrong wallet"}
-            </p>
-          )}
-        </div>
 
-        <div className="rounded-[1.15rem] border border-sidebar-border/70 bg-white/62 p-3 shadow-sm dark:bg-black/14">
-          <label className="text-sm font-semibold text-sidebar-foreground/75" htmlFor="instant-deposit-amount">
-            Amount
-          </label>
-          <Input
-            id="instant-deposit-amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value.replace(/[^0-9.]/g, ""));
-              if (status === "idle") setError(null);
-            }}
-            placeholder={`0.00 ${targetAssetSymbol}`}
-            className="financial-nums mt-2 h-16 rounded-2xl border-sidebar-border bg-white/90 px-4 text-2xl font-semibold shadow-sm transition-all focus-visible:ring-sidebar-primary/30 dark:bg-black/20"
-          />
-          <div className="mt-3 grid grid-cols-4 gap-2">
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground" htmlFor="instant-deposit-amount">
+                Deposit Amount
+              </label>
+            </div>
+            <div className="relative mt-2">
+              <Input
+                id="instant-deposit-amount"
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => {
+                  setAmount(event.target.value.replace(/[^0-9.]/g, ""));
+                  if (status === "idle") setError(null);
+                }}
+                placeholder={`0.00`}
+                className="financial-nums h-13 rounded-2xl border-sidebar-border bg-white/90 dark:bg-black/20 px-4 text-xl font-semibold shadow-inner focus-visible:ring-sidebar-primary/20"
+              />
+              <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-muted-foreground/60">
+                {targetAssetSymbol}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
             {quickAmounts.map((item) => (
               <button
                 type="button"
                 key={item}
                 onClick={() => setAmount(String(item))}
                 className={cn(
-                  "financial-nums rounded-xl border px-2 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.96]",
+                  "financial-nums rounded-xl border py-2 text-xs font-bold transition-all duration-200 active:scale-[0.96]",
                   amount === String(item)
-                    ? "border-sidebar-primary/45 bg-sidebar-primary text-white shadow-[0_10px_22px_-18px_rgba(12,94,55,0.8)]"
-                    : "border-sidebar-border bg-white/70 text-sidebar-foreground/65 hover:border-sidebar-primary/35 hover:text-sidebar-primary dark:bg-white/[0.04]",
+                    ? "border-sidebar-primary bg-sidebar-primary text-white shadow-md shadow-sidebar-primary/10"
+                    : "border-border bg-white dark:bg-white/[0.04] text-muted-foreground hover:border-sidebar-primary/30 hover:text-foreground",
                 )}
               >
-                {item}
+                +{item}
               </button>
             ))}
           </div>
-          <div className="mt-3 rounded-2xl bg-sidebar-accent/60 p-3 text-sm text-sidebar-foreground/65 dark:bg-black/16">
-            <div className="flex items-start justify-between gap-3">
-              <span>To</span>
-              <span className="text-right">
-                <span className="block font-semibold text-sidebar-foreground/75">AMOTCX wallet</span>
-              </span>
+
+          <div className="rounded-xl bg-secondary/30 dark:bg-black/10 border border-border/40 p-3 text-xs text-muted-foreground font-semibold space-y-2">
+            <div className="flex justify-between">
+              <span>Destination workspace</span>
+              <span className="font-bold text-foreground">AMOTCX balance</span>
             </div>
-            <div className="mt-2 flex justify-between gap-3">
-              <span>Network</span>
-              <span className="font-semibold">{target?.label ?? network.toUpperCase()}</span>
+            <div className="flex justify-between">
+              <span>Active Network</span>
+              <span className="font-bold text-foreground">{target?.label ?? network.toUpperCase()}</span>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div className="mt-3 overflow-hidden rounded-[1.15rem] border border-sidebar-border/70 bg-white/62 p-3 shadow-sm dark:bg-black/14">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-semibold text-sidebar-foreground">
-              Verification
-            </h3>
-          </div>
-          {isProcessing && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Live
-            </span>
+          {visibleError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
+              {visibleError}
+            </p>
           )}
-        </div>
 
-        <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-sidebar-accent dark:bg-black/20">
-          <m.div
-            className="absolute inset-y-0 left-0 rounded-full bg-sidebar-primary"
-            initial={false}
-            animate={{ width: `${progressPercent}%` }}
-            transition={{ duration: 0.28, ease: "easeOut" }}
-          />
-          {isProcessing && !prefersReducedMotion && (
-            <m.div
-              className="absolute inset-y-0 left-0 w-24 rounded-full bg-white/35 blur-sm"
-              animate={{ x: ["-40%", "260%"] }}
-              transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
-            />
-          )}
-        </div>
-
-        <div className="relative mt-4 grid grid-cols-4 gap-1">
-          <span className="absolute left-[12.5%] right-[12.5%] top-3 h-px bg-sidebar-border/70 dark:bg-white/10" />
-          {progressSteps.map((step, index) => {
-            const state = getProgressState(index, status, connectedWallet.isCompatible);
-            return (
-              <div
-                key={step.key}
-                className={cn(
-                  "relative text-center transition-all duration-200",
-                  state === "complete" && "text-emerald-700 dark:text-emerald-200",
-                  state === "active" && "text-sidebar-primary",
-                  state === "pending" && "text-sidebar-foreground/45",
-                )}
-              >
-                <span
-                  className={cn(
-                    "relative z-10 mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ring-1 transition-all duration-200",
-                    state === "complete" && "bg-emerald-500 text-white ring-emerald-500/25",
-                    state === "active" && "bg-sidebar-primary text-white shadow-[0_0_0_5px_rgba(16,185,129,0.12)] ring-sidebar-primary/25",
-                    state === "pending" && "bg-sidebar-accent text-sidebar-foreground/45 ring-sidebar-border",
-                  )}
-                >
-                  {state === "complete" ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-                </span>
-                <p className="mt-2 text-[10px] font-semibold leading-3 sm:text-xs sm:leading-4">{step.label}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {txHash && target && (
-          <Link href={`${target.explorerTxUrl}${txHash}`} target="_blank" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sidebar-accent px-3 py-1.5 text-xs font-semibold text-sidebar-foreground/60 underline-offset-4 hover:text-sidebar-primary hover:underline dark:bg-white/[0.04]">
-            {truncateAddress(txHash)}
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-        )}
-      </div>
-
-      <AnimatePresence>
-        {status === "success" && target && (
-          <m.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={prefersReducedMotion ? undefined : { opacity: 1 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-3 backdrop-blur-sm sm:items-center"
+          <Button
+            type="button"
+            onClick={() => {
+              if (needsNetworkSwitch) {
+                void switchNetworkFromButton();
+                return;
+              }
+              void startDeposit();
+            }}
+            disabled={
+              isProcessing ||
+              isSwitchingChain ||
+              checkingChain ||
+              (!needsNetworkSwitch && !amountValid)
+            }
+            className="w-full h-11 rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/90 text-white font-bold active:scale-[0.985] shadow-lg shadow-sidebar-primary/10 transition-transform"
           >
-            <m.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.985 }}
-              animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 12, scale: 0.985 }}
-              transition={{ duration: 0.24, ease: "easeOut" }}
-              className="w-full max-w-md rounded-[1.5rem] border border-sidebar-border/70 bg-white p-5 text-sidebar-foreground shadow-[0_30px_90px_-50px_rgba(0,0,0,0.6)] dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)]"
-            >
-              <span className="relative mx-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_42px_-30px_rgba(12,94,55,0.58)] ring-1 ring-emerald-100/70 dark:text-[#06120c] dark:ring-emerald-400/20">
-                <CheckCircle2 className="relative h-7 w-7" />
+            {isSwitchingChain ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Switching Network
               </span>
-              <div className="mt-4 text-center">
-                <h3 className="text-xl font-semibold">Funds Added Successfully</h3>
-                <p className="mt-1 text-sm text-sidebar-foreground/55">Your AMOTCX balance has been updated.</p>
-              </div>
-              <div className="mt-5 rounded-2xl bg-sidebar-accent/60 p-4 text-sm dark:bg-white/[0.04]">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sidebar-foreground/55">Amount deposited</span>
-                  <span className="financial-nums font-semibold">
-                    {formatWalletUsdt(credited?.amount ?? numericAmount)} {targetAssetSymbol}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-sidebar-foreground/55">Network</span>
-                  <span className="font-semibold">{target.label}</span>
-                </div>
-                {txHash && (
-                  <Link href={`${target.explorerTxUrl}${txHash}`} target="_blank" className="mt-3 flex items-center justify-between gap-3 text-sidebar-primary underline-offset-4 hover:underline">
-                    <span className="text-sidebar-foreground/55 no-underline">TX hash</span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold">
-                      {truncateAddress(txHash)}
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </span>
-                  </Link>
-                )}
-              </div>
-              <Button
-                type="button"
-                className="mt-5 h-12 w-full rounded-2xl bg-sidebar-primary text-white"
-                onClick={() => {
-                  setAmount("");
-                  setStatus("idle");
-                  setTxHash("");
-                  setError(null);
-                  setCredited(null);
-                }}
-              >
-                Done
-              </Button>
-            </m.div>
-          </m.div>
-        )}
-      </AnimatePresence>
-
-      {visibleError && (
-        <p className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
-          {visibleError}
-        </p>
+            ) : needsNetworkSwitch ? (
+              `Switch Network to ${expectedNetworkName}`
+            ) : (
+              `Deposit ${amountValid ? amount : ""} ${targetAssetSymbol}`
+            )}
+          </Button>
+        </div>
       )}
 
-      <Button
-        type="button"
-        onClick={() => {
-          if (hasPendingTx) {
-            void retryVerification();
-            return;
-          }
-          if (connectedWallet.isConnected && !connectedWallet.isCompatible) {
-            void disconnectActiveWallet(true);
-            return;
-          }
-          if (needsNetworkSwitch) {
-            void switchNetworkFromButton();
-            return;
-          }
-          void startDeposit();
-        }}
-        disabled={
-          isProcessing ||
-          isSwitchingChain ||
-          checkingChain ||
-          (!hasPendingTx && connectedWallet.isCompatible && !needsNetworkSwitch && !amountValid)
-        }
-        className="sticky bottom-3 z-20 mt-4 h-[52px] min-h-[52px] w-full rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-24px_rgba(12,94,55,0.8)] transition-all duration-200 hover:scale-[1.01] hover:bg-sidebar-primary/90 active:scale-[0.985] disabled:scale-100 sm:static"
-      >
-        {isProcessing || isSwitchingChain ? (
-          <span className="inline-flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 animate-spin" />
-            {isSwitchingChain ? "Switching" : "Processing"}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-2">
-            {actionLabel}
-            <ArrowRight className="h-4 w-4" />
-          </span>
-        )}
-      </Button>
+      {currentStep === 3 && (
+        <div className="py-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-foreground">
+                {status === "error" ? "Verification Interrupted" : "Verifying Deposit"}
+              </h3>
+              <p className="mt-0.5 text-xs text-muted-foreground font-semibold">
+                {status === "error" ? "Please retry verification below." : "Do not close this page."}
+              </p>
+            </div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary dark:bg-white/[0.05]">
+              {status === "error" ? (
+                <AlertCircle className="h-4 w-4 text-rose-500" />
+              ) : (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              )}
+            </div>
+          </div>
+
+          <div className="relative h-1.5 overflow-hidden rounded-full bg-secondary dark:bg-black/20">
+            <m.div
+              className="absolute inset-y-0 left-0 rounded-full bg-sidebar-primary"
+              initial={false}
+              animate={{ width: `${progressPercent}%` }}
+              transition={{ duration: 0.28, ease: "easeOut" }}
+            />
+            {isProcessing && !prefersReducedMotion && (
+              <m.div
+                className="absolute inset-y-0 left-0 w-24 rounded-full bg-white/35 blur-sm"
+                animate={{ x: ["-40%", "260%"] }}
+                transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
+              />
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {progressSteps.map((step, index) => {
+              const state = getProgressState(index, status, connectedWallet.isCompatible);
+              return (
+                <div key={step.key} className="flex items-center justify-between text-xs font-semibold">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-extrabold ring-1 transition-all duration-200",
+                        state === "complete" && "bg-emerald-500 text-white ring-emerald-500/25",
+                        state === "active" && "bg-sidebar-primary text-white shadow-[0_0_0_4px_rgba(16,185,129,0.12)] ring-sidebar-primary/25",
+                        state === "pending" && "bg-secondary text-muted-foreground ring-border",
+                      )}
+                    >
+                      {state === "complete" ? <CheckCircle2 className="h-3 w-3" /> : index + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        "transition-colors duration-200",
+                        state === "complete" && "text-foreground",
+                        state === "active" && "text-sidebar-primary font-bold",
+                        state === "pending" && "text-muted-foreground/60",
+                      )}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                  {state === "active" && (
+                    <span className="text-[9px] font-extrabold uppercase text-sidebar-primary tracking-wider animate-pulse">Checking</span>
+                  )}
+                  {state === "complete" && (
+                    <span className="text-[9px] font-extrabold uppercase text-emerald-500 tracking-wider">Done</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {txHash && target && (
+            <div className="flex items-center justify-between rounded-xl bg-secondary/50 dark:bg-white/[0.03] p-3 border border-border/50 dark:border-white/5">
+              <span className="text-xs font-bold text-muted-foreground">Transaction Hash</span>
+              <Link
+                href={`${target.explorerTxUrl}${txHash}`}
+                target="_blank"
+                className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-sidebar-primary underline-offset-4 hover:underline"
+              >
+                {truncateAddress(txHash)}
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          )}
+
+          {visibleError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
+              {visibleError}
+            </p>
+          )}
+
+          {status === "error" && (
+            <Button
+              type="button"
+              onClick={retryVerification}
+              className="w-full h-11 rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/90 text-white font-bold active:scale-[0.985] shadow-lg shadow-sidebar-primary/10 transition-transform"
+            >
+              Retry Verification
+            </Button>
+          )}
+        </div>
+      )}
+
+      {currentStep === 4 && (
+        <div className="flex flex-col items-center justify-center py-6 text-center">
+          <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/20 ring-4 ring-emerald-500/10">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <h3 className="text-lg font-black tracking-tight text-foreground">Deposit Confirmed</h3>
+          <p className="mt-1.5 max-w-[260px] text-xs font-semibold text-muted-foreground leading-relaxed">
+            Your instant deposit has been verified and credited to your balance.
+          </p>
+
+          <div className="mt-5 w-full rounded-2xl bg-secondary/40 dark:bg-white/[0.03] border border-border/40 p-4 text-xs font-bold text-muted-foreground space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span>Amount Deposited</span>
+              <span className="financial-nums font-black text-foreground text-sm">
+                {formatWalletUsdt(credited?.amount ?? numericAmount)} {targetAssetSymbol}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Network</span>
+              <span className="font-extrabold text-foreground">{target?.label ?? network.toUpperCase()}</span>
+            </div>
+            {txHash && target && (
+              <div className="flex items-center justify-between border-t border-border/40 pt-2.5">
+                <span>Transaction Hash</span>
+                <Link href={`${target.explorerTxUrl}${txHash}`} target="_blank" className="inline-flex items-center gap-1 text-sidebar-primary font-mono font-semibold">
+                  {truncateAddress(txHash)}
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 w-full">
+            <Button
+              type="button"
+              onClick={() => {
+                setAmount("");
+                setStatus("idle");
+                setTxHash("");
+                setError(null);
+                setCredited(null);
+              }}
+              className="h-11 w-full rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/95 text-white font-bold active:scale-[0.985] shadow-lg shadow-sidebar-primary/10 transition-transform"
+            >
+              Done
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

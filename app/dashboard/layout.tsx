@@ -177,7 +177,7 @@ function SidebarContent({
             <Link
               key={item.href}
               href={item.href}
-              prefetch={false}
+              prefetch={true}
               aria-label={item.name}
               title={item.name}
               onClick={() => onNavClick?.(item.href)}

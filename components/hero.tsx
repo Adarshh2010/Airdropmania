@@ -390,32 +390,33 @@ function HeroSection() {
               </Link>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:hidden">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:hidden">
               {heroProofPoints.map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl bg-white/92 p-3 text-left shadow-[0_14px_36px_-28px_rgba(20,35,45,0.55)] ring-1 ring-border/70"
+                  className="rounded-xl bg-white/80 dark:bg-[#111820]/80 p-2.5 text-left border border-border dark:border-white/10 shadow-sm backdrop-blur-sm"
                 >
-                  <CheckCircle className="mb-2 h-4 w-4 text-accent" />
-                  <p className="text-sm font-semibold leading-snug text-foreground">
+                  <CheckCircle className="mb-1.5 h-3.5 w-3.5 text-accent" />
+                  <p className="text-[11px] font-bold leading-tight text-foreground">
                     {item}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-3 sm:mt-9 sm:grid sm:grid-cols-5 sm:gap-4">
+            <div className="mt-7 grid grid-cols-5 gap-2.5 sm:gap-4 max-w-md sm:max-w-xl mx-auto lg:mx-0">
               {trustStats.map((stat) => (
-                <div key={stat.label} className="flex min-w-[70px] max-w-[85px] sm:max-w-none flex-col items-center gap-2 rounded-2xl p-2 transition-transform duration-200 hover:-translate-y-0.5 sm:gap-3">
-                  <Image
-                    src={stat.image}
-                    alt={stat.label}
-                    width={40}
-                    height={40}
-                    className={`${stat.imageClassName ?? "h-8 w-8 sm:h-10 sm:w-10"} object-contain`}
-                  />
-
-                  <p className="max-w-full truncate text-center text-[0.7rem] font-semibold leading-tight text-foreground sm:text-sm">
+                <div key={stat.label} className="flex flex-col items-center gap-2 group">
+                  <div className="flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-white/80 dark:bg-[#111820]/80 border border-border dark:border-white/10 shadow-sm backdrop-blur-sm transition-all duration-300 group-hover:scale-105 group-hover:border-sidebar-primary/50 group-hover:shadow-md">
+                    <Image
+                      src={stat.image}
+                      alt={stat.label}
+                      width={28}
+                      height={28}
+                      className="h-6 w-6 sm:h-8 sm:w-8 object-contain"
+                    />
+                  </div>
+                  <p className="max-w-full truncate text-center text-[0.62rem] sm:text-xs font-bold tracking-tight text-muted-foreground group-hover:text-foreground transition-colors leading-tight">
                     {stat.label}
                   </p>
                 </div>
@@ -762,17 +763,17 @@ function ProofNumberRail() {
                 key={label}
                 variants={fadeIn}
                 custom={index}
-                className="relative min-h-[118px] overflow-hidden rounded-2xl border border-border/75 bg-background/88 p-3.5 shadow-sm dark:border-white/10 dark:bg-white/[0.055] sm:min-h-0 sm:p-5"
+                className="relative overflow-hidden rounded-xl border border-border/70 bg-background/80 p-3 sm:p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.045]"
               >
                 <motion.span
                   aria-hidden
-                  className="absolute -right-5 -top-6 h-20 w-20 rounded-full bg-sidebar-primary/8"
+                  className="absolute -right-5 -top-6 h-16 w-16 rounded-full bg-sidebar-primary/8"
                   initial={{ scale: 0.7, opacity: 0 }}
                   whileInView={{ scale: 1, opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.22, delay: index * 0.03 }}
                 />
-                <div className="relative z-10 flex min-w-0 items-start justify-between gap-2 sm:gap-3">
+                <div className="relative z-10 flex min-w-0 items-start justify-between gap-2.5 sm:gap-3">
                   <div className="min-w-0">
                     <CountUp
                       value={value}
@@ -781,13 +782,13 @@ function ProofNumberRail() {
                       decimals={decimals}
                       durationMs={durationMs}
                       steps={steps}
-                      className="financial-nums block font-display text-[1.72rem] font-black leading-none tracking-[-0.04em] text-foreground sm:text-4xl"
+                      className="financial-nums block font-display text-xl sm:text-3xl lg:text-4xl font-extrabold leading-none tracking-[-0.03em] text-foreground"
                     />
-                    <p className="mt-2 text-[10px] font-extrabold uppercase leading-4 tracking-[0.1em] text-sidebar-primary sm:text-xs sm:tracking-[0.12em]">{label}</p>
-                    <p className="mt-1 text-[10px] font-semibold leading-4 text-muted-foreground sm:text-xs sm:leading-5">{detail}</p>
+                    <p className="mt-1.5 text-[9px] font-extrabold uppercase leading-tight tracking-[0.08em] text-sidebar-primary sm:text-xs sm:mt-2">{label}</p>
+                    <p className="mt-0.5 text-[9px] font-semibold leading-tight text-muted-foreground sm:text-xs sm:leading-relaxed">{detail}</p>
                   </div>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sidebar-primary/10 text-sidebar-primary sm:h-9 sm:w-9">
-                    <Icon className="h-4 w-4" />
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sidebar-primary/8 text-sidebar-primary sm:h-9 sm:w-9 sm:rounded-xl">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </span>
                 </div>
               </motion.div>

@@ -551,6 +551,50 @@ export async function scanForDeposits(
     }),
   )
 
+  // Recalculate available balance for all scanned users based on transaction history
+  // to instantly heal any race conditions / drifts from historical scans.
+  try {
+    const uniqueUserIds = Array.from(new Set(rows.map((r) => r.user_id)))
+    await Promise.all(
+      uniqueUserIds.map(async (uId) => {
+        // Query sum of all transactions
+        const { data: sumData, error: sumError } = await adminSupabase
+          .from('wallet_transactions')
+          .select('amount')
+          .eq('user_id', uId)
+          .eq('asset', 'USDT')
+
+        if (sumError) {
+          console.error(`[deposit-monitor:sync] failed to fetch transactions for user ${uId}:`, sumError.message)
+          return
+        }
+
+        const calculatedBalance = (sumData ?? []).reduce((acc, tx) => acc + Number(tx.amount), 0)
+
+        // Ensure wallet_balances row exists
+        await adminSupabase
+          .from('wallet_balances')
+          .upsert(
+            { user_id: uId, asset: 'USDT', available_balance: calculatedBalance },
+            { onConflict: 'user_id,asset' }
+          )
+
+        // Update balance
+        const { error: updateError } = await adminSupabase
+          .from('wallet_balances')
+          .update({ available_balance: calculatedBalance })
+          .eq('user_id', uId)
+          .eq('asset', 'USDT')
+
+        if (updateError) {
+          console.error(`[deposit-monitor:sync] failed to update balance for user ${uId}:`, updateError.message)
+        }
+      })
+    )
+  } catch (syncErr) {
+    console.error('[deposit-monitor:sync] unexpected error during balance synchronization:', syncErr)
+  }
+
   return {
     scanned: rows.length,
     depositsFound,

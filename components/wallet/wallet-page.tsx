@@ -403,7 +403,7 @@ export function WalletPage() {
                 >
                   <Link
                     href="/create-order"
-                    prefetch={false}
+                    prefetch={true}
                     className="flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 text-sm font-semibold text-sidebar-foreground/65 shadow-sm"
                   >
                     Withdraw
@@ -470,52 +470,56 @@ export function WalletPage() {
                   <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
                     Select Network
                   </p>
-                  <div
-                    ref={networkScrollRef}
-                    className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible"
-                    style={{ WebkitOverflowScrolling: "touch" }}
-                  >
-                    {networks.map((item) => {
-                      const selected = network === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => selectNetwork(item.id)}
-                          className={cn(
-                            "relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors duration-200 sm:px-4 sm:py-3 z-10 min-h-[52px]",
-                            selected
-                              ? "text-sidebar-foreground font-semibold"
-                              : "text-sidebar-foreground/60 hover:text-sidebar-foreground/80 hover:bg-neutral-50 dark:hover:bg-white/[0.02]",
-                          )}
-                        >
-                          {selected && (
-                            <m.span
-                              layoutId="activeNetworkPill"
-                              className="absolute inset-0 -z-10 rounded-2xl bg-sidebar-primary/[0.06] dark:bg-emerald-400/8 ring-1 ring-sidebar-primary/10 dark:ring-emerald-400/10"
-                              transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                            />
-                          )}
-                          <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
-                            <Image
-                              src={item.logo}
-                              alt={item.label}
-                              width={22}
-                              height={22}
-                              className="h-[22px] w-[22px] object-contain"
-                            />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold">
-                              {item.label}
+                  <div className="relative">
+                    <div
+                      ref={networkScrollRef}
+                      className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible"
+                      style={{ WebkitOverflowScrolling: "touch" }}
+                    >
+                      {networks.map((item) => {
+                        const selected = network === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => selectNetwork(item.id)}
+                            className={cn(
+                              "relative flex w-[135px] sm:w-auto shrink-0 items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-200 sm:px-4 sm:py-3 z-10 min-h-[52px]",
+                              selected
+                                ? "text-sidebar-foreground font-semibold"
+                                : "text-sidebar-foreground/60 hover:text-sidebar-foreground/80 hover:bg-neutral-50 dark:hover:bg-white/[0.02]",
+                            )}
+                          >
+                            {selected && (
+                              <m.span
+                                layoutId="activeNetworkPill"
+                                className="absolute inset-0 -z-10 rounded-2xl bg-sidebar-primary/[0.06] dark:bg-emerald-400/8 ring-1 ring-sidebar-primary/10 dark:ring-emerald-400/10"
+                                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                              />
+                            )}
+                            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
+                              <Image
+                                src={item.logo}
+                                alt={item.label}
+                                width={22}
+                                height={22}
+                                className="h-[22px] w-[22px] object-contain"
+                              />
                             </span>
-                            <span className="mt-0.5 block text-[11px] opacity-75">
-                              {item.asset}
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold">
+                                {item.label}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] opacity-75">
+                                {item.asset}
+                              </span>
                             </span>
-                          </span>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* Faded right overlay for scroll indicator */}
+                    <div className="absolute right-0 top-0 bottom-1.5 w-12 pointer-events-none bg-gradient-to-l from-white dark:from-[#0c1219] to-transparent sm:hidden z-20" />
                   </div>
                 </section>
 

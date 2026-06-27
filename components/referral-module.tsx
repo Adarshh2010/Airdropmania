@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -285,15 +285,41 @@ export function ReferralModule() {
                       {referralLink || "Referral link appears after your profile loads."}
                     </span>
                   )}
-                  <button
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                     type="button"
                     onClick={copyReferralLink}
                     disabled={!referralLink}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-sidebar-primary px-3 text-xs font-semibold text-white transition-all active:scale-[0.985] disabled:opacity-50 dark:text-[#06120c]"
+                    className="inline-flex h-8 shrink-0 items-center justify-center min-w-[70px] gap-1.5 rounded-lg bg-sidebar-primary px-3 text-xs font-semibold text-white transition-all disabled:opacity-50 dark:text-[#06120c]"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Clipboard className="h-3.5 w-3.5" />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                    <AnimatePresence mode="wait" initial={false}>
+                      {copied ? (
+                        <motion.span
+                          key="copied"
+                          initial={{ scale: 0.5, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.5, opacity: 0 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Copied
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="copy"
+                          initial={{ scale: 0.8, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.8, opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <Clipboard className="h-3.5 w-3.5" />
+                          Copy
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </motion.button>
                 </div>
                 <p className="mt-2 truncate text-xs text-sidebar-foreground/55">
                   Code: {referralCode}

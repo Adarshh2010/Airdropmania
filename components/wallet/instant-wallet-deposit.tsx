@@ -964,7 +964,22 @@ export function InstantWalletDeposit({
       {currentStep === 4 && (
         <div className="flex flex-col items-center justify-center py-6 text-center">
           <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/20 ring-4 ring-emerald-500/10">
-            <CheckCircle2 className="h-8 w-8" />
+            <svg
+              className="h-8 w-8 text-white"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="3"
+            >
+              <m.path
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.15 }}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 13l4 4L19 7"
+              />
+            </svg>
           </div>
           <h3 className="text-lg font-black tracking-tight text-foreground">Deposit Confirmed</h3>
           <p className="mt-1.5 max-w-[260px] text-xs font-semibold text-muted-foreground leading-relaxed">

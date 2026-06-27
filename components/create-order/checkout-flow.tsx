@@ -170,8 +170,8 @@ function ProgressRail({ step }: { step: number }) {
                       ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-400/20 dark:text-emerald-100 dark:ring-emerald-400/25"
                       : "bg-white text-sidebar-foreground/40 ring-1 ring-slate-200 dark:bg-white/5 dark:text-sidebar-foreground/50 dark:ring-white/15"
                 }`}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.18, ease: premiumEase }}
+                animate={{ scale: active ? 1.08 : 1 }}
+                transition={{ type: "spring", stiffness: 450, damping: 22 }}
               >
                 {done ? <Check className="h-4 w-4" /> : idx}
               </m.div>
@@ -1113,7 +1113,22 @@ function SuccessReceipt({
             transition={{ duration: 0.2, ease: premiumEase, delay: 0.08 }}
             className="mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white shadow-[0_18px_42px_-30px_rgba(12,94,55,0.55)] ring-4 ring-emerald-100/70"
           >
-            <CheckCircle2 className="h-10 w-10 text-emerald-700" />
+            <svg
+              className="h-10 w-10 text-emerald-700"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <m.path
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.22 }}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 13l4 4L19 7"
+              />
+            </svg>
           </m.div>
           <m.h2
             initial={{ opacity: 0, y: 6 }}

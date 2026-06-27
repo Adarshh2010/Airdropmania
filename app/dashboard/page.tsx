@@ -140,10 +140,10 @@ export default function DashboardPage() {
   const stats = useMemo(() => {
     const computed = computeDashboardStats(orders, rate);
     return [
-      { name: "Total INR Settled", value: formatInr(computed.totalVolume), icon: TrendingUp, cfg: statConfig[0] },
-      { name: "Under Review",      value: String(computed.pendingCount),   icon: Clock,      cfg: statConfig[1] },
-      { name: "Completed",       value: String(computed.completedCount), icon: CheckCircle,  cfg: statConfig[2] },
-      { name: "Live Rate",       value: `₹${rate.toFixed(2)}`,          icon: TrendingUp,   cfg: statConfig[3] },
+      { name: "Total INR Settled", value: computed.totalVolume, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp, cfg: statConfig[0] },
+      { name: "Under Review",      value: computed.pendingCount, isCurrency: false, decimals: 0, icon: Clock,      cfg: statConfig[1] },
+      { name: "Completed",       value: computed.completedCount, isCurrency: false, decimals: 0, icon: CheckCircle,  cfg: statConfig[2] },
+      { name: "Live Rate",       value: rate, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp,   cfg: statConfig[3] },
     ];
   }, [orders, rate]);
 
@@ -181,6 +181,30 @@ export default function DashboardPage() {
   const firstName = getFirstName(user.name, user.email);
   const reveal = prefersReducedMotion ? false : { opacity: 0, y: 12 };
   const show = prefersReducedMotion ? undefined : { opacity: 1, y: 0 };
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.05,
+      },
+    },
+  };
+
+  const cardVariants = {
+    hidden: { opacity: 0, y: 12, scale: 0.985 },
+    show: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: {
+        type: "spring" as const,
+        stiffness: 280,
+        damping: 24,
+      },
+    },
+  };
 
   return (
     <div className="dashboard-page">
@@ -258,63 +282,71 @@ export default function DashboardPage() {
       </div>
 
       <motion.div
-        initial={reveal}
-        animate={show}
-        transition={{ duration: 0.24, ease: "easeOut" }}
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
         className="mb-5 grid gap-3 md:grid-cols-3 lg:mb-8"
       >
-        <Link href="/wallet" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Wallet balance</p>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
-              <Wallet className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
-              {loading ? "..." : formatWalletDollarBalance(walletBalance)}
-            </p>
-            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Ready to withdraw</p>
-          </div>
-        </Link>
-        <Link href="/swp" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-              SWP
-            </p>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
-              <CalendarClock className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
-              {loading
-                ? "..."
-                : swpPlan
-                  ? formatInr(swpPlan.amount)
-                  : "Set SWP"}
-            </p>
-            <p className="mt-1 truncate text-sm leading-5 text-sidebar-foreground/55">
-              {swpPlan
-                ? `${formatSwpShortDate(swpPlan.next_execution_date)} · In ${daysUntilSwp(swpPlan.next_execution_date) ?? 0} days`
-                : "Monthly payout"}
-            </p>
-          </div>
-        </Link>
-        <Link href="/create-order" className="dashboard-card premium-tap flex min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
+        <motion.div variants={cardVariants} className="flex flex-col">
+          <Link href="/wallet" className="dashboard-card premium-tap flex h-full min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Wallet balance</p>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
+                <Wallet className="h-4 w-4" />
+              </span>
             </div>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-28px_rgba(12,94,55,0.8)]">
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
-            <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Amount and payout account</p>
-          </div>
-        </Link>
+            <div className="min-w-0">
+              <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+                {loading ? "..." : <>$<AnimatedNumber value={walletBalance} decimals={2} /></>}
+              </p>
+              <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Ready to withdraw</p>
+            </div>
+          </Link>
+        </motion.div>
+
+        <motion.div variants={cardVariants} className="flex flex-col">
+          <Link href="/swp" className="dashboard-card premium-tap flex h-full min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+                SWP
+              </p>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
+                <CalendarClock className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="financial-nums truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">
+                {loading
+                  ? "..."
+                  : swpPlan
+                    ? formatInr(swpPlan.amount)
+                    : "Set SWP"}
+              </p>
+              <p className="mt-1 truncate text-sm leading-5 text-sidebar-foreground/55">
+                {swpPlan
+                  ? `${formatSwpShortDate(swpPlan.next_execution_date)} · In ${daysUntilSwp(swpPlan.next_execution_date) ?? 0} days`
+                  : "Monthly payout"}
+              </p>
+            </div>
+          </Link>
+        </motion.div>
+
+        <motion.div variants={cardVariants} className="flex flex-col">
+          <Link href="/create-order" className="dashboard-card premium-tap flex h-full min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">Next action</p>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_34px_-28px_rgba(12,94,55,0.8)]">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-2xl font-bold tracking-[-0.03em] text-sidebar-foreground">Withdraw to INR</p>
+              <p className="mt-1 text-sm leading-5 text-sidebar-foreground/55">Amount and payout account</p>
+            </div>
+          </Link>
+        </motion.div>
       </motion.div>
 
       <div className="mb-5 hidden sm:block lg:mb-8">
@@ -322,13 +354,16 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
-      <div className="grid min-w-0 grid-cols-2 lg:grid-cols-4 gap-3 mb-5 lg:gap-4 lg:mb-8">
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid min-w-0 grid-cols-2 lg:grid-cols-4 gap-3 mb-5 lg:gap-4 lg:mb-8"
+      >
         {stats.map((stat) => (
           <motion.div
             key={stat.name}
-            initial={reveal}
-            animate={show}
-            transition={{ duration: 0.22, ease: "easeOut" }}
+            variants={cardVariants}
             className="min-w-0 overflow-hidden rounded-2xl p-4 lg:p-5 transition-all duration-150 hover:-translate-y-[1px] active:scale-[0.99]"
             style={{
               background: "var(--dashboard-card-surface)",
@@ -352,7 +387,8 @@ export default function DashboardPage() {
               <Skeleton className="premium-shimmer h-6 w-16 mb-1 rounded-lg" />
             ) : (
               <p className="financial-nums truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
-                {stat.value}
+                {stat.isCurrency ? stat.currencySymbol : ""}
+                <AnimatedNumber value={stat.value} decimals={stat.decimals} />
               </p>
             )}
 
@@ -362,7 +398,7 @@ export default function DashboardPage() {
             </p>
           </motion.div>
         ))}
-      </div>
+      </motion.div>
 
       {/* ── KYC Banner ─────────────────────────────────────────────────── */}
       {user.id && kycStatus !== "approved" && (
@@ -397,7 +433,12 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        <div className="divide-y divide-sidebar-border/50">
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="divide-y divide-sidebar-border/50"
+        >
 
           {/* Empty state */}
           {!loading && recentTransactions.length === 0 && (
@@ -434,8 +475,9 @@ export default function DashboardPage() {
           {recentTransactions.map((txn) => {
             const rowHover = txnRowAccent[txn.status] ?? "hover:bg-white/50";
             return (
-              <div
+              <motion.div
                 key={txn.id}
+                variants={cardVariants}
                 className={`px-4 py-3 lg:px-6 lg:py-4 flex min-w-0 items-start gap-3 transition-colors duration-100 ${rowHover}`}
               >
                 {/* Status dot */}
@@ -491,10 +533,10 @@ export default function DashboardPage() {
                     {statusLabels[txn.status as keyof typeof statusLabels]}
                   </span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </div>
 
       {/* Bottom breathing room for mobile nav */}

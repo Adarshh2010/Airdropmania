@@ -606,6 +606,7 @@ export default function SignupPage() {
             : destination;
 
         router.prefetch(safeDestination);
+        document.cookie = "amotcx_show_welcome=1; path=/; max-age=10; SameSite=Lax";
         startTransition(() => {
           router.replace(safeDestination);
           router.refresh();

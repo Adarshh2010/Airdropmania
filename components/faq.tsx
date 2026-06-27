@@ -1,7 +1,6 @@
-"use client";
-
 import { useState } from "react";
 import { ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 const faqs = [
   {
@@ -52,6 +51,7 @@ const secondaryFaqs = faqs.slice(4);
 export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [showMore, setShowMore] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const visibleFaqs = showMore ? faqs : primaryFaqs;
 
   return (
@@ -97,17 +97,22 @@ export function FAQ() {
                     }`}
                   />
                 </button>
-                <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-[180ms] ease-out ${
-                    open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                  }`}
-                >
-                  <div className="min-h-0 overflow-hidden">
-                    <p className="px-4 pb-4 text-sm leading-6 text-muted-foreground sm:px-5 sm:pb-5">
-                      {faq.answer}
-                    </p>
-                  </div>
-                </div>
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <motion.div
+                      key="content"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      animate={prefersReducedMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <p className="px-4 pb-4 text-sm leading-6 text-muted-foreground sm:px-5 sm:pb-5">
+                        {faq.answer}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}

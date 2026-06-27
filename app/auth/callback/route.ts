@@ -132,6 +132,12 @@ export async function GET(request: NextRequest) {
   const destination = await resolvePostAuthRedirect(next)
   const response = NextResponse.redirect(`${origin}${destination}`)
   const secure = request.nextUrl.protocol === 'https:'
+  response.cookies.set('amotcx_show_welcome', '1', {
+    path: '/',
+    maxAge: 10,
+    sameSite: 'lax',
+    secure,
+  })
   response.cookies.set(SESSION_FINGERPRINT_COOKIE, sessionFingerprint, {
     httpOnly: true,
     sameSite: 'lax',

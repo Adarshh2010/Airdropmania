@@ -118,6 +118,7 @@ export function Calculator() {
               >
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={amount}
                   disabled={rateLoading}
                   onChange={(e) => handleUsdtChange(e.target.value)}
@@ -162,7 +163,7 @@ export function Calculator() {
                 />
                 Powered by Base
               </div>
-              <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible">
+              <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar snap-x-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible">
                 {chains.map((chain) => (
                   <motion.button
                     key={chain.id}
@@ -171,7 +172,7 @@ export function Calculator() {
                     whileHover={reduceMotion ? undefined : { y: -2 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                     transition={{ duration: 0.16 }}
-                    className={`relative overflow-hidden rounded-lg border p-2.5 text-left transition-colors duration-200 shrink-0 min-w-[124px] sm:min-w-0 sm:shrink-0 ${
+                    className={`relative overflow-hidden rounded-lg border p-2.5 text-left transition-colors duration-200 shrink-0 snap-center min-w-[124px] sm:min-w-0 sm:shrink-0 ${
                       selectedChain === chain.id
                         ? "border-accent bg-accent/10 shadow-sm"
                         : "border-border bg-white/70 hover:border-accent/50 dark:bg-white/[0.04]"
@@ -241,12 +242,13 @@ export function Calculator() {
                 </span>
                   <Input
                     type="number"
-                  value={rateLoading ? "" : inrAmount}
-                  onChange={(e) => handleInrChange(e.target.value)}
-                  disabled={rateLoading}
+                    inputMode="decimal"
+                    value={rateLoading ? "" : inrAmount}
+                    onChange={(e) => handleInrChange(e.target.value)}
+                    disabled={rateLoading}
                     className="financial-nums h-12 rounded-lg border-accent/20 bg-accent/5 pl-10 pr-20 text-xl font-semibold focus:border-accent sm:h-14"
-                  placeholder="0"
-                />
+                    placeholder="0"
+                  />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
                   INR
                 </span>

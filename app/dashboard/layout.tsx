@@ -33,6 +33,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { ReferralSync } from "@/components/referral-sync";
 import { useRate } from "@/components/rate-provider";
 import { MARKETING_BASE_URL } from "@/lib/domain";
+import { WelcomeModal } from "@/components/dashboard/welcome-modal";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard, short: "Home"  },
@@ -206,13 +207,17 @@ function SidebarContent({
             >
               {isActive && (
                 <>
-                  <span
+                  <motion.span
+                    layoutId="sidebar-active-bar"
                     className="absolute left-0 top-1/2 h-[22px] w-[3px] -translate-y-1/2 rounded-r-full"
                     style={{ background: "var(--sidebar-primary)" }}
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
                     aria-hidden
                   />
-                  <span
+                  <motion.span
+                    layoutId="sidebar-active-glow"
                     className="absolute inset-y-1 right-1 w-12 rounded-2xl bg-sidebar-primary/5 blur-xl"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
                     aria-hidden
                   />
                 </>
@@ -309,55 +314,69 @@ function SidebarContent({
 
 /* ─── Mobile drawer ───────────────────────────────────────────────────────── */
 function MobileDrawer({
-  open,
   onClose,
   onNavClick,
 }: {
-  open: boolean;
   onClose: () => void;
   onNavClick: (href: string) => void;
 }) {
+  const shouldReduceMotion = useReducedMotion();
+
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [open]);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
 
   return (
     <>
       {/* Backdrop */}
-      <div
+      <motion.div
         onClick={onClose}
-        className="lg:hidden fixed inset-0 z-40 transition-[opacity,backdrop-filter] duration-200"
-        style={{
-          pointerEvents: open ? "auto" : "none",
-          opacity: open ? 1 : 0,
-          backgroundColor: "rgba(10,15,22,0.42)",
-          backdropFilter: open ? "blur(4px)" : "blur(0px)",
-        }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="lg:hidden fixed inset-0 z-40 bg-[rgba(10,15,22,0.42)] backdrop-blur-[4px]"
         aria-hidden
       />
 
-      {/* Drawer panel */}
-      <aside
+      {/* Drawer panel with gesture drag closing */}
+      <motion.aside
+        drag={shouldReduceMotion ? false : "x"}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={{ left: 0, right: 0.5 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -60 || info.velocity.x < -300) {
+            onClose();
+          }
+        }}
+        initial={shouldReduceMotion ? { x: 0 } : { x: "-100%" }}
+        animate={{ x: 0 }}
+        exit={shouldReduceMotion ? { opacity: 0 } : { x: "-100%" }}
+        transition={{ type: "spring", stiffness: 350, damping: 32 }}
         className="lg:hidden fixed inset-y-0 left-0 z-50 w-[270px] flex flex-col overflow-hidden"
         style={{
-          transform: open ? "translate3d(0,0,0)" : "translate3d(-100%,0,0)",
-          transition: "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)",
           background: "var(--dashboard-shell)",
           backdropFilter: "blur(16px) saturate(165%)",
           WebkitBackdropFilter: "blur(16px) saturate(165%)",
           borderRight: "1px solid var(--dashboard-border-soft)",
           boxShadow: "var(--dashboard-shadow)",
-          willChange: open ? "transform" : "auto",
         }}
       >
+        {/* Visual drag handle for swipe support */}
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none opacity-40">
+          <div className="w-1.5 h-12 rounded-full bg-sidebar-foreground/15" />
+        </div>
+
         <SidebarContent
           onNavClick={(href) => {
             onNavClick(href);
             onClose();
           }}
         />
-      </aside>
+      </motion.aside>
     </>
   );
 }
@@ -370,10 +389,20 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const pathname = usePathname();
+  const router = useRouter();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
+
+  useEffect(() => {
+    // Onboard check for first successful login / signup redirect
+    if (document.cookie.includes("amotcx_show_welcome=1")) {
+      document.cookie = "amotcx_show_welcome=; path=/; max-age=0; SameSite=Lax";
+      setShowWelcome(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {
@@ -477,11 +506,14 @@ export default function DashboardLayout({
       </header>
 
       {/* ── Mobile drawer ───────────────────────────────────────────────── */}
-      <MobileDrawer
-        open={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        onNavClick={handleNavClick}
-      />
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <MobileDrawer
+            onClose={() => setIsSidebarOpen(false)}
+            onNavClick={handleNavClick}
+          />
+        )}
+      </AnimatePresence>
 
       <PageGuideButton className="hidden lg:flex fixed right-6 top-5 z-30 h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl hover:text-sidebar-foreground" />
 
@@ -518,6 +550,18 @@ export default function DashboardLayout({
         </div>
       </main>
       </div>
+
+      <AnimatePresence>
+        {showWelcome && (
+          <WelcomeModal
+            onClose={() => setShowWelcome(false)}
+            onStartSelling={() => {
+              setShowWelcome(false);
+              router.push("/wallet");
+            }}
+          />
+        )}
+      </AnimatePresence>
     </DashboardUserProvider>
   );
 }

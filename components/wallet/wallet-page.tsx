@@ -23,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useRate } from "@/components/rate-provider";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
+import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   fetchWalletOverview,
   fetchUserDepositAddresses,
@@ -45,6 +46,29 @@ import { QrAddress } from "@/components/wallet/qr-address";
 /* ─── Types ──────────────────────────────────────────────────────────── */
 
 type WalletView = "deposit" | "history";
+
+const tabContentVariants = {
+  enter: (dir: number) => ({
+    x: dir > 0 ? 16 : -16,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    transition: {
+      duration: 0.22,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+  exit: (dir: number) => ({
+    x: dir > 0 ? -16 : 16,
+    opacity: 0,
+    transition: {
+      duration: 0.16,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  }),
+};
 
 /* ─── Lazy‑loaded Instant Deposit (Connect Wallet) ────────────────── */
 
@@ -213,6 +237,7 @@ export function WalletPage() {
   const [error, setError] = useState<string | null>(null);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<WalletView>("deposit");
+  const [viewDir, setViewDir] = useState(0);
   const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
   const copyTimeoutRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
@@ -290,22 +315,83 @@ export function WalletPage() {
   }, []);
 
   useEffect(() => {
-    void load().then(() => {
-      // Background-refresh balances on load/reload to scan all chains instantly
-      void triggerRefresh();
-    });
+    void load();
 
-    // Auto-poll balance every 3 seconds for instant detection
+    // Realtime updates are the primary path. This slow refresh is only a UI
+    // safety net for browsers or Supabase realtime sessions that disconnect.
     pollRef.current = window.setInterval(() => {
       fetchWalletOverview({ force: true })
         .then((wallet) => setOverview(wallet))
         .catch(() => {});
-    }, 3_000);
+    }, 45_000);
 
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);
     };
-  }, [load, triggerRefresh]);
+  }, [load]);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function subscribe() {
+      const { data } = await supabase.auth.getUser();
+      const userId = data.user?.id;
+      if (!userId || cancelled) return;
+
+      channel = supabase
+        .channel(`wallet-live-${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "wallet_balances",
+            filter: `user_id=eq.${userId}`,
+          },
+          () => {
+            clearWalletOverviewCache();
+            void fetchWalletOverview({ force: true }).then((wallet) => setOverview(wallet));
+          },
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "wallet_transactions",
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const entry = payload.new as {
+              transaction_type?: string;
+              amount?: number | string;
+              network?: WalletDepositNetwork;
+            };
+            clearWalletOverviewCache();
+            void fetchWalletOverview({ force: true }).then((wallet) => setOverview(wallet));
+            if (entry.transaction_type === "deposit") {
+              const amount = Number(entry.amount ?? 0);
+              const asset = entry.network ? walletDepositAssetLabel(entry.network) : "USDT";
+              setMessage(
+                amount > 0
+                  ? `Deposit received. ${formatWalletUsdt(amount)} ${asset} credited to your wallet.`
+                  : "Deposit received. Wallet balance updated.",
+              );
+            }
+          },
+        )
+        .subscribe();
+    }
+
+    void subscribe();
+
+    return () => {
+      cancelled = true;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -436,7 +522,12 @@ export function WalletPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveView(tab.id)}
+                  onClick={() => {
+                    const oldIdx = activeView === "deposit" ? 0 : 1;
+                    const newIdx = tab.id === "deposit" ? 0 : 1;
+                    setViewDir(newIdx > oldIdx ? 1 : -1);
+                    setActiveView(tab.id);
+                  }}
                   className={cn(
                     "relative flex-1 flex min-h-[42px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors duration-200 z-10",
                     active
@@ -465,10 +556,11 @@ export function WalletPage() {
             {activeView === "deposit" ? (
               <m.div
                 key="deposit"
-                initial={prefersReducedMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.15 }}
+                custom={prefersReducedMotion ? 0 : viewDir}
+                variants={tabContentVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="space-y-3.5 sm:space-y-5"
               >
                 {/* ── Network Selector (Apple borderless pills) ── */}
@@ -479,7 +571,7 @@ export function WalletPage() {
                   <div className="relative">
                     <div
                       ref={networkScrollRef}
-                      className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar sm:grid sm:grid-cols-5 sm:overflow-visible"
+                      className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar snap-x-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:!scroll-snap-type-none"
                       style={{ WebkitOverflowScrolling: "touch" }}
                     >
                       {networks.map((item) => {
@@ -490,7 +582,7 @@ export function WalletPage() {
                             type="button"
                             onClick={() => selectNetwork(item.id)}
                             className={cn(
-                              "relative z-10 flex min-h-[52px] w-[135px] shrink-0 items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors duration-200 sm:w-auto sm:px-4 sm:py-3",
+                              "relative z-10 flex min-h-[52px] w-[135px] shrink-0 snap-center items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors duration-200 sm:w-auto sm:px-4 sm:py-3",
                               selected
                                 ? "border-sidebar-primary/15 text-sidebar-foreground font-semibold dark:border-emerald-300/20 dark:bg-emerald-400/[0.055] dark:text-white"
                                 : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
@@ -697,17 +789,33 @@ export function WalletPage() {
                                     : "bg-sidebar-primary/[0.08] text-sidebar-primary ring-1 ring-sidebar-primary/15 hover:bg-sidebar-primary/[0.12] dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
                                 )}
                               >
-                                {copied ? (
-                                  <>
-                                    <Check className="h-4.5 w-4.5" />
-                                    Copied!
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-4.5 w-4.5" />
-                                    Copy Address
-                                  </>
-                                )}
+                                <AnimatePresence mode="wait" initial={false}>
+                                  {copied ? (
+                                    <m.span
+                                      key="copied"
+                                      initial={{ scale: 0.5, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.5, opacity: 0 }}
+                                      transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <Check className="h-4.5 w-4.5" />
+                                      Copied!
+                                    </m.span>
+                                  ) : (
+                                    <m.span
+                                      key="copy"
+                                      initial={{ scale: 0.8, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.8, opacity: 0 }}
+                                      transition={{ duration: 0.15 }}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <Copy className="h-4.5 w-4.5" />
+                                      Copy Address
+                                    </m.span>
+                                  )}
+                                </AnimatePresence>
                               </m.button>
 
                               {/* Warning */}
@@ -790,10 +898,11 @@ export function WalletPage() {
                  ══════════════════════════════════════════════════ */
               <m.section
                 key="history"
-                initial={prefersReducedMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.15 }}
+                custom={prefersReducedMotion ? 0 : viewDir}
+                variants={tabContentVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 className="rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
               >
                 <div className="flex items-center justify-between gap-3 mb-5">
@@ -899,16 +1008,21 @@ export function WalletPage() {
           </AnimatePresence>
         </div>
 
-        {/* ── Copied Toast ──────────────────────────────────────── */}
-        <div
-          aria-live="polite"
-          className={cn(
-            "pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-sidebar-foreground px-4 py-2.5 text-sm font-semibold text-background shadow-2xl transition-all duration-200",
-            copied ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+        {/* Copied Toast — spring entrance */}
+        <AnimatePresence>
+          {copied && (
+            <m.div
+              aria-live="polite"
+              initial={{ y: 16, opacity: 0, scale: 0.92 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 8, opacity: 0, scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 400, damping: 28 }}
+              className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-sidebar-foreground px-4 py-2.5 text-sm font-semibold text-background shadow-2xl"
+            >
+              Address copied
+            </m.div>
           )}
-        >
-          ✓ Address copied
-        </div>
+        </AnimatePresence>
       </div>
     </LazyMotion>
   );

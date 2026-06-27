@@ -310,6 +310,7 @@ export default function LoginPage() {
       }
 
       router.prefetch(destination);
+      document.cookie = "amotcx_show_welcome=1; path=/; max-age=10; SameSite=Lax";
       startTransition(() => {
         router.replace(destination);
         router.refresh();

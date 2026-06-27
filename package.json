@@ -7,7 +7,7 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint app components lib pages scripts tests eslint.config.mjs next.config.mjs postcss.config.mjs proxy.ts",
     "typecheck": "tsc --noEmit",
     "deposit:monitor": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/deposit-monitor-worker.ts",
     "telegram:poll": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/telegram-bot-poll.ts",
@@ -17,9 +17,9 @@
     "test:telegram": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"target\":\"ES2020\"}' node --test -r ts-node/register tests/telegram.test.ts"
   },
   "dependencies": {
-    "@dynamic-labs/ethereum": "^4.87.2",
-    "@dynamic-labs/sdk-react-core": "^4.87.2",
-    "@dynamic-labs/solana": "^4.87.2",
+    "@dynamic-labs/ethereum": "^4.91.2",
+    "@dynamic-labs/sdk-react-core": "^4.91.2",
+    "@dynamic-labs/solana": "^4.91.2",
     "@noble/curves": "^1.4.2",
     "@noble/hashes": "^1.4.0",
     "@radix-ui/react-label": "2.1.8",
@@ -33,6 +33,7 @@
     "@supabase/supabase-js": "^2.106.0",
     "@vercel/analytics": "1.6.1",
     "bs58": "^6.0.0",
+    "buffer": "^6.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.38.0",
@@ -58,26 +59,5 @@
     "ts-node": "^10.9.2",
     "tw-animate-css": "1.3.3",
     "typescript": "5.7.3"
-  },
-  "pnpm": {
-    "overrides": {
-      "axios": "1.16.0",
-      "bigint-buffer": "1.1.6",
-      "form-data": "4.0.6",
-      "js-yaml": "4.1.2",
-      "postcss": "8.5.15",
-      "protobufjs": "7.6.3",
-      "use-sync-external-store": "1.6.0",
-      "uuid": "11.1.1",
-      "ws": "8.21.0"
-    },
-    "onlyBuiltDependencies": [
-      "bigint-buffer",
-      "bufferutil",
-      "protobufjs",
-      "sharp",
-      "unrs-resolver",
-      "utf-8-validate"
-    ]
   }
 }

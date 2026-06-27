@@ -2,21 +2,52 @@ packages:
   - "."
 overrides:
   axios: 1.16.0
+  bigint-buffer: file:vendor/bigint-buffer
+  form-data: 4.0.6
+  js-yaml: 4.3.0
   postcss: 8.5.15
+  protobufjs: 7.6.3
   use-sync-external-store: 1.6.0
   uuid: 11.1.1
-  ws: 8.20.1
+  ws: 8.21.0
 allowBuilds:
-  bigint-buffer: true
+  '@reown/appkit': false
+  bigint-buffer: false
   bufferutil: true
   protobufjs: true
   sharp: true
   unrs-resolver: true
   utf-8-validate: true
 onlyBuiltDependencies:
-  - bigint-buffer
   - bufferutil
   - protobufjs
   - sharp
   - unrs-resolver
   - utf-8-validate
+minimumReleaseAgeExclude:
+  - js-yaml@4.3.0
+  - '@dynamic-labs/assert-package-version@4.91.2'
+  - '@dynamic-labs/embedded-wallet-evm@4.91.2'
+  - '@dynamic-labs/embedded-wallet-solana@4.91.2'
+  - '@dynamic-labs/embedded-wallet@4.91.2'
+  - '@dynamic-labs/ethereum-core@4.91.2'
+  - '@dynamic-labs/ethereum@4.91.2'
+  - '@dynamic-labs/iconic@4.91.2'
+  - '@dynamic-labs/locale@4.91.2'
+  - '@dynamic-labs/logger@4.91.2'
+  - '@dynamic-labs/multi-wallet@4.91.2'
+  - '@dynamic-labs/rpc-providers@4.91.2'
+  - '@dynamic-labs/sdk-react-core@4.91.2'
+  - '@dynamic-labs/solana-core@4.91.2'
+  - '@dynamic-labs/solana@4.91.2'
+  - '@dynamic-labs/store@4.91.2'
+  - '@dynamic-labs/sui-core@4.91.2'
+  - '@dynamic-labs/types@4.91.2'
+  - '@dynamic-labs/utils@4.91.2'
+  - '@dynamic-labs/waas-evm@4.91.2'
+  - '@dynamic-labs/waas-svm@4.91.2'
+  - '@dynamic-labs/waas@4.91.2'
+  - '@dynamic-labs/wallet-book@4.91.2'
+  - '@dynamic-labs/wallet-connect@4.91.2'
+  - '@dynamic-labs/wallet-connector-core@4.91.2'
+  - '@dynamic-labs/webauthn@4.91.2'

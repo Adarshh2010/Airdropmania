@@ -1,0 +1,5 @@
+Apache License
+Version 2.0, January 2004
+
+This local package is a compatibility override for bigint-buffer. The upstream
+bigint-buffer package is licensed under Apache-2.0.

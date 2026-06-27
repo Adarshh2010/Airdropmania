@@ -5,6 +5,9 @@ const config = [
   {
     ignores: [
       '.next/**',
+      '.git/**',
+      '.vscode/**',
+      '.env*',
       'node_modules/**',
       'node_modules-*/**',
       '.node_modules-*/**',
@@ -12,6 +15,10 @@ const config = [
       'out/**',
       'public/**',
       'supabase/**',
+      'scratch/**',
+      'vendor/**',
+      '*.bak',
+      '**/*.bak',
       '*.tsbuildinfo',
     ],
   },

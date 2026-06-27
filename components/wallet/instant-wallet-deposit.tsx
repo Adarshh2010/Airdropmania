@@ -16,14 +16,9 @@ import {
   Wallet,
   AlertCircle,
 } from "lucide-react";
-import { PublicKey, Transaction } from "@solana/web3.js";
+import { Buffer } from "buffer";
+import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import {
-  createAssociatedTokenAccountInstruction,
-  createTransferInstruction,
-  getAccount,
-  getAssociatedTokenAddress,
-} from "@solana/spl-token";
 import { encodeFunctionData, parseUnits, type Address } from "viem";
 import { base, bsc, mainnet } from "viem/chains";
 import { Button } from "@/components/ui/button";
@@ -73,6 +68,9 @@ const erc20TransferAbi = [
 
 const quickAmounts = [200, 500, 1000, 5000];
 const pendingDepositStorageKey = "amotcx:pending-instant-deposit";
+const tokenProgramId = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+const associatedTokenProgramId = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+const maxU64 = BigInt("18446744073709551615");
 
 const progressSteps = [
   { key: "wallet", label: "Wallet Connected" },
@@ -196,6 +194,54 @@ function getEvmViemChain(activeTarget: DepositTarget) {
 
 function getClientSolanaRpcUrl() {
   return process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://solana-rpc.publicnode.com";
+}
+
+async function getAssociatedTokenAddress(mint: PublicKey, owner: PublicKey) {
+  const [address] = PublicKey.findProgramAddressSync(
+    [owner.toBuffer(), tokenProgramId.toBuffer(), mint.toBuffer()],
+    associatedTokenProgramId,
+  );
+  return address;
+}
+
+function createAssociatedTokenAccountInstruction(
+  payer: PublicKey,
+  associatedToken: PublicKey,
+  owner: PublicKey,
+  mint: PublicKey,
+) {
+  return new TransactionInstruction({
+    programId: associatedTokenProgramId,
+    keys: [
+      { pubkey: payer, isSigner: true, isWritable: true },
+      { pubkey: associatedToken, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: false, isWritable: false },
+      { pubkey: mint, isSigner: false, isWritable: false },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      { pubkey: tokenProgramId, isSigner: false, isWritable: false },
+    ],
+  });
+}
+
+function createTokenTransferInstruction(source: PublicKey, destination: PublicKey, owner: PublicKey, amount: bigint) {
+  if (amount < BigInt(0) || amount > maxU64) {
+    throw new Error("Invalid Solana deposit amount.");
+  }
+
+  const data = new Uint8Array(9);
+  const view = new DataView(data.buffer);
+  view.setUint8(0, 3);
+  view.setBigUint64(1, amount, true);
+
+  return new TransactionInstruction({
+    programId: tokenProgramId,
+    keys: [
+      { pubkey: source, isSigner: false, isWritable: true },
+      { pubkey: destination, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: true, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
 }
 
 async function fetchSolanaRecentBlockhash() {
@@ -597,7 +643,10 @@ export function InstantWalletDeposit({
     const transaction = new Transaction();
 
     try {
-      await getAccount(connection, destinationAta);
+      const destinationAccount = await connection.getAccountInfo(destinationAta);
+      if (!destinationAccount) {
+        transaction.add(createAssociatedTokenAccountInstruction(owner, destinationAta, treasury, mint));
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (/403|access forbidden|fetch failed|failed to fetch|network/i.test(message)) {
@@ -606,7 +655,7 @@ export function InstantWalletDeposit({
       transaction.add(createAssociatedTokenAccountInstruction(owner, destinationAta, treasury, mint));
     }
 
-    transaction.add(createTransferInstruction(sourceAta, destinationAta, owner, rawAmount));
+    transaction.add(createTokenTransferInstruction(sourceAta, destinationAta, owner, rawAmount));
     const blockhash = await fetchSolanaRecentBlockhash();
     transaction.feePayer = owner;
     transaction.recentBlockhash = blockhash;

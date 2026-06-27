@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Geist_Mono, Inter, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { RateProvider } from "@/components/rate-provider";
 import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
@@ -8,21 +7,6 @@ import { ReferralCapture } from "@/components/referral-capture";
 import Script from "next/script";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
 
@@ -139,7 +123,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${manrope.variable} ${geistMono.variable} ${initialTheme === "dark" ? "dark" : ""} bg-background`}
+      className={`${initialTheme === "dark" ? "dark" : ""} bg-background`}
       style={{ colorScheme: initialTheme }}
       data-scroll-behavior="smooth"
     >

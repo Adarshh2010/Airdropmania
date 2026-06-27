@@ -19,6 +19,7 @@ import {
   Wallet,
   Repeat2,
   Code2,
+  Activity,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
@@ -29,6 +30,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 
 const navItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+  { name: 'System Health', href: '/admin/system-health', icon: Activity },
   { name: 'Pending Orders', href: '/admin/pending', icon: Clock },
   { name: 'Completed Orders', href: '/admin/completed', icon: CheckCircle },
   { name: 'Rejected Orders', href: '/admin/rejected', icon: XCircle },

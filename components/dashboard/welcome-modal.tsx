@@ -102,19 +102,16 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
       icon: ShieldCheck,
       title: "Safe & Secure",
       description: "Institutional-grade P2P and secure wallet management.",
-      colorClass: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-400/10 border-emerald-100/70 dark:border-emerald-400/15",
     },
     {
       icon: Zap,
       title: "Lightning Fast",
       description: "Fast deposits and quick settlement with real-time updates.",
-      colorClass: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-400/10 border-blue-100/70 dark:border-blue-400/15",
     },
     {
       icon: Coins,
       title: "Earn Reward Points",
       description: "Earn AMOT Points on every completed order. Redeem them later for USDT.",
-      colorClass: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-400/10 border-amber-100/70 dark:border-amber-400/15",
     },
   ];
 
@@ -134,7 +131,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
-        className="relative w-full max-w-[335px] xs:max-w-[365px] sm:max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[2rem] border border-neutral-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0c1219] sm:p-1"
+        className="relative w-[88%] max-w-[325px] sm:max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[2rem] border border-neutral-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0c1219] sm:p-1"
       >
         {/* Dismiss Button */}
         <button
@@ -142,69 +139,35 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
           type="button"
           onClick={onClose}
           aria-label="Dismiss modal"
-          className="absolute right-4.5 top-4.5 z-10 flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:text-white/40 dark:hover:bg-white/[0.05] dark:hover:text-white/80 transition-colors duration-150"
+          className="absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:text-white/40 dark:hover:bg-white/[0.05] dark:hover:text-white/80 transition-colors duration-150"
         >
-          <X className="h-4.5 w-4.5" />
+          <X className="h-4 w-4" />
         </button>
 
         {/* Content Body */}
-        <div className="px-5 pb-5 pt-8 sm:px-8 sm:pb-8 sm:pt-10 text-center">
-          {/* Animated Premium Shield Hero Badge */}
-          <div className="flex justify-center mb-5">
-            <motion.div
-              animate={{
-                scale: [1, 1.03, 1],
-              }}
-              transition={{
-                duration: 2.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 ring-4 ring-emerald-500/5 dark:bg-emerald-400/5 dark:ring-emerald-400/5"
-            >
-              {/* Pulse check */}
-              <span className="absolute inset-0 rounded-full bg-emerald-500/5 dark:bg-emerald-400/5 animate-ping opacity-35" />
-              <svg
-                className="w-7 h-7 text-sidebar-primary dark:text-emerald-400"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="m9 11 2 2 4-4" strokeWidth="2.5" />
-              </svg>
-            </motion.div>
-          </div>
-
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-primary dark:text-emerald-400 mb-1.5">
-            Welcome to AMOTCX
-          </p>
+        <div className="px-4.5 pb-4.5 pt-6 sm:px-8 sm:pb-8 sm:pt-10 text-center">
           <h2
             id="welcome-modal-title"
-            className="font-display text-2xl font-bold tracking-tight text-sidebar-foreground dark:text-white sm:text-3xl leading-tight"
+            className="font-display text-lg font-bold tracking-tight text-sidebar-foreground dark:text-white sm:text-2xl leading-snug"
           >
-            {name ? `Welcome, ${name}.` : "Your secure wallet is ready."}
+            hi {name ? name : "there"} welcome to amotcx
           </h2>
-          <p className="mt-2.5 text-xs text-sidebar-foreground/60 dark:text-white/60 sm:text-sm leading-relaxed max-w-sm mx-auto">
-            {name
-              ? "Your secure USDT wallet is active. Deposit funds to start selling USDT instantly with India's trusted OTC platform."
-              : "Your secure USDT wallet is active and ready. Start selling USDT instantly with India's trusted OTC platform."}
+          <p className="mt-2 text-xs text-sidebar-foreground/60 dark:text-white/60 sm:text-sm leading-normal max-w-[280px] sm:max-w-sm mx-auto">
+            Your secure USDT wallet is active. Deposit funds to start selling USDT instantly with India&apos;s trusted OTC platform.
           </p>
 
           {/* Onboarding Rows */}
-          <div className="mt-7 text-left space-y-3 sm:space-y-4">
+          <div className="mt-5 text-left space-y-3 sm:space-y-4">
             {features.map((feature) => {
               const Icon = feature.icon;
               return (
                 <motion.div
                   key={feature.title}
                   variants={prefersReducedMotion ? undefined : rowVariants}
-                  className="flex gap-4.5 p-3 sm:p-3.5 rounded-2xl border border-neutral-100/50 bg-neutral-50/30 dark:border-white/[0.02] dark:bg-white/[0.005] hover:bg-neutral-50 dark:hover:bg-white/[0.015] hover:shadow-xs transition-all duration-200"
+                  className="flex gap-3.5 p-3 sm:p-3.5 rounded-2xl border border-neutral-100/50 bg-neutral-50/30 dark:border-white/[0.02] dark:bg-white/[0.005] hover:bg-neutral-50 dark:hover:bg-white/[0.015] hover:shadow-xs transition-all duration-200"
                 >
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${feature.colorClass}`}>
+                  {/* Premium Monochrome Icon Container */}
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100/80 border border-neutral-200/20 text-neutral-600 dark:bg-white/[0.03] dark:border-white/[0.04] dark:text-white/70">
                     <Icon className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -221,7 +184,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={onClose}

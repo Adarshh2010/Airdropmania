@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";

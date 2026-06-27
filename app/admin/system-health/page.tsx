@@ -19,7 +19,20 @@ import { PageHeader } from '@/components/admin/page-header'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-type Status = 'healthy' | 'slow' | 'offline' | 'warning' | 'unknown' | 'running' | 'idle'
+type Status =
+  | 'healthy'
+  | 'slow'
+  | 'offline'
+  | 'warning'
+  | 'unknown'
+  | 'running'
+  | 'idle'
+  | 'starting'
+  | 'connected'
+  | 'reconnecting'
+  | 'fallback'
+  | 'stopped'
+  | 'error'
 
 type RpcCheck = {
   name: string
@@ -39,6 +52,61 @@ type ActivityRow = {
   at: string
 }
 
+type DepositMonitorChain = {
+  network: string
+  transport: string
+  status: Status
+  currentBlock: number | null
+  lastHeartbeatAt: string | null
+  lastEventAt: string | null
+  lastDepositAt: string | null
+  lastProcessedTx: string | null
+  rpcLatencyMs: number | null
+  reconnectCount: number
+  failedReconnects: number
+  eventsReceived: number
+  duplicatesIgnored: number
+  depositsCredited: number
+  pendingConfirmations: number
+  processingQueue: number
+  deadLetterQueueSize: number
+  retryCount: number
+  failedDeposits: number
+  verificationFailures: number
+  averageProcessingLatencyMs: number | null
+  fallbackActive: boolean
+  lastError: string | null
+}
+
+type DepositMonitorHealth = {
+  mode: 'event-driven'
+  status: Status
+  startedAt: string
+  updatedAt: string
+  processId: number | null
+  chains: DepositMonitorChain[]
+  totals: {
+    eventsReceived: number
+    depositsCredited: number
+    duplicatesIgnored: number
+    pendingConfirmations: number
+    processingQueue: number
+    deadLetterQueueSize: number
+    reconnectCount: number
+    failedReconnects: number
+    retryCount: number
+    failedDeposits: number
+    verificationFailures: number
+  }
+  runtime: {
+    memoryRssMb: number | null
+    memoryHeapUsedMb: number | null
+    uptimeSec: number | null
+    cpuUserMs: number | null
+    cpuSystemMs: number | null
+  }
+}
+
 type HealthPayload = {
   checkedAt: string
   services: {
@@ -52,6 +120,7 @@ type HealthPayload = {
       pendingDeposits: number
       lastSuccessfulCredit: string | null
     }
+    depositEventMonitor: DepositMonitorHealth | null
     sweepService: {
       status: Status
       pendingSweeps: number
@@ -91,10 +160,16 @@ type HealthPayload = {
 const statusStyles: Record<string, string> = {
   healthy: 'bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20',
   running: 'bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20',
+  connected: 'bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20',
   idle: 'bg-slate-50 text-slate-700 ring-slate-200 dark:bg-white/8 dark:text-slate-200 dark:ring-white/10',
+  starting: 'bg-slate-50 text-slate-700 ring-slate-200 dark:bg-white/8 dark:text-slate-200 dark:ring-white/10',
+  stopped: 'bg-slate-50 text-slate-700 ring-slate-200 dark:bg-white/8 dark:text-slate-200 dark:ring-white/10',
   slow: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20',
   warning: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20',
+  reconnecting: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20',
+  fallback: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20',
   offline: 'bg-rose-50 text-rose-700 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20',
+  error: 'bg-rose-50 text-rose-700 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20',
   unknown: 'bg-slate-50 text-slate-600 ring-slate-200 dark:bg-white/8 dark:text-slate-300 dark:ring-white/10',
 }
 
@@ -321,6 +396,123 @@ export default function AdminSystemHealthPage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section className="rounded-2xl border border-sidebar-border/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.035]">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold text-sidebar-foreground">Deposit Event Monitor</p>
+                <p className="mt-1 text-sm text-sidebar-foreground/55">
+                  WebSocket-driven deposit detection with scanner fallback.
+                </p>
+              </div>
+              {data.services.depositEventMonitor ? (
+                <StatusPill status={data.services.depositEventMonitor.status} />
+              ) : (
+                <StatusPill status="unknown" />
+              )}
+            </div>
+
+            {data.services.depositEventMonitor ? (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <StatTile label="Events received" value={formatNumber(data.services.depositEventMonitor.totals.eventsReceived)} />
+                  <StatTile label="Deposits credited" value={formatNumber(data.services.depositEventMonitor.totals.depositsCredited)} />
+                  <StatTile label="Pending confirmations" value={formatNumber(data.services.depositEventMonitor.totals.pendingConfirmations)} />
+                  <StatTile label="Processing queue" value={formatNumber(data.services.depositEventMonitor.totals.processingQueue)} />
+                  <StatTile label="Dead letters" value={formatNumber(data.services.depositEventMonitor.totals.deadLetterQueueSize)} />
+                  <StatTile label="Retries" value={formatNumber(data.services.depositEventMonitor.totals.retryCount)} />
+                  <StatTile label="Failed deposits" value={formatNumber(data.services.depositEventMonitor.totals.failedDeposits)} />
+                  <StatTile label="Verification failures" value={formatNumber(data.services.depositEventMonitor.totals.verificationFailures)} />
+                </div>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {data.services.depositEventMonitor.chains.map((chain) => (
+                    <div key={chain.network} className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-4 dark:border-white/10 dark:bg-black/15">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold uppercase text-sidebar-foreground">{chain.network}</p>
+                          <p className="mt-1 text-xs text-sidebar-foreground/45">{chain.transport}</p>
+                        </div>
+                        <StatusPill status={chain.status} />
+                      </div>
+                      <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-sidebar-foreground/55 sm:grid-cols-4">
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.currentBlock)}</p>
+                          <p>Current block</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatDuration(chain.rpcLatencyMs)}</p>
+                          <p>RPC latency</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.reconnectCount)}</p>
+                          <p>Reconnects</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.failedReconnects)}</p>
+                          <p>Failures</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.eventsReceived)}</p>
+                          <p>Events</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.depositsCredited)}</p>
+                          <p>Credited</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.pendingConfirmations)}</p>
+                          <p>Confirming</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.processingQueue)}</p>
+                          <p>Queue</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.deadLetterQueueSize)}</p>
+                          <p>Dead letters</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.retryCount)}</p>
+                          <p>Retries</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatNumber(chain.failedDeposits)}</p>
+                          <p>Failed</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-sidebar-foreground">{formatDuration(chain.averageProcessingLatencyMs)}</p>
+                          <p>Avg latency</p>
+                        </div>
+                      </div>
+                      <div className="mt-4 space-y-1 text-xs text-sidebar-foreground/45">
+                        <p>Fallback {chain.fallbackActive ? 'active' : 'inactive'}</p>
+                        <p>Heartbeat {formatDate(chain.lastHeartbeatAt)}</p>
+                        <p>Last event {formatDate(chain.lastEventAt)}</p>
+                        <p>Last deposit {formatDate(chain.lastDepositAt)}</p>
+                        {chain.lastProcessedTx && (
+                          <p className="font-mono">Last tx {chain.lastProcessedTx.slice(0, 10)}…{chain.lastProcessedTx.slice(-8)}</p>
+                        )}
+                        {chain.lastError && <p className="text-amber-700 dark:text-amber-200">{chain.lastError}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-4 text-xs text-sidebar-foreground/55 dark:border-white/10 dark:bg-black/15">
+                  <p>Worker PID {data.services.depositEventMonitor.processId ?? '—'} · Updated {formatDate(data.services.depositEventMonitor.updatedAt)}</p>
+                  <p className="mt-1">
+                    Memory RSS {formatNumber(data.services.depositEventMonitor.runtime.memoryRssMb)} MB · Heap {formatNumber(data.services.depositEventMonitor.runtime.memoryHeapUsedMb)} MB · Uptime {formatNumber(data.services.depositEventMonitor.runtime.uptimeSec)}s
+                  </p>
+                  <p className="mt-1">
+                    CPU user {formatNumber(data.services.depositEventMonitor.runtime.cpuUserMs)} ms · system {formatNumber(data.services.depositEventMonitor.runtime.cpuSystemMs)} ms
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm font-medium text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100">
+                No event monitor heartbeat found. Start the production worker or rely on existing scanner fallback.
+              </div>
+            )}
           </section>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

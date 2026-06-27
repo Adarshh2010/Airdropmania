@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getSupabasePublicEnv } from '@/lib/supabase/env'
+import { getSupabasePublicEnv } from './env'
 
 export function createOptionalServiceClient(): SupabaseClient | null {
   const serviceRoleKey =

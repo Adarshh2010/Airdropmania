@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import { jsonError } from '@/lib/security/api'
 
 export async function GET() {
+  if (process.env.NODE_ENV === 'production') {
+    return jsonError('Not found', 404)
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -10,18 +15,13 @@ export async function GET() {
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized', authError }, { status: 401 })
+    return jsonError('Unauthorized', 401)
   }
 
   const adminSupabase = createOptionalServiceClient()
 
   if (!adminSupabase) {
-    return NextResponse.json({
-      error: 'Service role key not configured',
-      env: {
-        hasServiceRole: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-      }
-    }, { status: 500 })
+    return jsonError('Service role key not configured', 500)
   }
 
   try {
@@ -84,7 +84,6 @@ export async function GET() {
   } catch (err) {
     return NextResponse.json({
       error: err instanceof Error ? err.message : String(err),
-      stack: err instanceof Error ? err.stack : undefined,
     }, { status: 500 })
   }
 }

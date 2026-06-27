@@ -131,7 +131,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
-        className="relative w-[88%] max-w-[325px] sm:max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[2rem] border border-neutral-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0c1219] sm:p-1"
+        className="relative w-[calc(100%-2.5rem)] max-w-[340px] sm:max-w-[420px] max-h-[85vh] overflow-y-auto rounded-[24px] sm:rounded-[32px] border border-neutral-100 bg-white/95 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c1219]/95 dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] p-1 sm:p-2"
       >
         {/* Dismiss Button */}
         <button
@@ -145,50 +145,37 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
         </button>
 
         {/* Content Body */}
-        <div className="px-4.5 pb-4.5 pt-6 sm:px-8 sm:pb-8 sm:pt-10 text-center">
+        <div className="px-5 pb-5 pt-7 sm:px-8 sm:pb-8 sm:pt-9 text-center">
           <h2
             id="welcome-modal-title"
-            className="font-display text-lg font-bold tracking-tight text-sidebar-foreground dark:text-white sm:text-2xl leading-snug"
+            className="font-display text-xl font-extrabold tracking-tight text-sidebar-foreground dark:text-white sm:text-[26px] leading-tight uppercase"
           >
-            hi {name ? name : "there"} welcome to amotcx
+            HI <span className="bg-gradient-to-r from-sidebar-primary to-[#3B82F6] bg-clip-text text-transparent">{name ? name.toUpperCase() : "THERE"}</span>,<br />
+            WELCOME TO AMOTCX
           </h2>
-          <p className="mt-2 text-xs text-sidebar-foreground/60 dark:text-white/60 sm:text-sm leading-normal max-w-[280px] sm:max-w-sm mx-auto">
-            Your secure USDT wallet is active. Deposit funds to start selling USDT instantly with India&apos;s trusted OTC platform.
+          <p className="mt-3 text-[13px] text-sidebar-foreground/60 dark:text-white/60 sm:text-[14px] leading-relaxed max-w-[260px] sm:max-w-[320px] mx-auto">
+            Your secure USDT wallet is active. Deposit funds to start selling USDT instantly with India&apos;s most trusted OTC platform.
           </p>
 
-          {/* Onboarding Rows */}
-          <div className="mt-5 text-left space-y-3 sm:space-y-4">
-            {features.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <motion.div
-                  key={feature.title}
-                  variants={prefersReducedMotion ? undefined : rowVariants}
-                  className="flex gap-3.5 p-3 sm:p-3.5 rounded-2xl border border-neutral-100/50 bg-neutral-50/30 dark:border-white/[0.02] dark:bg-white/[0.005] hover:bg-neutral-50 dark:hover:bg-white/[0.015] hover:shadow-xs transition-all duration-200"
-                >
-                  {/* Premium Monochrome Icon Container */}
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100/80 border border-neutral-200/20 text-neutral-600 dark:bg-white/[0.03] dark:border-white/[0.04] dark:text-white/70">
-                    <Icon className="h-4.5 w-4.5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-xs sm:text-sm font-semibold text-sidebar-foreground dark:text-white">
-                      {feature.title}
-                    </h3>
-                    <p className="mt-0.5 text-[11px] sm:text-xs text-sidebar-foreground/50 dark:text-white/45 leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </div>
-                </motion.div>
-              );
-            })}
+          {/* Minimalist Apple/Coinbase-style Feature Row */}
+          <div className="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-2 sm:gap-x-5">
+             <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-sidebar-foreground/75 dark:text-white/70">
+                <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> Safe & Secure
+             </div>
+             <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-sidebar-foreground/75 dark:text-white/70">
+                <Zap className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> Instant Settlement
+             </div>
+             <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-sidebar-foreground/75 dark:text-white/70">
+                <Coins className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> AMOT Rewards
+             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-center">
             <button
               type="button"
               onClick={onClose}
-              className="order-2 w-full min-h-[46px] rounded-xl px-5 text-xs sm:text-sm font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground dark:text-white/50 dark:hover:text-white sm:order-1 sm:w-auto"
+              className="order-2 w-full min-h-[46px] rounded-xl px-5 text-[13px] sm:text-sm font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground hover:bg-neutral-50 dark:hover:bg-white/5 dark:text-white/50 dark:hover:text-white sm:order-1 sm:w-auto"
             >
               Maybe Later
             </button>
@@ -198,7 +185,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={onStartSelling}
-              className="order-1 w-full min-h-[46px] rounded-xl bg-sidebar-primary text-white text-xs sm:text-sm font-bold shadow-[0_10px_20px_-10px_rgba(114,190,154,0.45)] hover:shadow-[0_12px_24px_-8px_rgba(114,190,154,0.55)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/50 sm:order-2 sm:w-auto sm:px-6"
+              className="order-1 w-full min-h-[46px] rounded-xl bg-sidebar-primary text-white text-[13px] sm:text-sm font-bold shadow-[0_8px_20px_-8px_rgba(114,190,154,0.45)] hover:shadow-[0_12px_24px_-8px_rgba(114,190,154,0.55)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/50 sm:order-2 sm:w-auto sm:px-8"
             >
               Start Selling
             </motion.button>

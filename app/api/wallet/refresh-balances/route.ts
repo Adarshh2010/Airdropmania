@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { scanForDeposits } from '@/lib/wallet/deposit-monitor'
-import { jsonError } from '@/lib/security/api'
+import { getClientIp, jsonError, rateLimit, requireSameOrigin } from '@/lib/security/api'
 
 /**
  * POST /api/wallet/refresh-balances
@@ -13,7 +13,16 @@ import { jsonError } from '@/lib/security/api'
  *
  * No CRON_SECRET needed — uses session authentication.
  */
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const originError = requireSameOrigin(request)
+  if (originError) return originError
+
+  const ipLimit = rateLimit('wallet-refresh-ip', getClientIp(request), {
+    limit: 20,
+    windowMs: 60_000,
+  })
+  if (ipLimit) return ipLimit
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -24,34 +33,20 @@ export async function POST() {
     return jsonError('Unauthorized', 401)
   }
 
+  const userLimit = rateLimit('wallet-refresh-user', user.id, {
+    limit: 6,
+    windowMs: 60_000,
+  })
+  if (userLimit) return userLimit
+
   const adminSupabase = createOptionalServiceClient()
 
   if (!adminSupabase) {
     console.error('[refresh-balances] SUPABASE_SERVICE_ROLE_KEY not configured')
-    return NextResponse.json(
-      {
-        error: 'Service role not configured — deposits cannot be detected',
-        debug: {
-          hasServiceRoleKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-          hasServiceKey: !!process.env.SUPABASE_SERVICE_KEY,
-          hasServiceRole: !!process.env.SUPABASE_SERVICE_ROLE,
-        },
-      },
-      { status: 500 },
-    )
+    return jsonError('Service role not configured.', 500)
   }
 
   try {
-    // Log available RPC configs for debugging
-    console.info('[refresh-balances] RPC config check', {
-      userId: user.id.slice(0, 8),
-      hasBscRpc: !!process.env.QUICKNODE_BSC_URL,
-      hasEthRpc: !!process.env.QUICKNODE_ETH_URL,
-      hasSolRpc: !!process.env.SOLANA_RPC_URL,
-      hasTronKey: !!process.env.TRONGRID_API_KEY,
-      hasBaseRpc: !!process.env.BASE_RPC_URL,
-    })
-
     const result = await scanForDeposits(adminSupabase, user.id, 20_000)
 
     console.info('[refresh-balances] scan complete', {
@@ -72,29 +67,19 @@ export async function POST() {
     return NextResponse.json({
       ...result,
       balance: Number(balanceRow?.available_balance ?? 0),
-      debug: {
-        hasBscRpc: !!process.env.QUICKNODE_BSC_URL,
-        hasEthRpc: !!process.env.QUICKNODE_ETH_URL,
-        hasSolRpc: !!process.env.SOLANA_RPC_URL,
-        hasTronKey: !!process.env.TRONGRID_API_KEY,
-        hasBaseRpc: !!process.env.BASE_RPC_URL,
-        hasServiceRoleKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-      }
     })
   } catch (error) {
     console.error('[refresh-balances] scan failed', {
       userId: user.id.slice(0, 8),
       error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
     })
     return NextResponse.json(
-      { error: 'Balance refresh failed', detail: error instanceof Error ? error.message : 'Unknown error' },
+      { error: 'Balance refresh failed' },
       { status: 500 },
     )
   }
 }
 
-// Also allow GET for convenience
 export async function GET() {
-  return POST()
+  return jsonError('Method not allowed', 405)
 }

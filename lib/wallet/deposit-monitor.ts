@@ -22,7 +22,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // Types
 // ---------------------------------------------------------------------------
 
-type UserAddressRow = {
+export type UserAddressRow = {
   id: string
   user_id: string
   network: 'evm' | 'trc20' | 'sol'
@@ -30,7 +30,7 @@ type UserAddressRow = {
   derivation_index: number
 }
 
-type DepositCandidate = {
+export type DepositCandidate = {
   addressId: string
   userId: string
   network: string
@@ -39,7 +39,7 @@ type DepositCandidate = {
   amount: number
 }
 
-type ScanResult = {
+export type ScanResult = {
   scanned: number
   depositsFound: number
   errors: string[]
@@ -53,7 +53,7 @@ const SCAN_CONCURRENCY_LIMIT = 15
 // ---------------------------------------------------------------------------
 
 /** Divide a bigint raw amount by 10^decimals and return a float */
-function parseTokenUnits(raw: bigint, decimals: number): number {
+export function parseTokenUnits(raw: bigint, decimals: number): number {
   if (raw === BigInt(0)) return 0
   let divisor = BigInt(1)
   for (let i = 0; i < decimals; i++) divisor *= BigInt(10)
@@ -62,7 +62,7 @@ function parseTokenUnits(raw: bigint, decimals: number): number {
   return Number(whole) + Number(fraction) / Number(divisor)
 }
 
-async function fetchWithTimeout(
+export async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
   timeoutMs = RPC_TIMEOUT_MS,
@@ -169,11 +169,11 @@ async function fetchTrc20Deposits(walletAddress: string): Promise<DepositCandida
 // EVM — eth_getLogs (BEP20 / ERC20 / Base)
 // ---------------------------------------------------------------------------
 
-const ERC20_TRANSFER_TOPIC =
+export const ERC20_TRANSFER_TOPIC =
   '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 
 // Chain config — all values come from env vars already set in Vercel
-const EVM_CHAIN_CONFIGS: Array<{
+export const EVM_CHAIN_CONFIGS: Array<{
   key: string
   network: string
   asset: string
@@ -248,7 +248,7 @@ type EthRpcResponse = {
   error?: { message?: string }
 }
 
-async function evmRpc<T>(url: string, method: string, params: unknown[]): Promise<T> {
+export async function evmRpc<T>(url: string, method: string, params: unknown[]): Promise<T> {
   const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -261,11 +261,11 @@ async function evmRpc<T>(url: string, method: string, params: unknown[]): Promis
   return data.result as T
 }
 
-function uniqueValues(values: Array<string | undefined>): string[] {
+export function uniqueValues(values: Array<string | undefined>): string[] {
   return Array.from(new Set(values.filter((value): value is string => Boolean(value))))
 }
 
-function describeRpcUrl(url: string) {
+export function describeRpcUrl(url: string) {
   try {
     return new URL(url).host
   } catch {
@@ -635,7 +635,7 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
 // Credit helper — idempotent via UNIQUE(tx_hash, network) constraint
 // ---------------------------------------------------------------------------
 
-async function creditDeposit(
+export async function creditDeposit(
   adminSupabase: SupabaseClient,
   deposit: DepositCandidate,
 ): Promise<boolean> {
@@ -673,6 +673,9 @@ export async function scanForDeposits(
   adminSupabase: SupabaseClient,
   userId?: string,
   scanDepth?: number,
+  options?: {
+    addressNetworks?: Array<UserAddressRow['network']>
+  },
 ): Promise<ScanResult> {
   const errors: string[] = []
   let depositsFound = 0
@@ -686,6 +689,7 @@ export async function scanForDeposits(
     .not('address', 'like', 'pending_%')
 
   if (userId) query = query.eq('user_id', userId)
+  if (options?.addressNetworks?.length) query = query.in('network', options.addressNetworks)
 
   const { data: addresses, error: fetchError } = await query
 

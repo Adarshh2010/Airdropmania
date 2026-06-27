@@ -15,15 +15,18 @@ export async function GET() {
     return jsonError('Unauthorized', 401)
   }
 
-  // Scan deposits for the current user in real-time
-  try {
-    const adminSupabase = createOptionalServiceClient()
-    if (adminSupabase) {
-      // Use a shallow scan (500 blocks) for fast, frequent auto-polls
-      await scanForDeposits(adminSupabase, user.id, 500)
+  if (process.env.WALLET_OVERVIEW_ENABLE_SCAN_FALLBACK === 'true') {
+    // Optional legacy fallback. Production detection should come from the
+    // event monitor worker; this keeps the API backwards-compatible without
+    // turning every balance read into an RPC scan.
+    try {
+      const adminSupabase = createOptionalServiceClient()
+      if (adminSupabase) {
+        await scanForDeposits(adminSupabase, user.id, 500)
+      }
+    } catch (err) {
+      console.error('[overview-auto-scan] failed:', err)
     }
-  } catch (err) {
-    console.error('[overview-auto-scan] failed:', err)
   }
 
   const [balanceRes, transactionsRes, depositsRes] = await Promise.all([

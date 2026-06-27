@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/auth/admin'
 import { jsonError } from '@/lib/security/api'
+import { HEALTH_SETTINGS_KEY, type DepositMonitorHealthSnapshot } from '@/lib/wallet/deposit-event-monitor'
 
 type HealthStatus = 'healthy' | 'slow' | 'offline' | 'warning' | 'unknown'
 
@@ -51,6 +52,12 @@ function getString(row: Row | undefined, key: string) {
 function getNumber(row: Row, key: string) {
   const value = row[key]
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function isDepositMonitorHealth(value: unknown): value is DepositMonitorHealthSnapshot {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as Partial<DepositMonitorHealthSnapshot>
+  return candidate.version === 1 && candidate.mode === 'event-driven' && Array.isArray(candidate.chains)
 }
 
 async function timed<T>(fn: () => Promise<T>) {
@@ -241,6 +248,15 @@ export async function GET() {
   const pendingWithdrawalCount = pendingOrders.count
   const failedJobsToday = failedSweepsToday.count + failedSwpToday.count
 
+  const { data: monitorHealthRow } = await supabase
+    .from('platform_settings')
+    .select('value, updated_at')
+    .eq('key', HEALTH_SETTINGS_KEY)
+    .maybeSingle()
+  const depositEventMonitor = isDepositMonitorHealth(monitorHealthRow?.value)
+    ? monitorHealthRow.value
+    : null
+
   const avgDepositMs = averageProcessingMs(latestDeposits.data as Array<Record<string, unknown>>, 'detected_at', 'credited_at')
   const avgWithdrawalMs = averageProcessingMs(
     (latestOrders.data as Array<Record<string, unknown>>).filter((row) => row.status === 'completed'),
@@ -272,6 +288,27 @@ export async function GET() {
       : []),
     ...(getString(latestScannerRow, 'detected_at') && Date.now() - new Date(getString(latestScannerRow, 'detected_at') ?? '').getTime() > 30 * 60 * 1000
       ? [{ severity: 'warning', title: 'No recent scanner activity', detail: 'No detected deposit activity in the last 30 minutes' }]
+      : []),
+    ...(depositEventMonitor?.chains.some((chain) => chain.status === 'error')
+      ? [{ severity: 'critical', title: 'Deposit event monitor error', detail: 'One or more WebSocket listeners reported errors' }]
+      : []),
+    ...(depositEventMonitor?.chains.some((chain) => chain.status === 'reconnecting' || chain.status === 'fallback')
+      ? [{ severity: 'warning', title: 'Deposit monitor using fallback', detail: 'At least one chain is reconnecting or scanning as backup' }]
+      : []),
+    ...((depositEventMonitor?.totals.deadLetterQueueSize ?? 0) > 0
+      ? [{ severity: 'critical', title: 'Deposit dead letter queue is not empty', detail: `${depositEventMonitor?.totals.deadLetterQueueSize} deposit events need admin review` }]
+      : []),
+    ...((depositEventMonitor?.totals.processingQueue ?? 0) > 100
+      ? [{ severity: 'warning', title: 'Deposit queue growing', detail: `${depositEventMonitor?.totals.processingQueue} events are pending or processing` }]
+      : []),
+    ...((depositEventMonitor?.totals.failedDeposits ?? 0) > 0
+      ? [{ severity: 'warning', title: 'Deposit monitor failures', detail: `${depositEventMonitor?.totals.failedDeposits} events failed after retry` }]
+      : []),
+    ...(depositEventMonitor?.chains.some((chain) => {
+      if (!chain.lastHeartbeatAt) return false
+      return Date.now() - new Date(chain.lastHeartbeatAt).getTime() > 2 * 60 * 1000
+    })
+      ? [{ severity: 'warning', title: 'Deposit monitor heartbeat stale', detail: 'At least one chain has not reported a recent block or heartbeat' }]
       : []),
   ]
 
@@ -334,6 +371,7 @@ export async function GET() {
         pendingDeposits: pendingDeposits.count,
         lastSuccessfulCredit: getString(latestDepositCredit, 'created_at'),
       },
+      depositEventMonitor,
       sweepService: {
         status: 'unknown',
         pendingSweeps: pendingSweeps.count,

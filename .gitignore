@@ -8,6 +8,9 @@ __v0_jsx-dev-runtime.ts
 
 # Environment variables
 .env*.local
+*.bak
+.vscode/
+scratch/
 
 # Common ignores
 node_modules

@@ -569,14 +569,16 @@ export function WalletPage() {
                     <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
                       Select Network
                     </p>
-                    <span className="text-[10px] font-semibold text-sidebar-primary/60 dark:text-emerald-400/60 sm:hidden">
-                      5 supported chains (swipe) →
+                    <span className="flex items-center gap-1.5 rounded-full bg-sidebar-primary/10 px-2 py-0.5 text-[10px] font-semibold text-sidebar-primary dark:bg-emerald-400/10 dark:text-emerald-400 sm:hidden">
+                      Swipe for all 5 chains <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                   <div className="relative">
+                    {/* Gradient fade to indicate scrollable content on mobile */}
+                    <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent dark:from-[#0f1720] pointer-events-none z-20 sm:hidden rounded-r-2xl" />
                     <div
                       ref={networkScrollRef}
-                      className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar snap-x-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:!scroll-snap-type-none"
+                      className="flex gap-2 overflow-x-auto pb-1.5 pr-6 no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:pr-0 sm:!scroll-snap-type-none"
                       style={{ WebkitOverflowScrolling: "touch" }}
                     >
                       {networks.map((item) => {

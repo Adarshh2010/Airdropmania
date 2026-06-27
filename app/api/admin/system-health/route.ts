@@ -18,6 +18,7 @@ type Row = Record<string, unknown>
 const CACHE_MS = 15_000
 const SLOW_DB_MS = 750
 const SLOW_RPC_MS = 2500
+const STALE_MONITOR_MS = 2 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 let cached:
@@ -256,6 +257,13 @@ export async function GET() {
   const depositEventMonitor = isDepositMonitorHealth(monitorHealthRow?.value)
     ? monitorHealthRow.value
     : null
+  const depositMonitorUpdatedAtMs = depositEventMonitor?.updatedAt
+    ? new Date(depositEventMonitor.updatedAt).getTime()
+    : null
+  const depositMonitorIsStale =
+    typeof depositMonitorUpdatedAtMs === 'number' &&
+    Number.isFinite(depositMonitorUpdatedAtMs) &&
+    Date.now() - depositMonitorUpdatedAtMs > STALE_MONITOR_MS
 
   const avgDepositMs = averageProcessingMs(latestDeposits.data as Array<Record<string, unknown>>, 'detected_at', 'credited_at')
   const avgWithdrawalMs = averageProcessingMs(
@@ -289,26 +297,72 @@ export async function GET() {
     ...(getString(latestScannerRow, 'detected_at') && Date.now() - new Date(getString(latestScannerRow, 'detected_at') ?? '').getTime() > 30 * 60 * 1000
       ? [{ severity: 'warning', title: 'No recent scanner activity', detail: 'No detected deposit activity in the last 30 minutes' }]
       : []),
+    ...(!depositEventMonitor
+      ? [{
+          severity: 'critical',
+          title: 'Deposit event monitor heartbeat missing',
+          detail: 'The independent deposit worker has not published health yet.',
+          action: 'Start or restart the production deposit worker. Until it is online, keep the cron polling scanner enabled.',
+        }]
+      : []),
+    ...(depositMonitorIsStale
+      ? [{
+          severity: 'critical',
+          title: 'Deposit event monitor heartbeat stale',
+          detail: `Last worker health update was ${depositEventMonitor?.updatedAt ?? 'unknown'}.`,
+          action: 'Check the worker process immediately. Keep polling fallback enabled until health updates resume.',
+        }]
+      : []),
     ...(depositEventMonitor?.chains.some((chain) => chain.status === 'error')
-      ? [{ severity: 'critical', title: 'Deposit event monitor error', detail: 'One or more WebSocket listeners reported errors' }]
+      ? [{
+          severity: 'critical',
+          title: 'Deposit event monitor error',
+          detail: 'One or more WebSocket listeners reported errors.',
+          action: 'Fallback scanner is expected to stay active. Check WebSocket provider URLs, RPC health, and worker logs.',
+        }]
       : []),
     ...(depositEventMonitor?.chains.some((chain) => chain.status === 'reconnecting' || chain.status === 'fallback')
-      ? [{ severity: 'warning', title: 'Deposit monitor using fallback', detail: 'At least one chain is reconnecting or scanning as backup' }]
+      ? [{
+          severity: 'warning',
+          title: 'Deposit monitor using fallback',
+          detail: 'At least one chain is reconnecting or scanning as backup.',
+          action: 'Deposits are still monitored by polling fallback. Check the affected chain WebSocket endpoint and reconnect count.',
+        }]
       : []),
     ...((depositEventMonitor?.totals.deadLetterQueueSize ?? 0) > 0
-      ? [{ severity: 'critical', title: 'Deposit dead letter queue is not empty', detail: `${depositEventMonitor?.totals.deadLetterQueueSize} deposit events need admin review` }]
+      ? [{
+          severity: 'critical',
+          title: 'Deposit dead letter queue is not empty',
+          detail: `${depositEventMonitor?.totals.deadLetterQueueSize} deposit events need admin review.`,
+          action: 'Review failed deposit events before clearing. Do not manually credit unless the verified ledger path confirms ownership and idempotency.',
+        }]
       : []),
     ...((depositEventMonitor?.totals.processingQueue ?? 0) > 100
-      ? [{ severity: 'warning', title: 'Deposit queue growing', detail: `${depositEventMonitor?.totals.processingQueue} events are pending or processing` }]
+      ? [{
+          severity: 'warning',
+          title: 'Deposit queue growing',
+          detail: `${depositEventMonitor?.totals.processingQueue} events are pending or processing.`,
+          action: 'Check RPC latency and worker logs. Do not stop the worker unless another instance is already running.',
+        }]
       : []),
     ...((depositEventMonitor?.totals.failedDeposits ?? 0) > 0
-      ? [{ severity: 'warning', title: 'Deposit monitor failures', detail: `${depositEventMonitor?.totals.failedDeposits} events failed after retry` }]
+      ? [{
+          severity: 'warning',
+          title: 'Deposit monitor failures',
+          detail: `${depositEventMonitor?.totals.failedDeposits} events failed after retry.`,
+          action: 'Inspect failed verification reasons and provider health. Keep fallback enabled while investigating.',
+        }]
       : []),
     ...(depositEventMonitor?.chains.some((chain) => {
       if (!chain.lastHeartbeatAt) return false
       return Date.now() - new Date(chain.lastHeartbeatAt).getTime() > 2 * 60 * 1000
     })
-      ? [{ severity: 'warning', title: 'Deposit monitor heartbeat stale', detail: 'At least one chain has not reported a recent block or heartbeat' }]
+      ? [{
+          severity: 'warning',
+          title: 'Deposit chain heartbeat stale',
+          detail: 'At least one chain has not reported a recent block or heartbeat.',
+          action: 'Confirm fallback is active for that chain and verify the provider endpoint is accepting websocket subscriptions.',
+        }]
       : []),
   ]
 

@@ -153,7 +153,7 @@ type HealthPayload = {
     averageDepositProcessingMs: number | null
     averageWithdrawalProcessingMs: number | null
   }
-  alerts: Array<{ severity: string; title: string; detail: string }>
+  alerts: Array<{ severity: string; title: string; detail: string; action?: string }>
   recentActivity: ActivityRow[]
 }
 
@@ -301,6 +301,16 @@ export default function AdminSystemHealthPage() {
     ] satisfies Array<[string, string]>
   }, [data])
 
+  const depositMonitorActionChains = useMemo(() => {
+    if (!data?.services.depositEventMonitor) return []
+    return data.services.depositEventMonitor.chains.filter((chain) => (
+      chain.status === 'error' ||
+      chain.status === 'reconnecting' ||
+      chain.status === 'fallback' ||
+      chain.fallbackActive
+    ))
+  }, [data])
+
   return (
     <>
       <PageHeader
@@ -415,6 +425,14 @@ export default function AdminSystemHealthPage() {
 
             {data.services.depositEventMonitor ? (
               <div className="space-y-4">
+                {depositMonitorActionChains.length > 0 && (
+                  <div className="rounded-2xl border border-amber-200/80 bg-amber-50/80 p-4 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100">
+                    <p className="font-semibold">WebSocket degraded. Polling fallback is active.</p>
+                    <p className="mt-1 text-xs text-amber-800/75 dark:text-amber-100/70">
+                      Deposit crediting should continue through the backup scanner. Check WebSocket provider URLs, RPC health, and worker logs for {depositMonitorActionChains.map((chain) => chain.network).join(', ')}.
+                    </p>
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <StatTile label="Events received" value={formatNumber(data.services.depositEventMonitor.totals.eventsReceived)} />
                   <StatTile label="Deposits credited" value={formatNumber(data.services.depositEventMonitor.totals.depositsCredited)} />
@@ -486,7 +504,9 @@ export default function AdminSystemHealthPage() {
                         </div>
                       </div>
                       <div className="mt-4 space-y-1 text-xs text-sidebar-foreground/45">
-                        <p>Fallback {chain.fallbackActive ? 'active' : 'inactive'}</p>
+                        <p className={cn(chain.fallbackActive && 'font-semibold text-amber-700 dark:text-amber-200')}>
+                          Fallback {chain.fallbackActive ? 'active - deposits still monitored by scanner' : 'inactive'}
+                        </p>
                         <p>Heartbeat {formatDate(chain.lastHeartbeatAt)}</p>
                         <p>Last event {formatDate(chain.lastEventAt)}</p>
                         <p>Last deposit {formatDate(chain.lastDepositAt)}</p>
@@ -533,6 +553,9 @@ export default function AdminSystemHealthPage() {
                     <div key={`${alert.title}-${alert.detail}`} className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3 dark:border-amber-400/20 dark:bg-amber-400/10">
                       <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">{alert.title}</p>
                       <p className="mt-1 text-xs text-amber-800/75 dark:text-amber-100/70">{alert.detail}</p>
+                      {alert.action && (
+                        <p className="mt-2 text-xs font-semibold text-amber-900 dark:text-amber-100">Action: {alert.action}</p>
+                      )}
                     </div>
                   ))}
                 </div>

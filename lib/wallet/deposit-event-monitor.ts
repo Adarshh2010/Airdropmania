@@ -370,6 +370,7 @@ class EvmWebSocketChainListener {
         this.health.status = 'error'
         this.health.lastError = 'WebSocket error'
         this.health.failedReconnects += 1
+        this.startFallback('WebSocket error')
       }
 
       ws.onclose = () => {
@@ -473,6 +474,7 @@ class EvmWebSocketChainListener {
 
     const run = async () => {
       try {
+        this.health.lastHeartbeatAt = nowIso()
         const result = await scanForDeposits(this.supabase, undefined, 5_000, { addressNetworks: ['evm'] })
         this.mergeFallbackResult(result)
       } catch (error) {
@@ -763,6 +765,7 @@ class SolanaDepositListener {
         this.health.status = 'error'
         this.health.failedReconnects += 1
         this.health.lastError = 'Solana WebSocket error'
+        this.startFallback('Solana WebSocket error')
       }
 
       ws.onclose = () => {

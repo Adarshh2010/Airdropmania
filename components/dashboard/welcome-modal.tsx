@@ -150,7 +150,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
             id="welcome-modal-title"
             className="font-display text-xl font-extrabold tracking-tight text-sidebar-foreground dark:text-white sm:text-[26px] leading-tight uppercase"
           >
-            HI <span className="bg-gradient-to-r from-sidebar-primary to-[#3B82F6] bg-clip-text text-transparent">{name ? name.toUpperCase() : "THERE"}</span>,<br />
+            HI <span className="bg-gradient-to-r from-sidebar-primary to-[#3B82F6] bg-clip-text text-transparent pr-1 pb-1">{name ? name.toUpperCase() : "THERE"}</span>,<br />
             WELCOME TO AMOTCX
           </h2>
           <p className="mt-3 text-[13px] text-sidebar-foreground/60 dark:text-white/60 sm:text-[14px] leading-relaxed max-w-[260px] sm:max-w-[320px] mx-auto">

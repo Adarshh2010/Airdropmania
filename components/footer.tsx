@@ -104,10 +104,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/developers"
+                  href="/developers/docs"
                   className="text-white/55 transition-colors hover:text-white"
                 >
-                  Developers
+                  Documentation
                 </Link>
               </li>
               <li>

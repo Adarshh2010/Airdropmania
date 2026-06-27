@@ -565,9 +565,14 @@ export function WalletPage() {
               >
                 {/* ── Network Selector (Apple borderless pills) ── */}
                 <section className="relative rounded-[28px] border border-neutral-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1720] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-5">
-                  <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
-                    Select Network
-                  </p>
+                  <div className="mb-3 px-1 flex items-center justify-between">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
+                      Select Network
+                    </p>
+                    <span className="text-[10px] font-semibold text-sidebar-primary/60 dark:text-emerald-400/60 sm:hidden">
+                      5 supported chains (swipe) →
+                    </span>
+                  </div>
                   <div className="relative">
                     <div
                       ref={networkScrollRef}

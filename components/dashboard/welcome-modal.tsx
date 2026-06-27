@@ -6,6 +6,7 @@ import { ShieldCheck, Zap, Coins, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type WelcomeModalProps = {
+  name?: string;
   onClose: () => void;
   onStartSelling: () => void;
 };
@@ -47,7 +48,7 @@ const rowVariants = {
   },
 };
 
-export function WelcomeModal({ onClose, onStartSelling }: WelcomeModalProps) {
+export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProps) {
   const prefersReducedMotion = useReducedMotion();
   const modalRef = useRef<HTMLDivElement>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
@@ -133,7 +134,7 @@ export function WelcomeModal({ onClose, onStartSelling }: WelcomeModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
-        className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-neutral-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0c1219] sm:p-1"
+        className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-lg overflow-hidden rounded-[2rem] border border-neutral-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0c1219] sm:p-1"
       >
         {/* Dismiss Button */}
         <button
@@ -148,11 +149,50 @@ export function WelcomeModal({ onClose, onStartSelling }: WelcomeModalProps) {
 
         {/* Content Body */}
         <div className="px-6 pb-6 pt-10 text-center sm:px-8 sm:pb-8">
+          {/* Breathing Lock SVG visual */}
+          <div className="flex justify-center mb-6">
+            <svg
+              className="w-12 h-12 text-sidebar-primary dark:text-emerald-400"
+              viewBox="0 0 48 48"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <motion.g
+                animate={{
+                  y: [0, -3, 0],
+                }}
+                transition={{
+                  duration: 2.8,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              >
+                {/* Vault body */}
+                <rect
+                  x="8"
+                  y="14"
+                  width="32"
+                  height="26"
+                  rx="6"
+                  className="stroke-current"
+                  strokeWidth="2.5"
+                />
+                <circle cx="24" cy="27" r="4" className="stroke-current" strokeWidth="2.5" />
+                <path
+                  d="M19 14V10C19 7.23858 21.2386 5 24 5C26.7614 5 29 7.23858 29 10V14"
+                  className="stroke-current"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              </motion.g>
+            </svg>
+          </div>
+
           <h2
             id="welcome-modal-title"
-            className="text-2xl font-bold tracking-tight text-sidebar-foreground dark:text-white sm:text-3xl"
+            className="text-xl font-bold tracking-tight text-sidebar-foreground dark:text-white sm:text-3xl"
           >
-            Welcome to AMOTCX
+            welcome {name ? name : ""} to amotcx
           </h2>
           <p className="mt-2 text-sm text-sidebar-foreground/60 dark:text-white/60">
             Your secure USDT wallet is ready.

@@ -382,19 +382,10 @@ function MobileDrawer({
 }
 
 /* ─── Layout ─────────────────────────────────────────────────────────────── */
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+function DashboardWelcomeModalWrapper() {
   const [showWelcome, setShowWelcome] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
-  const pathname = usePathname();
   const router = useRouter();
-  const currentPath = pathname ?? "/dashboard";
-  const prevPath = useRef(currentPath);
+  const user = useDashboardUser();
 
   useEffect(() => {
     // Onboard check for first successful login / signup redirect
@@ -403,6 +394,35 @@ export default function DashboardLayout({
       setShowWelcome(true);
     }
   }, []);
+
+  return (
+    <AnimatePresence>
+      {showWelcome && (
+        <WelcomeModal
+          name={user.name}
+          onClose={() => setShowWelcome(false)}
+          onStartSelling={() => {
+            setShowWelcome(false);
+            router.push("/wallet");
+          }}
+        />
+      )}
+    </AnimatePresence>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const pathname = usePathname();
+  const router = useRouter();
+  const currentPath = pathname ?? "/dashboard";
+  const prevPath = useRef(currentPath);
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {
@@ -419,6 +439,7 @@ export default function DashboardLayout({
 
   return (
     <DashboardUserProvider>
+      <DashboardWelcomeModalWrapper />
       <div
         className="min-h-screen flex overflow-x-hidden"
         style={{ background: "var(--dashboard-bg)" }}
@@ -550,18 +571,6 @@ export default function DashboardLayout({
         </div>
       </main>
       </div>
-
-      <AnimatePresence>
-        {showWelcome && (
-          <WelcomeModal
-            onClose={() => setShowWelcome(false)}
-            onStartSelling={() => {
-              setShowWelcome(false);
-              router.push("/wallet");
-            }}
-          />
-        )}
-      </AnimatePresence>
     </DashboardUserProvider>
   );
 }

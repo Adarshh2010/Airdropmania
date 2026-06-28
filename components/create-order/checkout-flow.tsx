@@ -219,7 +219,7 @@ function StickyCta({
     <m.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="w-full mt-6 pb-6 relative z-10"
+      className="checkout-sticky-cta w-full mt-6 pb-6 relative z-50 lg:static lg:mt-6 lg:z-10"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}

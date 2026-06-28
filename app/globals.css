@@ -1373,11 +1373,6 @@ html {
   }
 }
 
-@media (max-width: 767px) {
-  .mobile-scroll-reveal {
-    animation: none !important;
-  }
-}
 
 @keyframes mobile-menu-backdrop-in {
   from {

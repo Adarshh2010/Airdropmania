@@ -35,38 +35,30 @@ import { APP_ROUTES } from "@/lib/domain";
    Optimized: instant static layout on mobile viewports to ensure 120fps scrolling.
 ───────────────────────────────────────────────────────────────── */
 
-const isMobileDevice = () => typeof window !== "undefined" && window.innerWidth < 768;
-
 const fadeUp: Variants = {
-  hidden: () => isMobileDevice() ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 16 },
   visible: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: isMobileDevice()
-      ? { duration: 0 }
-      : { duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
   }),
 };
 
 const fadeIn: Variants = {
-  hidden: () => isMobileDevice() ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.97 },
+  hidden: { opacity: 0, scale: 0.97 },
   visible: (i = 0) => ({
     opacity: 1,
     scale: 1,
-    transition: isMobileDevice()
-      ? { duration: 0 }
-      : { duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
   }),
 };
 
 const slideLeft: Variants = {
-  hidden: () => isMobileDevice() ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 },
+  hidden: { opacity: 0, x: -16 },
   visible: (i = 0) => ({
     opacity: 1,
     x: 0,
-    transition: isMobileDevice()
-      ? { duration: 0 }
-      : { duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
   }),
 };
 
@@ -219,14 +211,21 @@ function RailBadge({
   icon,
   label,
   sublabel,
+  delay = 0,
+  yOffset = 10,
 }: {
   className: string;
   icon: ReactNode;
   label: string;
   sublabel: string;
+  delay?: number;
+  yOffset?: number;
 }) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: yOffset }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay }}
       className={`absolute z-20 rounded-2xl border border-foreground/10 bg-white px-5 py-3 shadow-[8px_8px_0_rgba(63,143,184,0.16),0_18px_42px_-30px_rgba(15,23,42,0.35)] ${className}`}
     >
       <div className="flex items-center gap-3">
@@ -242,7 +241,7 @@ function RailBadge({
           </p>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -258,21 +257,31 @@ export function DashboardMockup() {
         icon={<Building2 className="h-5 w-5" />}
         label="IMPS"
         sublabel="Bank"
+        delay={0.2}
       />
       <RailBadge
         className="right-2 top-20 hidden sm:block rotate-3"
         icon={<Smartphone className="h-5 w-5" />}
         label="UPI"
         sublabel="Instant"
+        delay={0.4}
+        yOffset={-10}
       />
       <RailBadge
         className="bottom-20 right-8 hidden sm:block -rotate-3"
         icon={<BadgeIndianRupee className="h-5 w-5" />}
         label="INR"
         sublabel="Payout"
+        delay={0.6}
+        yOffset={15}
       />
 
-      <div className="relative z-10 w-[142px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2.4rem] sm:border-[10px]">
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-[142px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2.4rem] sm:border-[10px]"
+      >
         <div className="rounded-[1.3rem] bg-white p-2.5 sm:rounded-[1.8rem] sm:p-4">
           <div className="mx-auto mb-2 h-3.5 w-14 rounded-full bg-neutral-950 sm:mb-4 sm:h-5 sm:w-20" />
           <div className="text-center">
@@ -314,7 +323,7 @@ export function DashboardMockup() {
             Confirm payout
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -325,7 +334,7 @@ export function DashboardMockup() {
 
 function HeroSection() {
   return (
-    <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-16 pb-8 sm:pt-24 sm:pb-10">
+    <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-28 pb-8 sm:pt-32 sm:pb-10">
       <div className="absolute inset-0 mesh-bg" />
 
       <div

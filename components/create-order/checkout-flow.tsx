@@ -210,7 +210,7 @@ function StickyCta({
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.2, ease: premiumEase }}
-      className="checkout-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border/70 bg-white/96 p-3 shadow-[0_-12px_34px_rgba(16,24,40,0.1)] dark:border-white/10 dark:bg-[var(--dashboard-shell)] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      className="checkout-sticky-cta w-full mt-6 pb-6 relative z-10"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
@@ -1172,14 +1172,22 @@ export function CheckoutFlow() {
               </button>
 
               <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
-                <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                    Step 3 · Review
-                  </p>
-                  <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
-                    Confirm withdrawal
-                  </h2>
-                  <p className="mt-1 text-sm text-sidebar-foreground/55">
+                <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+                        Step 3 · Review
+                      </p>
+                      <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
+                        Confirm withdrawal
+                      </h2>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25 flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary animate-pulse" />
+                      Secured
+                    </span>
+                  </div>
+                  <p className="text-sm text-sidebar-foreground/55">
                     AMOTCX debits your wallet balance and processes INR payout.
                   </p>
                 </div>
@@ -1394,7 +1402,7 @@ function ReceiptTile({
   highlight?: boolean;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200/80">
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-white/[0.04] dark:ring-white/10">
       <p className="text-xs font-medium uppercase tracking-[0.12em] text-sidebar-foreground/45">
         {label}
       </p>

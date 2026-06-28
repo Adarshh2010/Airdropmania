@@ -719,8 +719,7 @@ export function CheckoutFlow() {
           className="dashboard-page-header"
         >
           <div className="min-w-0">
-            <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/15 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.11em] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
-              <Zap className="h-3.5 w-3.5 fill-emerald-500 text-emerald-500 dark:fill-emerald-400 dark:text-emerald-400" />
+            <p className="mb-2.5 inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.11em] text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-100">
               Wallet payout
             </p>
             <h1 className="dashboard-page-title">Withdraw to INR</h1>

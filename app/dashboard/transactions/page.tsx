@@ -35,43 +35,43 @@ const statusConfig = {
     icon: Clock,
     label: "Awaiting Verification",
     color: "text-amber-700",
-    bg: "bg-amber-50 ring-1 ring-amber-100",
+    bg: "bg-amber-500/10",
   },
   usdt_received: {
     icon: Wallet,
     label: "USDT Received",
     color: "text-blue-700",
-    bg: "bg-blue-50 ring-1 ring-blue-100",
+    bg: "bg-blue-500/10",
   },
   inr_sent: {
     icon: ShieldCheck,
     label: "INR Sent",
     color: "text-emerald-700",
-    bg: "bg-emerald-50 ring-1 ring-emerald-100",
+    bg: "bg-emerald-500/10",
   },
   completed: {
     icon: CheckCircle,
     label: "Completed",
     color: "text-emerald-700",
-    bg: "bg-emerald-50 ring-1 ring-emerald-100",
+    bg: "bg-emerald-500/10",
   },
   refund_support: {
     icon: XCircle,
     label: "Refund Support",
     color: "text-rose-700",
-    bg: "bg-rose-50 ring-1 ring-rose-100",
+    bg: "bg-rose-500/10",
   },
   rejected: {
     icon: XCircle,
     label: "Rejected",
     color: "text-rose-700",
-    bg: "bg-rose-50 ring-1 ring-rose-100",
+    bg: "bg-rose-500/10",
   },
   expired: {
     icon: XCircle,
     label: "Expired",
     color: "text-slate-700",
-    bg: "bg-slate-100 ring-1 ring-slate-200",
+    bg: "bg-slate-500/10",
   },
 };
 
@@ -178,7 +178,7 @@ export default function TransactionsPage() {
               placeholder="Search order, amount, or payout method"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-12 rounded-2xl border-sidebar-border bg-white pl-12 text-sidebar-foreground shadow-sm dark:bg-white/[0.04]"
+              className="h-12 rounded-[1.25rem] border-0 bg-slate-50 pl-12 text-sidebar-foreground shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
             />
           </div>
           <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
@@ -191,7 +191,7 @@ export default function TransactionsPage() {
                 className={`premium-tap h-11 shrink-0 rounded-xl ${
                   statusFilter === filter.id
                     ? "bg-sidebar-primary text-white shadow-[0_14px_30px_-24px_rgba(12,94,55,0.68)]"
-                    : "border-sidebar-border bg-white text-sidebar-foreground/70 hover:bg-sidebar-accent dark:bg-white/[0.04]"
+                    : "border-0 bg-slate-50 text-sidebar-foreground/70 hover:bg-slate-100 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
                 }`}
               >
                 {filter.label}
@@ -242,7 +242,7 @@ export default function TransactionsPage() {
                         <p className="financial-nums min-w-0 truncate font-semibold text-sidebar-foreground">
                           {txn.amount}
                         </p>
-                        <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-xs font-medium text-sidebar-foreground/60 ring-1 ring-sidebar-border">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/60 dark:bg-white/[0.04]">
                           {txn.chain}
                         </span>
                       </div>
@@ -278,7 +278,7 @@ export default function TransactionsPage() {
                     animate={prefersReducedMotion ? undefined : { opacity: 1, height: "auto" }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, height: 0 }}
                     transition={{ duration: 0.22, ease: "easeOut" }}
-                    className="overflow-hidden border-t border-sidebar-border/70 dark:border-white/10"
+                    className="overflow-hidden border-t border-black/5 dark:border-white/5"
                   >
                   <div className="p-4 sm:p-5">
                     <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -288,12 +288,12 @@ export default function TransactionsPage() {
                       <Detail label="Date & Time" value={txn.date} />
                     </div>
 
-                    <div className="mt-5 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
+                    <div className="mt-5 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
                       <p className="mb-4 text-sm font-semibold text-sidebar-foreground">
                         Settlement timeline
                       </p>
                       {txn.status === "refund_support" ? (
-                        <div className="flex items-start gap-3 rounded-2xl bg-rose-50 p-4 text-sm ring-1 ring-rose-100">
+                        <div className="flex items-start gap-3 rounded-2xl bg-rose-500/5 p-4 text-sm">
                           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
                           <div>
                             <p className="font-semibold text-rose-800">
@@ -315,7 +315,7 @@ export default function TransactionsPage() {
                                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                                     isDone
                                       ? "bg-sidebar-primary text-white"
-                                      : "bg-white text-sidebar-foreground/35 ring-1 ring-slate-200 dark:bg-white/[0.04] dark:ring-white/10"
+                                      : "bg-white text-sidebar-foreground/35 shadow-sm dark:bg-white/[0.04]"
                                   }`}
                                 >
                                   {isDone ? <CheckCircle className="h-4 w-4" /> : index + 1}

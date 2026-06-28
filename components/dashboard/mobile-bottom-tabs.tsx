@@ -16,15 +16,12 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
-
     const handleResize = () => {
       const vv = window.visualViewport;
       if (!vv) return;
-      // If height is significantly smaller than screen height, keyboard is probably open.
       const isKeyboardOpen = window.innerHeight - vv.height > 150;
       setIsVisible(!isKeyboardOpen);
     };
-
     const vv = window.visualViewport;
     vv.addEventListener("resize", handleResize);
     return () => vv.removeEventListener("resize", handleResize);
@@ -37,21 +34,20 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
     { name: "Wallet", href: "/wallet", icon: Wallet },
     { name: "Sell", href: "/create-order", icon: PlusCircle, isFab: true },
     { name: "History", href: "/transactions", icon: History },
-    { name: "More", onClick: onMenuClick, icon: Menu, isActive: isMenuOpen },
+    { name: "Menu", onClick: onMenuClick, icon: Menu, isActive: isMenuOpen },
   ];
 
   return (
     <nav
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--dashboard-border-soft)] backdrop-blur-lg px-2 shadow-[var(--dashboard-topbar-shadow)]"
+      className="lg:hidden fixed bottom-4 left-4 right-4 z-50 rounded-[2rem] border border-[var(--glass-border)] backdrop-blur-2xl shadow-2xl transition-transform duration-200"
       style={{
-        background: "var(--dashboard-shell)",
-        paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
-        paddingTop: "0.5rem",
+        background: "var(--dashboard-shell-soft)",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
       role="navigation"
       aria-label="Mobile Navigation"
     >
-      <div className="mx-auto flex max-w-md items-end justify-between px-3">
+      <div className="flex items-center justify-between px-4 py-2.5">
         {tabs.map((tab) => {
           const isCurrentActive = tab.isActive !== undefined 
             ? tab.isActive 
@@ -63,39 +59,31 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
               <Link
                 key={tab.name}
                 href={tab.href}
-                className="premium-tap relative flex flex-col items-center justify-center -translate-y-4"
+                prefetch={true}
+                className="relative flex flex-col items-center justify-center -mt-6 active:scale-90 transition-all duration-150 touch-manipulation"
                 aria-label={tab.name}
               >
-                <div
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg active:scale-95 transition-transform duration-100"
-                  style={{
-                    background: "var(--sidebar-primary)",
-                    boxShadow: "0 8px 20px rgba(114, 190, 154, 0.4)",
-                  }}
-                >
-                  <Icon className="h-6 w-6" />
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sidebar-primary text-white shadow-[0_8px_24px_-8px_var(--sidebar-primary)] ring-4 ring-[var(--dashboard-bg)]">
+                  <Icon className="h-6 w-6" strokeWidth={2.5} />
                 </div>
-                <span className="mt-1 text-[10px] font-semibold text-[var(--sidebar-foreground)]/60">
-                  {tab.name}
-                </span>
               </Link>
             );
           }
 
           const content = (
-            <span className="flex flex-col items-center gap-1">
+            <span className="flex flex-col items-center gap-1.5 active:scale-95 transition-all duration-150 touch-manipulation">
               <span
-                className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-150 ${
+                className={`relative flex h-9 w-9 items-center justify-center rounded-2xl transition-all duration-200 ${
                   isCurrentActive
-                    ? "bg-sidebar-primary/12 text-sidebar-primary ring-1 ring-sidebar-primary/18"
-                    : "bg-[var(--dashboard-chip-bg)] text-[var(--sidebar-foreground)]/38"
+                    ? "bg-sidebar-primary/10 text-sidebar-primary"
+                    : "text-[var(--sidebar-foreground)]/40 hover:text-[var(--sidebar-foreground)]/70"
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className="h-[22px] w-[22px]" strokeWidth={isCurrentActive ? 2.5 : 2} />
               </span>
               <span
-                className={`text-[10px] font-semibold tracking-wide ${
-                  isCurrentActive ? "text-sidebar-primary" : "text-[var(--sidebar-foreground)]/45"
+                className={`text-[9px] font-bold tracking-wide transition-colors duration-200 ${
+                  isCurrentActive ? "text-sidebar-primary" : "text-[var(--sidebar-foreground)]/40"
                 }`}
               >
                 {tab.name}
@@ -109,7 +97,7 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
                 key={tab.name}
                 type="button"
                 onClick={tab.onClick}
-                className="premium-tap flex flex-1 flex-col items-center justify-center py-1"
+                className="flex flex-1 flex-col items-center justify-center outline-none touch-manipulation"
                 aria-label={tab.name}
               >
                 {content}
@@ -121,7 +109,8 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
             <Link
               key={tab.name}
               href={tab.href!}
-              className="premium-tap flex flex-1 flex-col items-center justify-center py-1"
+              prefetch={true}
+              className="flex flex-1 flex-col items-center justify-center outline-none touch-manipulation"
               aria-label={tab.name}
             >
               {content}

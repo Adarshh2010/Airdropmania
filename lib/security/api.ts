@@ -51,7 +51,19 @@ export function jsonError(message: string, status = 400) {
 }
 
 export function safeErrorMessage(error: unknown, fallback: string) {
-  const message = error instanceof Error ? error.message : String(error || '')
+  let message = ''
+  if (error instanceof Error) {
+    message = error.message
+  } else if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    message = error.message
+  } else {
+    message = String(error || '')
+  }
   return SAFE_CLIENT_ERRORS.some((pattern) => pattern.test(message))
     ? message
     : fallback

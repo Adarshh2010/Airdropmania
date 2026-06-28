@@ -68,7 +68,7 @@ function startOfTodayUtc() {
 }
 
 function walletOrderErrorMessage(error: unknown) {
-  const fallback = 'Could not create wallet order.'
+  const fallback = 'Withdrawal could not be completed. Please retry or contact support.'
   const pg = error as {
     code?: string
     message?: string
@@ -90,6 +90,13 @@ function walletOrderErrorMessage(error: unknown) {
 
   if (raw.includes('could not lock wallet balance')) {
     return 'Wallet balance is busy. Please retry in a moment.'
+  }
+
+  if (
+    raw.includes('orders_network') ||
+    (raw.includes('violates check constraint') && raw.includes('network'))
+  ) {
+    return 'Wallet withdrawal setup is updating. Please try again shortly or contact support.'
   }
 
   return safeErrorMessage(error, fallback)
@@ -219,6 +226,10 @@ export async function POST(request: Request) {
       balance: Number(balance?.available_balance ?? 0),
     })
   } catch (error) {
+    console.error('[wallet-orders] request failed', {
+      userId: user.id,
+      error,
+    })
     return jsonError(walletOrderErrorMessage(error), 400)
   }
 }

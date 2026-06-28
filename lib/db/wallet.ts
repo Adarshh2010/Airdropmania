@@ -209,7 +209,9 @@ export async function createWalletOrder(input: {
     | null
 
   if (!response.ok || !data?.order) {
-    throw new Error(data?.error ?? 'Could not create wallet order.')
+    throw new Error(
+      data?.error ?? 'Withdrawal could not be completed. Please retry or contact support.',
+    )
   }
 
   return {

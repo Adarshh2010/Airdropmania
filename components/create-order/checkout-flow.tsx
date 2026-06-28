@@ -699,12 +699,16 @@ export function CheckoutFlow() {
     const payoutMode = payout.id;
 
     try {
-      await upsertProfileFromAuth(
-        user.id,
-        user.email,
-        user.name,
-        user.phone,
-      );
+      try {
+        await upsertProfileFromAuth(
+          user.id,
+          user.email,
+          user.name,
+          user.phone,
+        );
+      } catch (err) {
+        console.warn("Failed to upsert profile, proceeding anyway:", err);
+      }
 
       const { order, balance } = await createWalletOrder({
         usdtAmount: Number.parseFloat(usdtAmount),

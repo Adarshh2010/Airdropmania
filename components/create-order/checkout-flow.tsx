@@ -773,7 +773,7 @@ export function CheckoutFlow() {
                   </span>
                 </div>
 
-                <div className="checkout-receive-card rounded-2xl bg-sidebar-accent p-5 ring-1 ring-sidebar-border">
+                <div className="checkout-receive-card rounded-[1.25rem] bg-emerald-500/5 p-5">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/50">
                     You receive
                   </p>
@@ -821,7 +821,7 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="checkout-input financial-nums h-14 rounded-2xl border-sidebar-border bg-white pr-20 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-[1.25rem] border-0 bg-sidebar-accent pr-20 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
@@ -863,7 +863,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="checkout-input financial-nums h-14 rounded-2xl border-sidebar-border bg-white pl-9 pr-16 text-lg font-semibold dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-[1.25rem] border-0 bg-sidebar-accent pl-9 pr-16 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -1023,12 +1023,12 @@ export function CheckoutFlow() {
                       <m.div
                         key={method.id}
                         whileTap={disabled ? undefined : { scale: 0.99 }}
-                        className={`flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 ${
+                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 ${
                           disabled
-                            ? "cursor-not-allowed border-red-100 bg-white/70 opacity-55 dark:border-red-400/25 dark:bg-red-950/15"
+                            ? "cursor-not-allowed bg-slate-50/50 opacity-60 dark:bg-red-950/10"
                             : selected
-                              ? "border-sidebar-primary bg-sidebar-primary/10 shadow-[0_12px_32px_-26px_rgba(12,94,55,0.52)] dark:border-emerald-400/30 dark:bg-white/[0.05]"
-                              : "border-sidebar-border bg-white dark:border-emerald-400/18 dark:bg-black/20"
+                              ? "bg-emerald-500/5 shadow-[0_4px_24px_-12px_rgba(12,94,55,0.4)] ring-1 ring-emerald-500/20 dark:bg-white/[0.05]"
+                              : "bg-slate-50/80 hover:bg-slate-100/80 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
                         }`}
                       >
                         <div className="flex items-center gap-3 w-full sm:flex-1 sm:min-w-0">
@@ -1193,7 +1193,7 @@ export function CheckoutFlow() {
                 </div>
 
                 <div className="space-y-4 p-5 sm:p-6">
-                  <div className="rounded-2xl bg-emerald-50/80 p-4 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
+                  <div className="rounded-[1.25rem] bg-emerald-500/5 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
@@ -1219,7 +1219,7 @@ export function CheckoutFlow() {
                     <ReceiptTile label="You receive" value={formatInr(inrAmount)} highlight />
                   </div>
 
-                  <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
+                  <div className="space-y-2 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
                     <SummaryRow label="Source" value="AMOTCX Wallet" />
                     <SummaryRow label="Payout" value={payout.name} />
                     <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
@@ -1339,7 +1339,7 @@ function SuccessReceipt({
             transition={{ duration: 0.18, ease: premiumEase, delay: 0.16 }}
             className="mx-auto mt-2 max-w-xs text-sm leading-6 text-sidebar-foreground/60"
           >
-            Your wallet balance was debited. Your INR payout is being processed. Expected within 2–4 hours.
+            Your wallet balance was debited. Your INR payout is being processed. Expected within 0.2–2 hours.
           </m.p>
         </div>
 
@@ -1361,7 +1361,7 @@ function SuccessReceipt({
             <ReceiptTile label="You receive" value={inr} highlight />
           </div>
 
-          <div className="space-y-2 rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)]">
+          <div className="space-y-2 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
             <ReceiptRow label="Source" value="AMOTCX Wallet" />
@@ -1398,7 +1398,7 @@ function ReceiptTile({
   highlight?: boolean;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 dark:bg-white/[0.04] dark:ring-white/10">
+    <div className="rounded-[1.25rem] bg-slate-50 p-4 shadow-sm dark:bg-white/[0.02]">
       <p className="text-xs font-medium uppercase tracking-[0.12em] text-sidebar-foreground/45">
         {label}
       </p>

@@ -1229,38 +1229,28 @@ export function CheckoutFlow() {
                   </p>
                 </div>
 
-                <div className="space-y-4 p-5 sm:p-6">
-                  <div className="rounded-[1.25rem] bg-emerald-500/5 p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-                          Wallet debit
-                        </p>
-                        <p className="financial-nums mt-1 text-2xl font-bold text-sidebar-foreground">
-                          {formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT
-                        </p>
-                      </div>
-                      <div className="text-left sm:text-right">
-                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-                          Remaining Balance
-                        </p>
-                        <p className="financial-nums mt-1 text-lg font-semibold text-sidebar-primary">
-                          {formatWalletDollarBalance(remainingBalance)}
-                        </p>
-                      </div>
+                <div className="p-5 sm:p-6">
+                  <div className="overflow-hidden rounded-[1.5rem] bg-slate-50 shadow-inner dark:bg-white/[0.02]">
+                    <div className="bg-emerald-500/5 p-6 text-center">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/60 dark:text-emerald-200/60">
+                        You receive
+                      </p>
+                      <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900 dark:text-emerald-50">
+                        {formatInr(inrAmount)}
+                      </p>
                     </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <ReceiptTile label="You withdraw" value={`${formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT`} highlight />
-                    <ReceiptTile label="You receive" value={formatInr(inrAmount)} highlight />
-                  </div>
-
-                  <div className="space-y-2 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
-                    <SummaryRow label="Source" value="AMOTCX Wallet" />
-                    <SummaryRow label="Payout" value={payout.name} />
-                    <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
-                    <SummaryRow label="Payment details" value={payout.details} />
+                    
+                    <div className="space-y-3 p-6 text-sm">
+                      <SummaryRow label="Wallet debit" value={`${formatWalletUsdt(Number.parseFloat(usdtAmount) || 0)} USDT`} highlight />
+                      <SummaryRow label="Remaining balance" value={formatWalletDollarBalance(remainingBalance)} />
+                      
+                      <div className="my-2 h-px bg-sidebar-border/50 dark:bg-white/5" />
+                      
+                      <SummaryRow label="Source" value="AMOTCX Wallet" />
+                      <SummaryRow label="Payout" value={payout.name} />
+                      <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
+                      <SummaryRow label="Payment details" value={payout.details} />
+                    </div>
                   </div>
                 </div>
               </div>

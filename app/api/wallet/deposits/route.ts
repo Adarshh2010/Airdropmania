@@ -123,6 +123,7 @@ export async function POST(request: Request) {
     const existing = await supabase
       .from('deposit_requests')
       .select('id')
+      .eq('network', network)
       .ilike('tx_hash', txHash)
       .maybeSingle()
 

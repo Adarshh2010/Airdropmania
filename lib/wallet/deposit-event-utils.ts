@@ -9,6 +9,7 @@ export type EvmLogLike = {
   address?: string
   blockNumber?: string
   transactionHash?: string
+  logIndex?: string
   topics?: string[]
   data?: string
 }
@@ -78,6 +79,7 @@ export function parseEvmDepositLog(
     network: context.network,
     asset: context.asset,
     txHash: log.transactionHash,
+    logIndex: log.logIndex ? parseInt(log.logIndex, 16) : 0,
     amount,
     blockNumber: log.blockNumber ? BigInt(log.blockNumber) : null,
     receiverAddress,

@@ -36,6 +36,7 @@ export type DepositCandidate = {
   network: string
   asset: string
   txHash: string   // Real on-chain tx hash — idempotent key
+  logIndex: number // Log index to prevent multiple transfers dropping in same tx
   amount: number
 }
 
@@ -46,7 +47,7 @@ export type ScanResult = {
 }
 
 const RPC_TIMEOUT_MS = 8_000
-const SCAN_CONCURRENCY_LIMIT = 15
+const SCAN_CONCURRENCY_LIMIT = 2
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -158,6 +159,7 @@ async function fetchTrc20Deposits(walletAddress: string): Promise<DepositCandida
       network: 'trc20',
       asset: 'USDT',
       txHash: tx.transaction_id,
+      logIndex: 0,
       amount,
     })
   }
@@ -200,8 +202,8 @@ export const EVM_CHAIN_CONFIGS: Array<{
     decimalsEnv: 'BEP20_USDT_DECIMALS',
     defaultDecimals: 18,
     chunkSize: 1000,
-    fallbackChunkSize: 10,
-    fallbackScanDepth: 2000,
+    fallbackChunkSize: 100,
+    fallbackScanDepth: 100,
   },
   {
     key: 'erc20',
@@ -217,9 +219,9 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     decimalsEnv: 'ERC20_USDT_DECIMALS',
     defaultDecimals: 6,
-    chunkSize: 250,
-    fallbackChunkSize: 250,
-    fallbackScanDepth: 25_000,
+    chunkSize: 100,
+    fallbackChunkSize: 100,
+    fallbackScanDepth: 100,
   },
   {
     key: 'base',
@@ -235,7 +237,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 6,
     chunkSize: 1000,
     fallbackChunkSize: 1000,
-    fallbackScanDepth: 5000,
+    fallbackScanDepth: 100,
   },
 ]
 
@@ -401,6 +403,7 @@ async function fetchEvmDeposits(
         network,
         asset,
         txHash: log.transactionHash,
+        logIndex: ('logIndex' in log && typeof log.logIndex === 'string') ? parseInt(log.logIndex, 16) : 0,
         amount,
       })
     }
@@ -761,6 +764,7 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
           network: 'sol',
           asset: 'USDT',
           txHash: sig.signature,
+          logIndex: 0,
           amount,
         })
       }),
@@ -785,6 +789,7 @@ export async function creditDeposit(
     input_asset: deposit.asset,
     input_tx_hash: deposit.txHash,
     input_amount: deposit.amount,
+    input_log_index: deposit.logIndex,
   })
 
   if (error) {

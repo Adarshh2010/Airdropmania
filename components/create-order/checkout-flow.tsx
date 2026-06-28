@@ -221,12 +221,12 @@ function StickyCta({
       animate={{ y: 0, opacity: 1 }}
       className="checkout-sticky-cta w-full mt-6 pb-6 relative z-50 lg:static lg:mt-6 lg:z-10"
     >
-      <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
+      <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none lg:items-end">
         {secondary}
         <Button
           onClick={onClick}
           disabled={disabled || loading}
-          className="checkout-sticky-button h-[3.25rem] min-h-12 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_30px_-24px_rgba(12,94,55,0.7)] hover:bg-sidebar-primary/90"
+          className="checkout-sticky-button h-[3.25rem] min-h-12 w-full sm:max-w-[240px] rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_30px_-24px_rgba(12,94,55,0.7)] hover:bg-sidebar-primary/90 transition-all duration-200"
         >
           {loading ? (
             <span className="inline-flex items-center gap-2">
@@ -1056,7 +1056,18 @@ export function CheckoutFlow() {
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Payout method
                 </p>
-                <div className="mt-4 space-y-3">
+                <m.div 
+                  variants={{
+                    hidden: { opacity: 0 },
+                    show: {
+                      opacity: 1,
+                      transition: { staggerChildren: 0.05 }
+                    }
+                  }}
+                  initial="hidden"
+                  animate="show"
+                  className="mt-4 space-y-3"
+                >
                   {payoutMethods.map((method) => {
                     const selected = selectedPayout === method.id;
                     const isMissingDetails = method.disabledReason === "Add Payment Method" || Boolean(method.disabledReason?.includes("incomplete"));
@@ -1066,6 +1077,12 @@ export function CheckoutFlow() {
                     return (
                       <m.div
                         key={method.id}
+                        layout
+                        variants={{
+                          hidden: { opacity: 0, y: 12 },
+                          show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 24 } }
+                        }}
+                        whileHover={trulyDisabled ? undefined : { scale: 1.008, y: -1 }}
                         whileTap={trulyDisabled ? undefined : { scale: 0.99 }}
                         onClick={() => {
                           if (isMissingDetails) {
@@ -1074,7 +1091,7 @@ export function CheckoutFlow() {
                             setSelectedPayout(method.id);
                           }
                         }}
-                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 cursor-pointer ${
+                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-colors sm:flex-row sm:items-center sm:gap-4 cursor-pointer ${
                           trulyDisabled
                             ? "cursor-not-allowed bg-slate-50/50 opacity-60 dark:bg-red-950/10"
                             : isMissingDetails
@@ -1189,7 +1206,7 @@ export function CheckoutFlow() {
                       </m.div>
                     );
                   })}
-                </div>
+                </m.div>
               </div>
 
                   </m.div>

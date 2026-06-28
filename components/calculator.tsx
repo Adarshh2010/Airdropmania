@@ -257,16 +257,18 @@ export function Calculator() {
               </motion.div>
             </div>
 
-            <Link href={APP_ROUTES.createOrder} className="block">
-              <motion.div whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
-                <Button
-                  size="lg"
-                  className="h-12 w-full rounded-lg bg-primary text-base font-bold hover:bg-primary/90 sm:h-14 sm:text-lg"
-                >
-                  Start Selling
-                </Button>
-              </motion.div>
-            </Link>
+            <div className="flex justify-center pt-2">
+              <Link href={APP_ROUTES.createOrder} className="w-full sm:max-w-[280px]">
+                <motion.div whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
+                  <Button
+                    size="lg"
+                    className="h-12 w-full rounded-lg bg-primary text-base font-bold hover:bg-primary/90 sm:h-14 sm:text-lg"
+                  >
+                    Start Selling
+                  </Button>
+                </motion.div>
+              </Link>
+            </div>
 
             <p className="text-center text-xs font-medium text-muted-foreground sm:text-sm">
               Only transact in round figures for a better experience

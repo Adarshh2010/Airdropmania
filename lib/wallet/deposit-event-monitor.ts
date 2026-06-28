@@ -138,12 +138,12 @@ type DepositEventMonitorOptions = {
 }
 
 const HEALTH_SETTINGS_KEY = 'deposit_monitor_health'
-const DEFAULT_ADDRESS_BATCH_SIZE = 400
+const DEFAULT_ADDRESS_BATCH_SIZE = 10
 const DEFAULT_HEARTBEAT_MS = 20_000
 const DEFAULT_FALLBACK_INTERVAL_MS = 60_000
 const DEFAULT_HEALTH_PUBLISH_MS = 10_000
 const DEFAULT_QUEUE_CONCURRENCY = 8
-const DEFAULT_QUEUE_MAX_ATTEMPTS = 5
+const DEFAULT_QUEUE_MAX_ATTEMPTS = 50
 
 function nowIso() {
   return new Date().toISOString()
@@ -519,6 +519,8 @@ class EvmWebSocketChainListener {
     const message = JSON.parse(raw) as JsonRpcMessage
     if (message.error) {
       this.health.lastError = message.error.message ?? 'WebSocket RPC error'
+      this.options.logger.error(`[deposit-monitor:${this.config.network}] WebSocket RPC error: ${this.health.lastError}`)
+      if (this.ws) this.ws.close()
       return
     }
 
@@ -567,7 +569,15 @@ class EvmWebSocketChainListener {
     }
 
     const txBlock = receipt.blockNumber ? BigInt(receipt.blockNumber) : null
-    await this.waitForConfirmations(txBlock)
+    if (txBlock) {
+      const latestHex = await this.rpcWithLatency<string>('eth_blockNumber', [])
+      const latestBlock = BigInt(latestHex)
+      this.health.currentBlock = Number(latestBlock)
+      if (!hasRequiredConfirmations(latestBlock, txBlock, this.config.requiredConfirmations)) {
+        this.health.pendingConfirmations += 1
+        throw new Error(`Waiting for confirmations (${latestBlock >= txBlock ? latestBlock - txBlock + 1n : 0n}/${this.config.requiredConfirmations})`)
+      }
+    }
 
     let creditedCount = 0
     for (const receiptLog of receipt.logs ?? []) {
@@ -613,25 +623,7 @@ class EvmWebSocketChainListener {
     }
   }
 
-  private async waitForConfirmations(txBlock: bigint | null) {
-    if (!txBlock) return
 
-    this.health.pendingConfirmations += 1
-    try {
-      while (!this.stopped) {
-        const latestHex = await this.rpcWithLatency<string>('eth_blockNumber', [])
-        const latestBlock = BigInt(latestHex)
-        this.health.currentBlock = Number(latestBlock)
-        if (hasRequiredConfirmations(latestBlock, txBlock, this.config.requiredConfirmations)) {
-          return
-        }
-        this.health.lastHeartbeatAt = nowIso()
-        await new Promise((resolve) => setTimeout(resolve, this.config.blockTimeMs))
-      }
-    } finally {
-      this.health.pendingConfirmations = Math.max(0, this.health.pendingConfirmations - 1)
-    }
-  }
 
   private async rpcWithLatency<T>(method: string, params: unknown[]) {
     const startedAt = performance.now()
@@ -799,22 +791,27 @@ class SolanaDepositListener {
     return uniqueValues(addresses)
   }
 
-  private subscribe(addresses: string[]) {
+  private async subscribe(addresses: string[]) {
     const before = this.subscribedAddresses.size
-    addresses
-      .filter((address) => {
-        if (this.subscribedAddresses.has(address)) return false
-        this.subscribedAddresses.add(address)
-        return true
+    const newAddresses = addresses.filter((address) => {
+      if (this.subscribedAddresses.has(address)) return false
+      this.subscribedAddresses.add(address)
+      return true
+    })
+
+    for (let i = 0; i < newAddresses.length; i++) {
+      if (this.stopped || this.ws?.readyState !== WebSocket.OPEN) break
+      this.send({
+        jsonrpc: '2.0',
+        id: 2_000 + before + i,
+        method: 'accountSubscribe',
+        params: [newAddresses[i], { encoding: 'jsonParsed', commitment: 'confirmed' }],
       })
-      .forEach((address, index) => {
-        this.send({
-          jsonrpc: '2.0',
-          id: 2_000 + before + index,
-          method: 'accountSubscribe',
-          params: [address, { encoding: 'jsonParsed', commitment: 'confirmed' }],
-        })
-      })
+      // Throttle: 5 requests per second
+      if (i % 5 === 4) {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+    }
   }
 
   private send(payload: unknown) {
@@ -844,7 +841,7 @@ class SolanaDepositListener {
     if (this.stopped || this.ws?.readyState !== WebSocket.OPEN) return
     const before = this.subscribedAddresses.size
     const addresses = await this.getSubscriptionAddresses(await this.getSolAddresses())
-    this.subscribe(addresses)
+    await this.subscribe(addresses)
     const added = this.subscribedAddresses.size - before
     if (added > 0) {
       this.options.logger.info('[deposit-monitor:sol] new deposit addresses subscribed', { added })
@@ -870,6 +867,8 @@ class SolanaDepositListener {
     const message = JSON.parse(raw) as SolanaRpcMessage
     if (message.error) {
       this.health.lastError = message.error.message ?? 'Solana WebSocket RPC error'
+      this.options.logger.error(`[deposit-monitor:sol] WebSocket RPC error: ${this.health.lastError}`)
+      if (this.ws) this.ws.close()
       return
     }
 

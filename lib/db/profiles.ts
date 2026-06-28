@@ -49,9 +49,7 @@ export async function upsertProfileFromAuth(
       },
       { onConflict: 'id' },
     )
-    .select(
-      PROFILE_COLUMNS,
-    )
+    .select('id')
     .single()
 
   if (error) throw error

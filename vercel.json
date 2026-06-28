@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/wallet/detect-deposits",
+      "schedule": "* * * * *"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import {
   walletDepositAssetLabel,
 } from '@/lib/db/wallet'
 import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
-import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
+import { applyWalletDepositEnvOverrides, parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
 import {
   getClientIp,
   hashForLog,
@@ -31,7 +31,7 @@ async function getWalletAddress(
 
   if (error) throw new Error('Could not load deposit wallet settings.')
 
-  const config = parseWalletDepositConfig(data?.value)
+  const config = applyWalletDepositEnvOverrides(parseWalletDepositConfig(data?.value))
   const address = config[network].address
 
   if (!address) {

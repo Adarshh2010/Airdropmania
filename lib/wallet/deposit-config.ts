@@ -20,6 +20,14 @@ const QR_PATHS: Record<WalletDepositNetwork, string> = {
   base: '/wallet/qr-base.png',
 }
 
+const DEPOSIT_ADDRESS_ENV: Record<WalletDepositNetwork, string> = {
+  trc20: 'TRON_DEPOSIT_ADDRESS',
+  bep20: 'BEP20_DEPOSIT_ADDRESS',
+  erc20: 'ERC20_DEPOSIT_ADDRESS',
+  sol: 'SOLANA_DEPOSIT_ADDRESS',
+  base: 'BASE_DEPOSIT_ADDRESS',
+}
+
 export const OFFICIAL_WALLET_DEPOSIT_CONFIG: WalletDepositConfig = {
   trc20: {
     address: 'TMYXpsUBWPZEYQprQeRUbzp3oDdLS1HHqd',
@@ -128,6 +136,22 @@ export function parseWalletDepositConfig(value: unknown): WalletDepositConfig {
   }
 
   return config
+}
+
+export function applyWalletDepositEnvOverrides(config: WalletDepositConfig): WalletDepositConfig {
+  const next = { ...config }
+
+  for (const network of NETWORKS) {
+    const envAddress = process.env[DEPOSIT_ADDRESS_ENV[network]]?.trim()
+    if (!envAddress) continue
+
+    next[network] = {
+      ...next[network],
+      address: validateWalletAddress(network, envAddress),
+    }
+  }
+
+  return next
 }
 
 export function walletConfigToAddressMap(config: WalletDepositConfig): WalletAddressMap {

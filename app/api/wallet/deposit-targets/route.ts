@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
+import { applyWalletDepositEnvOverrides, parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
 import { jsonError } from '@/lib/security/api'
 
 function readNumber(value: string | undefined, fallback: number) {
@@ -41,7 +41,7 @@ export async function GET() {
     return jsonError('Could not load deposit wallet settings.', 500)
   }
 
-  const config = parseWalletDepositConfig(settingsResult.data?.value)
+  const config = applyWalletDepositEnvOverrides(parseWalletDepositConfig(settingsResult.data?.value))
 
   // Build a map of user's HD-derived addresses
   const userAddrs = (userAddressesResult.data ?? []) as UserDepositAddressRow[]

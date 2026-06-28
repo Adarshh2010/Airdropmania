@@ -538,7 +538,10 @@ export function InstantWalletDeposit({
 
   async function verifyUntilCredited(nextTxHash: string) {
     setStatus("verifying");
-    for (let attempt = 0; attempt < 45; attempt += 1) {
+    const maxAttempts = network === "sol" ? 120 : 45;
+    const retryDelayMs = network === "sol" ? 1000 : 2000;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       try {
         const accessToken = await getSupabaseAccessToken();
         const result = await submitWalletDeposit({ network, txHash: nextTxHash, accessToken });
@@ -561,10 +564,10 @@ export function InstantWalletDeposit({
         if (message === "Unauthorized") {
           throw new Error("Verification needs your AMOTCX session. Your transaction hash is saved; sign in again if needed and retry verification.");
         }
-        if (!canRetryVerification(message) || attempt === 44) {
+        if (!canRetryVerification(message) || attempt === maxAttempts - 1) {
           throw new Error(message);
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+        await new Promise((resolve) => window.setTimeout(resolve, retryDelayMs));
       }
     }
   }

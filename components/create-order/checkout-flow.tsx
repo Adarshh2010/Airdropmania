@@ -209,8 +209,7 @@ function StickyCta({
     <m.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.2, ease: premiumEase }}
-      className="checkout-sticky-cta w-full mt-6 pb-6 relative z-10"
+      className="w-full mt-6 pb-6 relative z-10"
     >
       <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
@@ -592,7 +591,6 @@ export function CheckoutFlow() {
     : walletBalance;
   const rateLockExpired = Boolean(lockedRate) && rateLockRemaining <= 0;
   const canContinueStep1 =
-    !walletLoading &&
     !rateLoading &&
     !rateRefreshing &&
     !rateLockExpired &&

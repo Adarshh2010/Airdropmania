@@ -20,6 +20,10 @@ const SAFE_CLIENT_ERRORS = [
   /^Deposit verification failed\.$/i,
   /^Enter /i,
   /^Invalid /i,
+  /^Insufficient funds/i,
+  /^Insufficient balance/i,
+  /^Daily limit exceeded/i,
+  /^Minimum withdrawal/i,
   /^Minimum /i,
   /^No matching transfer to wallet was found\.$/i,
   /^No incoming [A-Z0-9]+ amount detected/i,
@@ -29,6 +33,9 @@ const SAFE_CLIENT_ERRORS = [
   /^Transaction was not found on-chain\.$/i,
   /^Unsupported network$/i,
   /^Wrong (?:deposit address|token)$/i,
+  /^Could not create wallet order/i,
+  /^Invalid payout method/i,
+  /^Invalid payment details/i,
 ]
 
 export function jsonError(message: string, status = 400) {

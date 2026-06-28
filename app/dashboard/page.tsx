@@ -34,7 +34,6 @@ import {
 import type { KycStatus, OrderRow } from "@/lib/db/types";
 import { KycVerificationSection } from "@/components/kyc/kyc-verification-section";
 import { useRate } from "@/components/rate-provider";
-import { LiquidityConfidence } from "@/components/liquidity-confidence";
 import { DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { WalletAddressWidget } from "@/components/dashboard/wallet-address-widget";
 
@@ -369,9 +368,7 @@ export default function DashboardPage() {
         </motion.div>
       </motion.div>
 
-      <div className="mb-5 lg:mb-8">
-        <LiquidityConfidence />
-      </div>
+
 
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
       <motion.div

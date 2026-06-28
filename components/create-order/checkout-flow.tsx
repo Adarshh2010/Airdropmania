@@ -47,7 +47,6 @@ import {
 import { formatOrderId } from "@/lib/db/format";
 import type { OrderRow, PaymentSnapshot } from "@/lib/db/types";
 import { useRate } from "@/components/rate-provider";
-import { LiquidityConfidence } from "@/components/liquidity-confidence";
 import { DashboardAlert } from "@/components/dashboard/premium-states";
 
 const STEPS = ["Amount", "Payout", "Review", "Success"] as const;
@@ -719,8 +718,11 @@ export function CheckoutFlow() {
           className="dashboard-page-header"
         >
           <div className="min-w-0">
-            <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-sidebar-accent px-3 py-1 text-xs font-semibold text-sidebar-foreground/70 ring-1 ring-sidebar-border">
-              <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
+            <p className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-emerald-500/10 bg-emerald-500/5 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.11em] text-sidebar-primary dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+              </span>
               Wallet payout
             </p>
             <h1 className="dashboard-page-title">Withdraw to INR</h1>
@@ -735,7 +737,7 @@ export function CheckoutFlow() {
           </div>
         </m.header>
 
-        {step < 4 && <ProgressRail step={step} />}
+
 
         <AnimatePresence mode="wait" custom={direction}>
           {step === 1 && (
@@ -1269,11 +1271,7 @@ export function CheckoutFlow() {
           </>
         )}
 
-        {step < 4 && (
-          <div className="mt-4 lg:hidden">
-            <LiquidityConfidence compact />
-          </div>
-        )}
+
         </div>
       </div>
     </LazyMotion>

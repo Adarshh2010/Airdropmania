@@ -197,8 +197,7 @@ export async function insertPaymentMethod(
     .single()
 
   if (error) throw error
-  // Derive primary from whether this is the first of its type — no extra round-trip needed
-  return rowToUi(data as PaymentMethodRow, true)
+  return rowToUi(data as PaymentMethodRow, true, false)
 }
 
 export async function updatePaymentMethod(

@@ -33,6 +33,34 @@ function startOfTodayUtc() {
   return d.toISOString()
 }
 
+function walletOrderErrorMessage(error: unknown) {
+  const fallback = 'Could not create wallet order.'
+  const pg = error as {
+    code?: string
+    message?: string
+    details?: string
+    hint?: string
+  }
+  const raw = `${pg?.code ?? ''} ${pg?.message ?? ''} ${pg?.details ?? ''} ${pg?.hint ?? ''}`
+    .toLowerCase()
+
+  if (
+    pg?.code === 'PGRST202' ||
+    pg?.code === '42883' ||
+    raw.includes('create_wallet_order') ||
+    raw.includes('schema cache') ||
+    raw.includes('function')
+  ) {
+    return 'Wallet order setup is updating. Please try again shortly or contact support.'
+  }
+
+  if (raw.includes('could not lock wallet balance')) {
+    return 'Wallet balance is busy. Please retry in a moment.'
+  }
+
+  return safeErrorMessage(error, fallback)
+}
+
 export async function POST(request: Request) {
   const originError = requireSameOrigin(request)
   if (originError) return originError
@@ -135,7 +163,14 @@ export async function POST(request: Request) {
     })
 
     if (error) {
-      return jsonError(safeErrorMessage(error, 'Could not create wallet order.'), 400)
+      console.error('[wallet-orders] create_wallet_order failed', {
+        userId: user.id,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      })
+      return jsonError(walletOrderErrorMessage(error), 400)
     }
 
     const { data: balance } = await supabase
@@ -150,6 +185,6 @@ export async function POST(request: Request) {
       balance: Number(balance?.available_balance ?? 0),
     })
   } catch (error) {
-    return jsonError(safeErrorMessage(error, 'Could not create wallet order.'), 400)
+    return jsonError(walletOrderErrorMessage(error), 400)
   }
 }

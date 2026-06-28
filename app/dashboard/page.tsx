@@ -36,6 +36,7 @@ import { KycVerificationSection } from "@/components/kyc/kyc-verification-sectio
 import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 import { DashboardEmptyState } from "@/components/dashboard/premium-states";
+import { WalletAddressWidget } from "@/components/dashboard/wallet-address-widget";
 
 const statusColors = {
   completed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
@@ -211,18 +212,19 @@ export default function DashboardPage() {
       <div className="dashboard-page-inner">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="dashboard-page-header">
+      <div className="dashboard-page-header flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="dashboard-page-title">
             {user.loading ? "..." : `Hi, ${firstName}`}
           </h1>
-          <p className="dashboard-page-subtitle">
+          <p className="dashboard-page-subtitle mt-1 hidden sm:block">
             Wallet, payouts, and settlement status.
           </p>
         </div>
 
-        <div className="relative hidden min-w-0 flex-shrink items-center justify-end gap-2 sm:flex">
-          <div className="flex min-w-0 items-center justify-end gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <WalletAddressWidget />
+          <div className="relative hidden sm:flex items-center gap-2">
             <button
               type="button"
               onClick={() => {

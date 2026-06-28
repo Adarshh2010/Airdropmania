@@ -1115,11 +1115,6 @@ export function CheckoutFlow() {
                 </div>
               </div>
 
-              <StickyCta
-                label="Review order"
-                disabled={!canContinueStep2}
-                onClick={() => goTo(2)}
-              />
                   </m.div>
                 )}
               </AnimatePresence>
@@ -1196,13 +1191,6 @@ export function CheckoutFlow() {
               </div>
 
 
-              {submitError && <DashboardAlert title={submitError} />}
-              <StickyCta
-                label="Confirm withdrawal"
-                disabled={!canSubmit}
-                loading={isSubmitting}
-                onClick={handleSubmitPayment}
-              />
             </m.div>
           )}
 
@@ -1214,6 +1202,26 @@ export function CheckoutFlow() {
             />
           )}
         </AnimatePresence>
+
+        {step === 1 && !addingPaymentType && (
+          <StickyCta
+            label="Review order"
+            disabled={!canContinueStep2}
+            onClick={() => goTo(2)}
+          />
+        )}
+
+        {step === 2 && (
+          <>
+            {submitError && <div className="mx-auto max-w-lg lg:max-w-none px-4 lg:px-0 mt-3"><DashboardAlert title={submitError} /></div>}
+            <StickyCta
+              label="Confirm withdrawal"
+              disabled={!canSubmit}
+              loading={isSubmitting}
+              onClick={handleSubmitPayment}
+            />
+          </>
+        )}
 
         {step < 3 && (
           <div className="mt-4 lg:hidden">

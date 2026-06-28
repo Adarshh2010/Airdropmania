@@ -27,6 +27,7 @@ type EvmReceiptLog = {
   address?: string
   blockNumber?: string
   transactionHash?: string
+  logIndex?: string
   topics?: string[]
   data?: string
 }
@@ -575,7 +576,8 @@ class EvmWebSocketChainListener {
       this.health.currentBlock = Number(latestBlock)
       if (!hasRequiredConfirmations(latestBlock, txBlock, this.config.requiredConfirmations)) {
         this.health.pendingConfirmations += 1
-        throw new Error(`Waiting for confirmations (${latestBlock >= txBlock ? latestBlock - txBlock + 1n : 0n}/${this.config.requiredConfirmations})`)
+        const confirmationCount = latestBlock >= txBlock ? latestBlock - txBlock + BigInt(1) : BigInt(0)
+        throw new Error(`Waiting for confirmations (${confirmationCount}/${this.config.requiredConfirmations})`)
       }
     }
 
@@ -596,6 +598,7 @@ class EvmWebSocketChainListener {
         network: parsed.network,
         asset: parsed.asset,
         txHash: parsed.txHash,
+        logIndex: parsed.logIndex,
         amount: parsed.amount,
       }
 

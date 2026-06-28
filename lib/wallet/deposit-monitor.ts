@@ -47,7 +47,7 @@ export type ScanResult = {
 }
 
 const RPC_TIMEOUT_MS = 8_000
-const SCAN_CONCURRENCY_LIMIT = 2
+const SCAN_CONCURRENCY_LIMIT = 15
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -203,7 +203,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 18,
     chunkSize: 1000,
     fallbackChunkSize: 100,
-    fallbackScanDepth: 100,
+    fallbackScanDepth: 2000,
   },
   {
     key: 'erc20',
@@ -219,9 +219,9 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     decimalsEnv: 'ERC20_USDT_DECIMALS',
     defaultDecimals: 6,
-    chunkSize: 100,
-    fallbackChunkSize: 100,
-    fallbackScanDepth: 100,
+    chunkSize: 250,
+    fallbackChunkSize: 250,
+    fallbackScanDepth: 25_000,
   },
   {
     key: 'base',
@@ -237,7 +237,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 6,
     chunkSize: 1000,
     fallbackChunkSize: 1000,
-    fallbackScanDepth: 100,
+    fallbackScanDepth: 5000,
   },
 ]
 
@@ -793,6 +793,26 @@ export async function creditDeposit(
   })
 
   if (error) {
+    if (
+      error.code === 'PGRST202' ||
+      /input_log_index|schema cache|Could not find.*credit_detected_deposit/i.test(error.message)
+    ) {
+      const { data: legacyCredited, error: legacyError } = await adminSupabase.rpc('credit_detected_deposit', {
+        input_address_id: deposit.addressId,
+        input_user_id: deposit.userId,
+        input_network: deposit.network,
+        input_asset: deposit.asset,
+        input_tx_hash: deposit.txHash,
+        input_amount: deposit.amount,
+      })
+
+      if (legacyError) {
+        throw new Error(`credit_detected_deposit RPC failed: ${legacyError.message}`)
+      }
+
+      return Boolean(legacyCredited)
+    }
+
     throw new Error(`credit_detected_deposit RPC failed: ${error.message}`)
   }
 

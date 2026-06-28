@@ -820,12 +820,15 @@ html.dark {
 
 @media (max-width: 767px) {
   .checkout-flow-page {
-    --checkout-cta-space: 7.5rem;
+    --checkout-cta-space: 10.5rem;
   }
 
   .checkout-sticky-cta {
+    position: fixed !important;
+    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
     padding-inline: 0.875rem;
     padding-top: 0.625rem;
+    padding-bottom: 0.625rem !important;
   }
 
   .checkout-sticky-button {
@@ -837,7 +840,7 @@ html.dark {
 
 @media (max-height: 740px) and (max-width: 767px) {
   .checkout-flow-page {
-    --checkout-cta-space: 7rem;
+    --checkout-cta-space: 9.5rem;
     padding-top: 0.625rem;
   }
 
@@ -876,7 +879,9 @@ html.dark {
   }
 
   .checkout-sticky-cta {
-    padding: 0.5rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+    position: fixed !important;
+    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
+    padding: 0.5rem 0.75rem 0.5rem !important;
     box-shadow: 0 -8px 24px rgb(16 24 40 / 0.08);
   }
 
@@ -890,7 +895,7 @@ html.dark {
 
 @media (max-height: 640px) and (max-width: 767px) {
   .checkout-flow-page {
-    --checkout-cta-space: 3.8rem;
+    --checkout-cta-space: 8.5rem;
     padding-inline: 0.625rem;
   }
 
@@ -900,6 +905,12 @@ html.dark {
 
   .checkout-flow-page .dashboard-card {
     border-radius: 1rem;
+  }
+
+  .checkout-sticky-cta {
+    position: fixed !important;
+    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
+    padding: 0.4rem 0.6rem 0.4rem !important;
   }
 
   .checkout-sticky-button {

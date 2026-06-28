@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { RateProvider } from "@/components/rate-provider";
 import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
 import { ReferralCapture } from "@/components/referral-capture";
@@ -164,6 +165,7 @@ export default async function RootLayout({
         </ThemeProvider>
 
         {process.env.NODE_ENV === "production" && <Analytics />}
+        {process.env.NODE_ENV === "production" && <SpeedInsights />}
       </body>
     </html>
   );

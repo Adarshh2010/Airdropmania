@@ -32,32 +32,41 @@ import { APP_ROUTES } from "@/lib/domain";
 
 /* ─────────────────────────────────────────────────────────────────
    MOTION VARIANTS
+   Optimized: instant static layout on mobile viewports to ensure 120fps scrolling.
 ───────────────────────────────────────────────────────────────── */
 
+const isMobileDevice = () => typeof window !== "undefined" && window.innerWidth < 768;
+
 const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: () => isMobileDevice() ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
   visible: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
+    transition: isMobileDevice()
+      ? { duration: 0 }
+      : { duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
   }),
 };
 
 const fadeIn: Variants = {
-  hidden: { opacity: 0, scale: 0.96 },
+  hidden: () => isMobileDevice() ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.97 },
   visible: (i = 0) => ({
     opacity: 1,
     scale: 1,
-    transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
+    transition: isMobileDevice()
+      ? { duration: 0 }
+      : { duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 },
   }),
 };
 
 const slideLeft: Variants = {
-  hidden: { opacity: 0, x: -20 },
+  hidden: () => isMobileDevice() ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 },
   visible: (i = 0) => ({
     opacity: 1,
     x: 0,
-    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.07 },
+    transition: isMobileDevice()
+      ? { duration: 0 }
+      : { duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
   }),
 };
 
@@ -76,6 +85,16 @@ function Reveal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
+
+  if (isMobile) {
+    return <div className={className}>{children}</div>;
+  }
+
   return (
     <motion.div
       ref={ref}

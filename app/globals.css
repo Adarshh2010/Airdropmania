@@ -1362,14 +1362,9 @@ html {
   }
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .mobile-scroll-reveal {
-      animation: mobile-scroll-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 4% cover 24%;
-      transform-origin: center top;
-    }
+@media (max-width: 767px) {
+  .mobile-scroll-reveal {
+    animation: none !important;
   }
 }
 

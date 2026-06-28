@@ -102,10 +102,10 @@ BEGIN
     input_inr_amount,
     input_rate,
     normalized_payment_mode,
-    NULL,
+    'wallet-' || gen_random_uuid(),
     NULL,
     'usdt_received',
-    NULL,
+    now() + interval '15 minutes',
     input_payment_snapshot
   )
   RETURNING * INTO order_row;

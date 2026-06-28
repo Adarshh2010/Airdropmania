@@ -475,12 +475,6 @@ export default function DashboardLayout({
 
   return (
     <DashboardUserProvider>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[99] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sidebar-primary focus:ring-2 focus:ring-sidebar-primary focus:shadow-lg dark:focus:bg-[#0c1219] text-xs font-semibold"
-      >
-        Skip to content
-      </a>
       <DashboardWelcomeModalWrapper />
       <div
         className="min-h-screen flex overflow-x-hidden"
@@ -561,7 +555,7 @@ export default function DashboardLayout({
       <PageGuideButton className="hidden lg:flex fixed right-6 top-5 z-30 h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl hover:text-sidebar-foreground" />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
-      <main id="main-content" className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
+      <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
         <div className="pt-14 lg:pt-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0 flex-1 flex min-w-0 flex-col">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import type { KycStatus, Profile } from '@/lib/db/types'
 
-export const KYC_UNVERIFIED_DAILY_INR_LIMIT = 100_000
+export const KYC_UNVERIFIED_DAILY_INR_LIMIT = 200_000
 export const KYC_VERIFIED_DAILY_INR_LIMIT = 10_000_000
 
 type DailyVolumeRow = {

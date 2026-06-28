@@ -11,7 +11,7 @@ import {
 
 const UPI_MIN_INR = 3000
 const STANDARD_PAYOUT_MIN_INR = 10000
-const KYC_UNVERIFIED_DAILY_INR_LIMIT = 100_000
+const KYC_UNVERIFIED_DAILY_INR_LIMIT = 200_000
 const KYC_VERIFIED_DAILY_INR_LIMIT = 10_000_000
 
 function requiredText(value: unknown) {

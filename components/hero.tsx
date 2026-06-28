@@ -36,7 +36,7 @@ import { APP_ROUTES } from "@/lib/domain";
 ───────────────────────────────────────────────────────────────── */
 
 const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 16, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
   visible: (i = 0) => ({
     opacity: 1,
     y: 0,
@@ -45,7 +45,7 @@ const fadeUp: Variants = {
 };
 
 const fadeIn: Variants = {
-  hidden: { opacity: 0, scale: 0.97 },
+  hidden: { opacity: 0, scale: 0.97, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
   visible: (i = 0) => ({
     opacity: 1,
     scale: 1,
@@ -54,7 +54,7 @@ const fadeIn: Variants = {
 };
 
 const slideLeft: Variants = {
-  hidden: { opacity: 0, x: -16 },
+  hidden: { opacity: 0, x: -16, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
   visible: (i = 0) => ({
     opacity: 1,
     x: 0,
@@ -76,7 +76,7 @@ function Reveal({
   stagger?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const inView = useInView(ref, { once: false, margin: "-40px" });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -832,104 +832,86 @@ function TokenFlowVisual() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] bg-[#07130f] p-3 text-white shadow-[0_34px_110px_-78px_rgba(0,0,0,0.86)] ring-1 ring-white/10 sm:p-6 lg:p-8">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(118,184,148,0.22),transparent_30%),radial-gradient(circle_at_84%_70%,rgba(63,143,184,0.2),transparent_32%)]" />
-      <div className="absolute inset-0 opacity-[0.06]" style={{
+    <div className="relative overflow-hidden rounded-[1.75rem] bg-[#07130f] p-5 sm:p-8 text-white shadow-[0_34px_110px_-78px_rgba(0,0,0,0.86)] ring-1 ring-white/10">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(118,184,148,0.15),transparent_40%),radial-gradient(circle_at_80%_80%,rgba(63,143,184,0.15),transparent_40%)]" />
+      <div className="absolute inset-0 opacity-[0.04]" style={{
         backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-        backgroundSize: "44px 44px",
+        backgroundSize: "32px 32px",
       }} />
 
-      <div className="relative z-10 flex items-center justify-between gap-3">
+      <div className="relative z-10 flex items-center justify-between mb-8 sm:mb-12">
         <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/62">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/60">
             Route engine
           </p>
-          <p className="mt-1 font-display text-2xl font-[760] tracking-[-0.025em]">
+          <p className="mt-1 font-display text-xl sm:text-2xl font-[760] tracking-[-0.02em]">
             Crypto in. INR out.
           </p>
         </div>
-        <span className="rounded-full bg-emerald-300/10 px-3 py-1.5 text-xs font-bold text-emerald-100 ring-1 ring-emerald-200/18">
+        <span className="rounded-full bg-emerald-300/10 px-3 py-1.5 text-[10px] sm:text-xs font-bold text-emerald-100 ring-1 ring-emerald-200/20">
           Live rate
         </span>
       </div>
 
-      <div className="relative z-10 mt-5 min-h-[274px] sm:mt-6 sm:min-h-[340px]">
-        <div className="absolute left-3 right-3 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-white/0 via-white/25 to-white/0" />
-        <div className="absolute left-[18%] top-[18%] h-[64%] w-[64%] rounded-full border border-dashed border-white/10" />
-        <div className="absolute left-[27%] top-[27%] h-[46%] w-[46%] rounded-full border border-white/10" />
+      <div className="relative z-10 flex flex-col items-center justify-center gap-6 sm:gap-8 pb-4">
+        
+        {/* Pipeline Container */}
+        <div className="relative flex w-full max-w-sm items-center justify-between">
+          
+          {/* Connector Line */}
+          <div className="absolute left-[10%] right-[10%] top-[45%] h-[2px] -translate-y-1/2 bg-white/10" />
+          
+          {/* Animated Data Packets */}
+          {!reduceMotion && (
+            <>
+              {/* Crypto to AMOTCX */}
+              <motion.div
+                className="absolute left-[10%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
+                animate={{ left: ["10%", "35%"], opacity: [0, 1, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              />
+              {/* AMOTCX to INR */}
+              <motion.div
+                className="absolute left-[50%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
+                animate={{ left: ["55%", "80%"], opacity: [0, 1, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+              />
+            </>
+          )}
 
-        <div className="absolute inset-x-0 top-0 flex flex-wrap gap-1.5 sm:hidden">
-          {tokenFlow.map((token) => (
-            <span
-              key={`${token.label}-mobile`}
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.07] py-1 pl-1 pr-2 text-[10px] font-bold text-white/78"
-            >
-              <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${token.className}`}>
-                {token.mark}
+          {/* Left Node: Crypto */}
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md shadow-lg sm:h-16 sm:w-16">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-400 text-xs font-black text-[#05130d] sm:h-8 sm:w-8 sm:text-sm">
+                ₮
               </span>
-              {token.label}
-            </span>
-          ))}
-        </div>
-
-        <div className="absolute left-0 top-1/2 hidden -translate-y-1/2 flex-col gap-1.5 sm:flex sm:gap-2">
-          {tokenFlow.map((token) => (
-            <div
-              key={token.label}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] py-1 pl-1 pr-2 text-[10px] font-bold text-white/80 backdrop-blur sm:gap-2 sm:pr-3 sm:text-xs"
-            >
-              <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-black sm:h-7 sm:w-7 sm:text-sm ${token.className}`}>
-                {token.mark}
-              </span>
-              {token.label}
-              {token.review ? <span className="hidden text-[9px] uppercase tracking-[0.12em] text-white/35 sm:inline">review</span> : null}
             </div>
-          ))}
-        </div>
-
-        {tokenFlow.map((token, index) => (
-          <motion.div
-            key={`${token.label}-motion`}
-            aria-hidden
-            className={`absolute left-[8%] top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-xs font-black shadow-[0_16px_34px_-20px_rgba(0,0,0,0.8)] sm:h-9 sm:w-9 sm:text-sm ${token.className}`}
-            initial={reduceMotion ? false : { x: 0, y: (index - 0.5) * 30, opacity: 0.85 }}
-            animate={reduceMotion ? undefined : { left: ["5%", "36%", "43%"], y: [(index - 0.5) * 28, 0, 0], opacity: [0, 1, 0] }}
-            transition={{ duration: 4.8, repeat: Infinity, ease: "linear", delay: token.delay }}
-          >
-            {token.mark}
-          </motion.div>
-        ))}
-
-        {[0, 0.34, 0.68].map((delay, index) => (
-          <motion.div
-            key={`inr-output-${delay}`}
-            aria-hidden
-            className="absolute left-[53%] top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-emerald-200 text-base font-black tracking-[-0.02em] text-[#07130f] shadow-[0_16px_34px_-20px_rgba(0,0,0,0.8)] sm:h-9 sm:w-9 sm:text-lg"
-            initial={reduceMotion ? false : { y: (index - 1) * 18, opacity: 0 }}
-            animate={reduceMotion ? undefined : { left: ["54%", "67%", "80%"], y: [(index - 1) * 18, (index - 1) * 10, (index - 1) * 6], opacity: [0, 1, 0] }}
-            transition={{ duration: 3.6, repeat: Infinity, ease: "linear", delay }}
-          >
-            ₹
-          </motion.div>
-        ))}
-
-        <div className="absolute left-[43%] top-1/2 z-20 flex h-[5.5rem] w-[5.5rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200/24 bg-emerald-300/12 shadow-[0_0_76px_rgba(110,231,183,0.26)] sm:left-1/2 sm:h-36 sm:w-36">
-          <div className="grid h-16 w-16 place-items-center rounded-full border border-emerald-950/10 bg-[#f8fffb] text-center text-[#07130f] shadow-[0_24px_70px_-26px_rgba(255,255,255,0.95)] ring-4 ring-emerald-200/12 sm:h-24 sm:w-24">
-            <div>
-              <p className="font-display text-sm font-black tracking-[-0.04em] text-[#07130f] sm:text-xl">AMOTCX</p>
-              <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#236b54]">verify</p>
-            </div>
+            <span className="text-[10px] font-bold text-white/60 sm:text-xs">USDT</span>
           </div>
-        </div>
 
-        <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-[1rem] border border-white/10 bg-white/[0.1] p-3 backdrop-blur sm:rounded-[1.2rem] sm:p-4">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Payout</p>
-          <p className="mt-1 financial-nums text-4xl font-black tracking-[-0.04em] text-emerald-200 sm:text-5xl">₹</p>
-          <p className="mt-1 max-w-[74px] text-[10px] font-bold leading-4 text-white/58 sm:max-w-none sm:text-xs">Payout ready</p>
+          {/* Middle Node: AMOTCX Hub */}
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/20 blur-xl" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/30 bg-[#061c14] shadow-[0_0_32px_rgba(52,211,153,0.2)] ring-4 ring-emerald-900/50 sm:h-20 sm:w-20">
+              <span className="font-display text-sm font-black text-emerald-50 sm:text-base">AMOTCX</span>
+            </div>
+            <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400/80">Verify</span>
+          </div>
+
+          {/* Right Node: Fiat */}
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md shadow-lg sm:h-16 sm:w-16">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-xs font-black text-[#07130f] sm:h-8 sm:w-8 sm:text-sm">
+                ₹
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-white/60 sm:text-xs">INR Payout</span>
+          </div>
+
         </div>
       </div>
 
-      <div className="relative z-10 mt-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] leading-5 text-white/54 sm:mt-4 sm:px-4 sm:py-3 sm:text-xs">
+      <div className="relative z-10 mt-6 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-center text-[10px] leading-relaxed text-white/50 sm:text-[11px]">
         USDT and USDC are supported settlement assets. Additional assets stay review-gated.
       </div>
     </div>

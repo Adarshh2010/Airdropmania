@@ -712,7 +712,7 @@ export function CheckoutFlow() {
 
       const { order, balance } = await createWalletOrder({
         usdtAmount: Number.parseFloat(usdtAmount),
-        inrAmount: Number.parseFloat(inrAmount),
+        inrAmount: amountInr,
         rate: effectiveRate,
         paymentMode: payoutMode,
         paymentSnapshot: payout.snapshot,
@@ -727,7 +727,7 @@ export function CheckoutFlow() {
           type: "payment_submitted",
           orderId: formatOrderId(order.id, order.created_at),
           amount: `${usdtAmount} USDT`,
-          inr: formatInr(inrAmount),
+          inr: formatInr(amountInr),
           network: "wallet",
           txHash: "Wallet balance order",
           status: "Wallet order created",

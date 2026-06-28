@@ -157,7 +157,7 @@ export function Footer() {
           </p>
           <div className="flex items-center gap-2 text-sm text-white/45">
             <Shield className="w-4 h-4 text-accent" />
-            <span>Secured with blockchain verification</span>
+            <span>On-chain settlement verification</span>
           </div>
         </div>
       </div>

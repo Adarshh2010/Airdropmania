@@ -141,7 +141,7 @@ export default function DashboardPage() {
     const computed = computeDashboardStats(orders, rate);
     return [
       { name: "Total INR Settled", value: computed.totalVolume, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp, cfg: statConfig[0] },
-      { name: "Under Review",      value: computed.pendingCount, isCurrency: false, decimals: 0, icon: Clock,      cfg: statConfig[1] },
+      { name: "Pending Payouts",   value: computed.pendingCount, isCurrency: false, decimals: 0, icon: Clock,      cfg: statConfig[1] },
       { name: "Completed",       value: computed.completedCount, isCurrency: false, decimals: 0, icon: CheckCircle,  cfg: statConfig[2] },
       { name: "Live Rate",       value: rate, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp,   cfg: statConfig[3] },
     ];
@@ -244,12 +244,18 @@ export default function DashboardPage() {
                 }}
               >
                 <PlusCircle className="h-4 w-4 shrink-0" />
-                <span>New</span>
+                <span>Withdraw</span>
               </button>
             </Link>
           </div>
           {rewardsOpen && (
-            <div className="absolute right-0 top-12 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg-strong)] p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.16)] backdrop-blur-xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+            <>
+              {/* Mobile overlay backdrop */}
+              <div
+                onClick={() => setRewardsOpen(false)}
+                className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] sm:hidden"
+              />
+              <div className="fixed bottom-0 left-0 right-0 z-50 sm:absolute sm:bottom-auto sm:left-auto sm:right-0 sm:top-12 w-full sm:w-[min(19rem,calc(100vw-2rem))] rounded-t-[24px] sm:rounded-2xl border-t sm:border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg-strong)] p-5 sm:p-4 text-left shadow-[0_22px_70px_rgba(16,24,40,0.16)] backdrop-blur-xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/48">
                 Rewards
               </p>
@@ -277,9 +283,21 @@ export default function DashboardPage() {
                 </p>
               </div>
             </div>
+            </>
           )}
         </div>
       </div>
+
+      {/* ── KYC Banner ─────────────────────────────────────────────────── */}
+      {user.id && kycStatus !== "approved" && (
+        <div className="mb-5 lg:mb-8">
+          <KycVerificationSection
+            userId={user.id}
+            compact
+            onStatusChange={setKycStatus}
+          />
+        </div>
+      )}
 
       <motion.div
         variants={containerVariants}
@@ -308,7 +326,7 @@ export default function DashboardPage() {
           <Link href="/swp" className="dashboard-card premium-tap flex h-full min-h-[130px] flex-col justify-between rounded-[1.35rem] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-                SWP
+                Auto-Withdraw
               </p>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] text-sidebar-primary">
                 <CalendarClock className="h-4 w-4" />
@@ -320,7 +338,7 @@ export default function DashboardPage() {
                   ? "..."
                   : swpPlan
                     ? formatInr(swpPlan.amount)
-                    : "Set SWP"}
+                    : "Set Auto-Withdraw"}
               </p>
               <p className="mt-1 truncate text-sm leading-5 text-sidebar-foreground/55">
                 {swpPlan
@@ -349,7 +367,7 @@ export default function DashboardPage() {
         </motion.div>
       </motion.div>
 
-      <div className="mb-5 hidden sm:block lg:mb-8">
+      <div className="mb-5 lg:mb-8">
         <LiquidityConfidence />
       </div>
 
@@ -386,7 +404,10 @@ export default function DashboardPage() {
             {loading || (stat.name === "Live Rate" && rateLoading) ? (
               <Skeleton className="premium-shimmer h-6 w-16 mb-1 rounded-lg" />
             ) : (
-              <p className="financial-nums truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl">
+              <p 
+                aria-live={stat.name === "Live Rate" ? "polite" : undefined}
+                className="financial-nums truncate text-[clamp(0.92rem,4vw,1.0625rem)] font-bold leading-tight tracking-[-0.025em] text-sidebar-foreground lg:text-2xl"
+              >
                 {stat.isCurrency ? stat.currencySymbol : ""}
                 <AnimatedNumber value={stat.value} decimals={stat.decimals} />
               </p>
@@ -400,16 +421,7 @@ export default function DashboardPage() {
         ))}
       </motion.div>
 
-      {/* ── KYC Banner ─────────────────────────────────────────────────── */}
-      {user.id && kycStatus !== "approved" && (
-        <div className="mb-5 lg:mb-8">
-          <KycVerificationSection
-            userId={user.id}
-            compact
-            onStatusChange={setKycStatus}
-          />
-        </div>
-      )}
+
 
       {/* ── Recent Transactions ────────────────────────────────────────── */}
       <div
@@ -475,72 +487,73 @@ export default function DashboardPage() {
           {recentTransactions.map((txn) => {
             const rowHover = txnRowAccent[txn.status] ?? "hover:bg-white/50";
             return (
-              <motion.div
-                key={txn.id}
-                variants={cardVariants}
-                className={`px-4 py-3 lg:px-6 lg:py-4 flex min-w-0 items-start gap-3 transition-colors duration-100 ${rowHover}`}
-              >
-                {/* Status dot */}
-                <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={
-                    txn.status === "completed"
-                      ? { background: "oklch(0.96 0.04 145 / 0.6)", border: "1px solid oklch(0.52 0.15 145 / 0.18)" }
-                      : txn.status === "processing"
-                      ? { background: "oklch(0.97 0.07 80 / 0.55)",  border: "1px solid oklch(0.75 0.14 80 / 0.22)" }
-                      : txn.status === "awaiting"
-                      ? { background: "oklch(0.97 0.04 250 / 0.5)",  border: "1px solid oklch(0.55 0.14 250 / 0.20)" }
-                      : { background: "oklch(0.97 0.04 25 / 0.5)",   border: "1px solid oklch(0.55 0.18 25 / 0.20)" }
-                  }
+              <Link href="/transactions" key={txn.id} className="block group">
+                <motion.div
+                  variants={cardVariants}
+                  className={`px-4 py-3 lg:px-6 lg:py-4 flex min-w-0 items-start gap-3 transition-all duration-100 cursor-pointer active:bg-neutral-100/55 dark:active:bg-white/5 ${rowHover}`}
                 >
-                  {txn.status === "completed" && <CheckCircle className="w-[14px] h-[14px] text-emerald-600" />}
-                  {txn.status === "processing" && <Clock className="w-[14px] h-[14px] text-amber-600" />}
-                  {txn.status === "awaiting"   && <Clock className="w-[14px] h-[14px] text-blue-500" />}
-                  {txn.status === "failed"     && <Clock className="w-[14px] h-[14px] text-red-500" />}
-                </div>
+                  {/* Status dot */}
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={
+                      txn.status === "completed"
+                        ? { background: "oklch(0.96 0.04 145 / 0.6)", border: "1px solid oklch(0.52 0.15 145 / 0.18)" }
+                        : txn.status === "processing"
+                        ? { background: "oklch(0.97 0.07 80 / 0.55)",  border: "1px solid oklch(0.75 0.14 80 / 0.22)" }
+                        : txn.status === "awaiting"
+                        ? { background: "oklch(0.97 0.04 250 / 0.5)",  border: "1px solid oklch(0.55 0.14 250 / 0.20)" }
+                        : { background: "oklch(0.97 0.04 25 / 0.5)",   border: "1px solid oklch(0.55 0.18 25 / 0.20)" }
+                    }
+                  >
+                    {txn.status === "completed" && <CheckCircle className="w-[14px] h-[14px] text-emerald-600" />}
+                    {txn.status === "processing" && <Clock className="w-[14px] h-[14px] text-amber-600" />}
+                    {txn.status === "awaiting"   && <Clock className="w-[14px] h-[14px] text-blue-500" />}
+                    {txn.status === "failed"     && <Clock className="w-[14px] h-[14px] text-red-500" />}
+                  </div>
 
-                {/* Info */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="financial-nums text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
-                      {txn.amount}
-                    </p>
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="financial-nums text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight group-hover:text-sidebar-primary transition-colors">
+                        {txn.amount}
+                      </p>
                       <span
                         className="text-[10px] px-1.5 py-[2px] rounded-md font-medium text-sidebar-foreground/55 leading-none"
                         style={{
-                        background: "var(--dashboard-chip-bg)",
-                        border: "1px solid var(--dashboard-chip-border)",
-                      }}
+                          background: "var(--dashboard-chip-bg)",
+                          border: "1px solid var(--dashboard-chip-border)",
+                        }}
+                      >
+                        {txn.chain}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-sidebar-foreground/40 mt-0.5 truncate tracking-[-0.005em]">
+                      {txn.id} · {txn.date}
+                    </p>
+                  </div>
+
+                  {/* Right: INR + badge */}
+                  <div className="flex max-w-[42%] flex-shrink-0 flex-col items-end gap-1">
+                    <p className="financial-nums max-w-full truncate text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
+                      {txn.inr}
+                    </p>
+                    <span
+                      className={`text-[10.5px] px-2 py-[3px] rounded-full font-medium leading-none ${
+                        statusColors[txn.status as keyof typeof statusColors]
+                      }`}
                     >
-                      {txn.chain}
+                      {statusLabels[txn.status as keyof typeof statusLabels]}
                     </span>
                   </div>
-                  <p className="text-[11px] text-sidebar-foreground/40 mt-0.5 truncate tracking-[-0.005em]">
-                    {txn.id} · {txn.date}
-                  </p>
-                </div>
-
-                {/* Right: INR + badge */}
-                <div className="flex max-w-[42%] flex-shrink-0 flex-col items-end gap-1">
-                  <p className="financial-nums max-w-full truncate text-[13.5px] font-semibold text-sidebar-foreground tracking-[-0.015em] leading-tight">
-                    {txn.inr}
-                  </p>
-                  <span
-                    className={`text-[10.5px] px-2 py-[3px] rounded-full font-medium leading-none ${
-                      statusColors[txn.status as keyof typeof statusColors]
-                    }`}
-                  >
-                    {statusLabels[txn.status as keyof typeof statusLabels]}
-                  </span>
-                </div>
-              </motion.div>
+                </motion.div>
+              </Link>
             );
           })}
         </motion.div>
       </div>
 
       {/* Bottom breathing room for mobile nav */}
-      <div className="h-6 lg:h-0" />
+      <div className="h-20 lg:h-0" />
       </div>
     </div>
   );

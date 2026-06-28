@@ -154,7 +154,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
             WELCOME TO AMOTCX
           </h2>
           <p className="mt-3 text-[13px] text-sidebar-foreground/60 dark:text-white/60 sm:text-[14px] leading-relaxed max-w-[260px] sm:max-w-[320px] mx-auto">
-            Your secure USDT wallet is active. Deposit funds to start selling USDT instantly with India&apos;s most trusted OTC platform.
+            Trusted by users across India. Your secure USDT wallet is active. Deposit funds to start selling USDT instantly.
           </p>
 
           {/* Minimalist Apple/Coinbase-style Feature Row */}
@@ -187,7 +187,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
               onClick={onStartSelling}
               className="order-1 w-full min-h-[46px] rounded-xl bg-sidebar-primary text-white text-[13px] sm:text-sm font-bold shadow-[0_8px_20px_-8px_rgba(114,190,154,0.45)] hover:shadow-[0_12px_24px_-8px_rgba(114,190,154,0.55)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/50 sm:order-2 sm:w-auto sm:px-8"
             >
-              Start Selling
+              Deposit Funds
             </motion.button>
           </div>
         </div>

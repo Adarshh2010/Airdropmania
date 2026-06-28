@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertCircle, CheckCircle2, LucideIcon } from "lucide-react";
+import { AlertCircle, CheckCircle2, X, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function DashboardEmptyState({
@@ -35,19 +35,39 @@ export function DashboardAlert({
   tone = "error",
   title,
   description,
+  onDismiss,
 }: {
   tone?: "error" | "success";
   title: string;
   description?: string;
+  onDismiss?: () => void;
 }) {
   const Icon = tone === "success" ? CheckCircle2 : AlertCircle;
   return (
-    <div className={tone === "success" ? "dashboard-alert-success" : "dashboard-alert-error"}>
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">{title}</p>
-        {description && <p className="mt-0.5 text-sm leading-6 opacity-80">{description}</p>}
+    <div
+      role="alert"
+      aria-live="assertive"
+      className={`${
+        tone === "success" ? "dashboard-alert-success" : "dashboard-alert-error"
+      } flex items-start justify-between gap-3`}
+    >
+      <div className="flex gap-2.5">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{title}</p>
+          {description && <p className="mt-0.5 text-sm leading-6 opacity-80">{description}</p>}
+        </div>
       </div>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="rounded-lg p-0.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0"
+          aria-label="Dismiss alert"
+        >
+          <X className="h-4 w-4 text-current" />
+        </button>
+      )}
     </div>
   );
 }

@@ -34,12 +34,13 @@ import { ReferralSync } from "@/components/referral-sync";
 import { useRate } from "@/components/rate-provider";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 import { WelcomeModal } from "@/components/dashboard/welcome-modal";
+import { MobileBottomTabs } from "@/components/dashboard/mobile-bottom-tabs";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard, short: "Home"  },
   { name: "Wallet",          href: "/wallet",           icon: Wallet,          short: "Funds" },
   { name: "Withdraw",        href: "/create-order",     icon: PlusCircle,      short: "INR"   },
-  { name: "SWP",             href: "/swp",              icon: Repeat2,         short: "Auto"  },
+  { name: "Auto-Withdraw",   href: "/swp",              icon: Repeat2,         short: "SWP"   },
   { name: "Transactions",    href: "/transactions",     icon: History,         short: "Track" },
   { name: "Referrals",       href: "/referrals",        icon: Gift,            short: "Earn"  },
   { name: "Payment Methods", href: "/payment-methods",  icon: CreditCard,      short: "Saved" },
@@ -322,12 +323,45 @@ function MobileDrawer({
 }) {
   const shouldReduceMotion = useReducedMotion();
 
+  const drawerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab") {
+        const drawer = drawerRef.current;
+        if (!drawer) return;
+        const focusable = drawer.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex="0"]'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            last.focus();
+            e.preventDefault();
+          }
+        } else {
+          if (document.activeElement === last) {
+            first.focus();
+            e.preventDefault();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
     return () => {
+      window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
     };
-  }, []);
+  }, [onClose]);
 
   return (
     <>
@@ -357,6 +391,8 @@ function MobileDrawer({
         exit={shouldReduceMotion ? { opacity: 0 } : { x: "-100%" }}
         transition={{ type: "spring", stiffness: 350, damping: 32 }}
         className="lg:hidden fixed inset-y-0 left-0 z-50 w-[270px] flex flex-col overflow-hidden"
+        ref={drawerRef}
+        tabIndex={-1}
         style={{
           background: "var(--dashboard-shell)",
           backdropFilter: "blur(16px) saturate(165%)",
@@ -439,6 +475,12 @@ export default function DashboardLayout({
 
   return (
     <DashboardUserProvider>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[99] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sidebar-primary focus:ring-2 focus:ring-sidebar-primary focus:shadow-lg dark:focus:bg-[#0c1219] text-xs font-semibold"
+      >
+        Skip to content
+      </a>
       <DashboardWelcomeModalWrapper />
       <div
         className="min-h-screen flex overflow-x-hidden"
@@ -486,7 +528,7 @@ export default function DashboardLayout({
 
       {/* ── Mobile top bar ──────────────────────────────────────────────── */}
       <header
-        className="lg:hidden fixed top-0 left-0 right-0 z-40 h-[54px] flex items-center justify-between px-4"
+        className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center justify-between px-4"
         style={{
           background: "var(--dashboard-shell)",
           backdropFilter: "blur(14px) saturate(155%)",
@@ -503,26 +545,6 @@ export default function DashboardLayout({
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <PageGuideButton className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--dashboard-border-soft)] text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] transition-all duration-150" />
-          <button
-            type="button"
-            aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
-            onClick={() => setIsSidebarOpen((v) => !v)}
-              className="premium-tap flex h-11 w-11 items-center justify-center rounded-2xl text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] transition-all duration-150"
-            style={{ border: "1px solid var(--dashboard-border-soft)" }}
-          >
-            <span
-              className="transition-all duration-150"
-              style={{ opacity: isSidebarOpen ? 0 : 1, position: "absolute" }}
-            >
-              <Menu className="w-[17px] h-[17px]" />
-            </span>
-            <span
-              className="transition-all duration-150"
-              style={{ opacity: isSidebarOpen ? 1 : 0, position: "absolute" }}
-            >
-              <X className="w-[17px] h-[17px]" />
-            </span>
-          </button>
         </div>
       </header>
 
@@ -539,8 +561,8 @@ export default function DashboardLayout({
       <PageGuideButton className="hidden lg:flex fixed right-6 top-5 z-30 h-11 w-11 items-center justify-center rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/58 shadow-[0_18px_42px_-34px_rgba(0,0,0,0.58)] backdrop-blur-xl hover:text-sidebar-foreground" />
 
       {/* ── Main content ────────────────────────────────────────────────── */}
-      <main className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
-        <div className="pt-[54px] lg:pt-0 flex-1 flex min-w-0 flex-col">
+      <main id="main-content" className="relative z-10 flex-1 min-w-0 lg:ml-52 flex flex-col min-h-screen">
+        <div className="pt-14 lg:pt-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0 flex-1 flex min-w-0 flex-col">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={currentPath}
@@ -570,6 +592,12 @@ export default function DashboardLayout({
           </AnimatePresence>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomTabs
+        onMenuClick={() => setIsSidebarOpen((v) => !v)}
+        isMenuOpen={isSidebarOpen}
+      />
       </div>
     </DashboardUserProvider>
   );

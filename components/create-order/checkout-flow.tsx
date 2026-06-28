@@ -49,7 +49,7 @@ import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 import { DashboardAlert } from "@/components/dashboard/premium-states";
 
-const STEPS = ["Wallet", "Amount", "Review", "Success"] as const;
+const STEPS = ["Amount", "Review", "Success"] as const;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
@@ -151,7 +151,7 @@ function ProgressRail({ step }: { step: number }) {
           transition={{ duration: 0.2, ease: premiumEase }}
         />
       </m.div>
-      <m.div className="grid grid-cols-4 gap-1">
+      <m.div className="grid grid-cols-3 gap-1">
         {STEPS.map((label, index) => {
           const idx = index + 1;
           const active = step === idx;
@@ -414,7 +414,7 @@ export function CheckoutFlow() {
       {
         id: "cdm",
         type: "cdm",
-        name: "CDM Cash Deposit",
+        name: "Cash Deposit (CDM)",
         details: selectedCdm
           ? `${selectedCdm.bankName} • ${selectedCdm.accountHolder || "Account holder"} • ${selectedCdm.accountNumber}`
           : "Add Payment Method",
@@ -614,7 +614,7 @@ export function CheckoutFlow() {
 
       setCreatedOrder(order);
       setIsSubmitting(false);
-      goTo(4);
+      goTo(3);
     } catch (err) {
       setSubmitError(describeOrderSubmitError(err));
       setIsSubmitting(false);
@@ -629,7 +629,7 @@ export function CheckoutFlow() {
     <LazyMotion features={domAnimation}>
       <div
         className={`dashboard-page checkout-flow-page ${
-          step === 4 ? "checkout-flow-complete" : ""
+          step === 3 ? "checkout-flow-complete" : ""
         }`}
       >
         <div className="dashboard-page-inner dashboard-page-inner-narrow">
@@ -655,7 +655,7 @@ export function CheckoutFlow() {
           </div>
         </m.header>
 
-        {step < 4 && <ProgressRail step={step} />}
+        {step < 3 && <ProgressRail step={step} />}
 
         <AnimatePresence mode="wait" custom={direction}>
           {step === 1 && (
@@ -670,73 +670,10 @@ export function CheckoutFlow() {
               className="space-y-4"
             >
               <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                  Step 1
-                </p>
-                <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
-                  Choose source
-                </h2>
-                <p className="mt-2 text-sm text-sidebar-foreground/55">
-                  Use verified funds already credited to your AMOTCX wallet.
-                </p>
-                <div className="checkout-source-card mt-5 rounded-2xl border border-sidebar-border bg-white/80 p-5 shadow-sm dark:bg-white/[0.04]">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
-                    Available Balance
-                  </p>
-                  {walletLoading ? (
-                    <Skeleton className="premium-shimmer mt-2 h-10 w-44 rounded-xl" />
-                  ) : (
-                    <p className="financial-nums mt-1 text-3xl font-bold tracking-tight text-sidebar-foreground">
-                      {formatWalletDollarBalance(walletBalance)}
-                    </p>
-                  )}
-                  <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                    <Link
-                      href="/wallet"
-                      className="premium-tap inline-flex h-11 items-center justify-center rounded-xl border border-sidebar-border bg-white px-4 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent dark:bg-white/[0.04]"
-                    >
-                      Add wallet funds
-                    </Link>
-                    <span className="inline-flex items-center gap-2 rounded-xl bg-sidebar-accent px-4 py-3 text-sm font-medium text-sidebar-foreground/72 ring-1 ring-sidebar-border">
-                      <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
-                      Balance is reserved only when you submit.
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <StickyCta
-                label="Continue"
-                disabled={!canContinueStep1}
-                onClick={() => goTo(2)}
-              />
-            </m.div>
-          )}
-
-          {step === 2 && (
-            <m.div
-              key="step-2"
-              custom={direction}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.22, ease: premiumEase }}
-              className="space-y-4"
-            >
-              <button
-                type="button"
-                onClick={() => goTo(1)}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </button>
-
-              <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-5 flex items-center justify-between">
                   <m.div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                      Step 2
+                      Step 1
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
                       Enter withdrawal amount
@@ -767,7 +704,10 @@ export function CheckoutFlow() {
                     {rateRefreshing ? (
                       <Skeleton className="premium-shimmer h-7 w-36 rounded-full" />
                     ) : rateLockRemaining > 0 ? (
-                      <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-sidebar-border dark:bg-white/[0.06] dark:text-emerald-200 dark:ring-white/10">
+                      <span
+                        aria-live="polite"
+                        className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-sidebar-border dark:bg-white/[0.06] dark:text-emerald-200 dark:ring-white/10"
+                      >
                         Rate locked for {rateLockRemaining}s
                       </span>
                     ) : lockedRate ? (
@@ -976,14 +916,14 @@ export function CheckoutFlow() {
               <StickyCta
                 label="Review order"
                 disabled={!canContinueStep2}
-                onClick={() => goTo(3)}
+                onClick={() => goTo(2)}
               />
             </m.div>
           )}
 
-          {step === 3 && (
+          {step === 2 && (
             <m.div
-              key="step-3"
+              key="step-2"
               custom={direction}
               variants={slideVariants}
               initial="enter"
@@ -994,7 +934,7 @@ export function CheckoutFlow() {
             >
               <button
                 type="button"
-                onClick={() => goTo(2)}
+                onClick={() => goTo(1)}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -1004,7 +944,7 @@ export function CheckoutFlow() {
               <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
                 <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                    Step 3 · Review
+                    Step 2 · Review
                   </p>
                   <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
                     Confirm withdrawal
@@ -1061,7 +1001,7 @@ export function CheckoutFlow() {
             </m.div>
           )}
 
-          {step === 4 && createdOrder && (
+          {step === 3 && createdOrder && (
             <SuccessReceipt
               order={createdOrder}
               orderDisplayId={orderDisplayId}
@@ -1070,7 +1010,7 @@ export function CheckoutFlow() {
           )}
         </AnimatePresence>
 
-        {step < 4 && (
+        {step < 3 && (
           <div className="mt-4 lg:hidden">
             <LiquidityConfidence compact />
           </div>
@@ -1144,7 +1084,7 @@ function SuccessReceipt({
             transition={{ duration: 0.18, ease: premiumEase, delay: 0.16 }}
             className="mx-auto mt-2 max-w-xs text-sm leading-6 text-sidebar-foreground/60"
           >
-            Your wallet balance was debited. INR settlement is now queued for admin review.
+            Your wallet balance was debited. Your INR payout is being processed. Expected within 2–4 hours.
           </m.p>
         </div>
 
@@ -1157,7 +1097,7 @@ function SuccessReceipt({
           <m.div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:ring-emerald-400/20">
             <span className="text-sm font-medium text-emerald-900/80 dark:text-emerald-100/80">Status</span>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-800 shadow-sm ring-1 ring-emerald-100 dark:bg-black/25 dark:text-emerald-100 dark:ring-emerald-400/20">
-              USDT Received
+              Processing
             </span>
           </m.div>
 
@@ -1170,7 +1110,7 @@ function SuccessReceipt({
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
             <ReceiptRow label="Source" value="AMOTCX Wallet" />
-            <ReceiptRow label="Settlement" value="INR payout pending" />
+            <ReceiptRow label="Settlement" value="INR payout in progress" />
           </div>
         </m.div>
 

@@ -469,7 +469,7 @@ export function WalletPage() {
                   ) : (
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
-                        {formatWalletDollarBalance(overview.balance)}
+                        {formatWalletDollarBalance(overview.balance)} USDT
                       </p>
                       <p className="financial-nums text-xs font-semibold text-sidebar-foreground/40">
                         {rateLoading ? "…" : formatInr(inrEquivalent)}
@@ -665,8 +665,8 @@ export function WalletPage() {
                         <div className="relative mb-5 flex rounded-2xl border border-neutral-200/60 bg-neutral-50 p-1 dark:border-white/10 dark:bg-[#111b25]">
                           {(
                             [
-                              { id: "instant" as const, label: "Instant Deposit", desc: "Direct Web3 Transfer" },
-                              { id: "direct" as const, label: "Direct Address", desc: "Manual Transfer via QR & Address" },
+                              { id: "instant" as const, label: "Instant Deposit", desc: "Connect wallet & transfer directly" },
+                              { id: "direct" as const, label: "Direct Address", desc: "Send to deposit address manually" },
                             ] as const
                           ).map((mode) => {
                             const active = depositMode === mode.id;
@@ -819,15 +819,15 @@ export function WalletPage() {
                                       className="flex items-center gap-2"
                                     >
                                       <Copy className="h-4.5 w-4.5" />
-                                      Copy Address
+                                      {activeAddress ? `Copy ${activeAddress.slice(0, 6)}...${activeAddress.slice(-4)}` : "Copy Address"}
                                     </m.span>
                                   )}
                                 </AnimatePresence>
                               </m.button>
 
                               {/* Warning */}
-                              <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/[0.04] p-3 text-xs text-amber-900 border border-amber-500/10 dark:text-amber-100">
-                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                              <div className="flex items-start gap-2.5 rounded-2xl bg-rose-500/[0.06] p-3 text-xs text-rose-950 border border-rose-500/15 dark:text-rose-100">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
                                 <p className="leading-relaxed">
                                   Send only <strong>{activeNetwork.asset}</strong> on <strong>{walletDepositRouteLabel(network)}</strong>. Sending other tokens may result in permanent loss.
                                 </p>

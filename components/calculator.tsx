@@ -153,16 +153,18 @@ export function Calculator() {
                   {selectedChainMeta.code}
                 </motion.span>
               </div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#0052ff]/[0.08] px-2.5 py-1 text-[11px] font-bold text-[#0052ff] ring-1 ring-[#0052ff]/15 dark:bg-[#0052ff]/15 dark:text-blue-100 dark:ring-[#0052ff]/25">
-                <Image
-                  src="/chains/base.svg"
-                  alt=""
-                  width={14}
-                  height={14}
-                  className="h-3.5 w-3.5 rounded-md object-contain"
-                />
-                Powered by Base
-              </div>
+              {selectedChain === "base" && (
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#0052ff]/[0.08] px-2.5 py-1 text-[11px] font-bold text-[#0052ff] ring-1 ring-[#0052ff]/15 dark:bg-[#0052ff]/15 dark:text-blue-100 dark:ring-[#0052ff]/25">
+                  <Image
+                    src="/chains/base.svg"
+                    alt=""
+                    width={14}
+                    height={14}
+                    className="h-3.5 w-3.5 rounded-md object-contain"
+                  />
+                  Powered by Base
+                </div>
+              )}
               <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar snap-x-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible">
                 {chains.map((chain) => (
                   <motion.button

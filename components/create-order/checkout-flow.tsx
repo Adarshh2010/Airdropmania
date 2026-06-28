@@ -221,12 +221,12 @@ function StickyCta({
       animate={{ y: 0, opacity: 1 }}
       className="checkout-sticky-cta w-full mt-6 pb-6 relative z-50 lg:static lg:mt-6 lg:z-10"
     >
-      <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none lg:items-end">
+      <div className="mx-auto flex max-w-lg flex-col gap-2 lg:max-w-none">
         {secondary}
         <Button
           onClick={onClick}
           disabled={disabled || loading}
-          className="checkout-sticky-button h-[3.25rem] min-h-12 w-full sm:max-w-[240px] rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_30px_-24px_rgba(12,94,55,0.7)] hover:bg-sidebar-primary/90 transition-all duration-200"
+          className="checkout-sticky-button h-[3.25rem] min-h-12 w-full rounded-2xl bg-sidebar-primary text-base font-semibold shadow-[0_14px_30px_-24px_rgba(12,94,55,0.7)] hover:bg-sidebar-primary/90 transition-all duration-200"
         >
           {loading ? (
             <span className="inline-flex items-center gap-2">
@@ -920,6 +920,11 @@ export function CheckoutFlow() {
               </div>
                   </m.div>
               </AnimatePresence>
+              <StickyCta
+                label="Continue"
+                disabled={!canContinueStep1}
+                onClick={() => goTo(2)}
+              />
             </m.div>
           )}
 
@@ -1208,7 +1213,11 @@ export function CheckoutFlow() {
                   })}
                 </m.div>
               </div>
-
+                    <StickyCta
+                      label="Review order"
+                      disabled={!canContinueStep2}
+                      onClick={() => goTo(3)}
+                    />
                   </m.div>
                 )}
               </AnimatePresence>
@@ -1276,13 +1285,20 @@ export function CheckoutFlow() {
                       <SummaryRow label="Source" value="AMOTCX Wallet" />
                       <SummaryRow label="Payout" value={payout.name} />
                       <SummaryRow label="Rate" value={`₹${effectiveRate.toFixed(2)}`} />
-                      <SummaryRow label="Payment details" value={payout.details} />
+                          <SummaryRow label="Payment details" value={payout.details} />
                     </div>
                   </div>
                 </div>
               </div>
 
-
+              {submitError && <div className="mx-auto max-w-lg lg:max-w-none"><DashboardAlert title={submitError} /></div>}
+              
+              <StickyCta
+                label="Confirm withdrawal"
+                disabled={!canSubmit}
+                loading={isSubmitting}
+                onClick={handleSubmitPayment}
+              />
             </m.div>
           )}
 
@@ -1294,34 +1310,6 @@ export function CheckoutFlow() {
             />
           )}
         </AnimatePresence>
-
-        {step === 1 && (
-          <StickyCta
-            label="Continue"
-            disabled={!canContinueStep1}
-            onClick={() => goTo(2)}
-          />
-        )}
-
-        {step === 2 && !addingPaymentType && (
-          <StickyCta
-            label="Review order"
-            disabled={!canContinueStep2}
-            onClick={() => goTo(3)}
-          />
-        )}
-
-        {step === 3 && (
-          <>
-            {submitError && <div className="mx-auto max-w-lg lg:max-w-none px-4 lg:px-0 mt-3"><DashboardAlert title={submitError} /></div>}
-            <StickyCta
-              label="Confirm withdrawal"
-              disabled={!canSubmit}
-              loading={isSubmitting}
-              onClick={handleSubmitPayment}
-            />
-          </>
-        )}
 
 
         </div>

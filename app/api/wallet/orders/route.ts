@@ -98,6 +98,12 @@ function walletOrderErrorMessage(error: unknown) {
   ) {
     return 'Wallet withdrawal setup is updating. Please try again shortly or contact support.'
   }
+  
+  if (raw.includes('violates check constraint')) {
+    if (raw.includes('payment_mode')) return 'Payment mode is not currently supported for wallet withdrawals.'
+    if (raw.includes('status')) return 'Order status is invalid for wallet withdrawals.'
+    return 'Withdrawal setup is updating. Please try again shortly or contact support.'
+  }
 
   return safeErrorMessage(error, fallback)
 }

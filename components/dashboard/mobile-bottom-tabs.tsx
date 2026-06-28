@@ -30,7 +30,8 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
     return () => vv.removeEventListener("resize", handleResize);
   }, []);
 
-  if (!isVisible) return null;
+  const isOrderPage = pathname?.includes("create-order");
+  if (!isVisible || isOrderPage) return null;
 
   const tabs = [
     { name: "Home", href: "/dashboard", icon: LayoutDashboard },

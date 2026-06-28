@@ -1055,29 +1055,36 @@ export function CheckoutFlow() {
                 <div className="mt-4 space-y-3">
                   {payoutMethods.map((method) => {
                     const selected = selectedPayout === method.id;
+                    const isMissingDetails = method.disabledReason === "Add Payment Method" || Boolean(method.disabledReason?.includes("incomplete"));
+                    const trulyDisabled = Boolean(method.disabledReason) && !isMissingDetails;
                     const disabled = Boolean(method.disabledReason);
+                    
                     return (
                       <m.div
                         key={method.id}
-                        whileTap={disabled ? undefined : { scale: 0.99 }}
-                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 ${
-                          disabled
+                        whileTap={trulyDisabled ? undefined : { scale: 0.99 }}
+                        onClick={() => {
+                          if (isMissingDetails) {
+                            setAddingPaymentType(method.type);
+                          } else if (!trulyDisabled) {
+                            setSelectedPayout(method.id);
+                          }
+                        }}
+                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-all sm:flex-row sm:items-center sm:gap-4 cursor-pointer ${
+                          trulyDisabled
                             ? "cursor-not-allowed bg-slate-50/50 opacity-60 dark:bg-red-950/10"
-                            : selected
-                              ? "bg-emerald-500/5 shadow-[0_4px_24px_-12px_rgba(12,94,55,0.4)] ring-1 ring-emerald-500/20 dark:bg-white/[0.05]"
-                              : "bg-slate-50/80 hover:bg-slate-100/80 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
+                            : isMissingDetails
+                              ? "bg-rose-500/5 hover:bg-rose-500/10 ring-1 ring-rose-500/20"
+                              : selected
+                                ? "bg-emerald-500/5 shadow-[0_4px_24px_-12px_rgba(12,94,55,0.4)] ring-1 ring-emerald-500/20 dark:bg-white/[0.05]"
+                                : "bg-slate-50/80 hover:bg-slate-100/80 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
                         }`}
                       >
                         <div className="flex items-center gap-3 w-full sm:flex-1 sm:min-w-0">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${isMissingDetails ? 'bg-rose-100 text-rose-600' : 'bg-emerald-50 text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20'}`}>
                             <PaymentIcon type={method.type} />
                           </div>
-                          <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => setSelectedPayout(method.id)}
-                            className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
-                          >
+                          <div className="min-w-0 flex-1 text-left">
                             <p className="font-semibold text-sidebar-foreground">
                               <span className="inline-flex flex-wrap items-center gap-2">
                                 {method.name}
@@ -1088,23 +1095,22 @@ export function CheckoutFlow() {
                                 )}
                               </span>
                             </p>
-                            {method.details === "Add Payment Method" ? (
-                              <button
-                                type="button"
-                                onClick={() => setAddingPaymentType(method.type)}
-                                className="text-xs font-semibold text-rose-500 hover:text-rose-600 hover:underline block text-left"
-                              >
-                                Add Payment Method
-                              </button>
-                            ) : (
-                              <p className="text-sm text-sidebar-foreground/55 truncate">{method.details}</p>
-                            )}
-                            {disabled && (
-                              <p className="mt-1.5 text-xs font-semibold text-red-600">
-                                {method.disabledReason}
+                            
+                            {isMissingDetails ? (
+                              <p className="text-sm font-medium text-rose-600 mt-0.5">
+                                Add {method.name === "UPI" ? "UPI" : method.name === "Cash Deposit (CDM)" ? "CDM" : "bank"} details to use
                               </p>
+                            ) : (
+                              <>
+                                <p className="text-sm text-sidebar-foreground/55 truncate">{method.details}</p>
+                                {disabled && (
+                                  <p className="mt-1.5 text-xs font-semibold text-red-600">
+                                    {method.disabledReason}
+                                  </p>
+                                )}
+                              </>
                             )}
-                          </button>
+                          </div>
                           {selected && !disabled && (
                             <div className="sm:hidden ml-auto">
                               <Check className="h-5 w-5 text-sidebar-primary shrink-0" />

@@ -1246,7 +1246,7 @@ export function CheckoutFlow() {
                         You receive
                       </p>
                       <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900 dark:text-emerald-50">
-                        {formatInr(inrAmount)}
+                        {formatInr(amountInr)}
                       </p>
                     </div>
                     

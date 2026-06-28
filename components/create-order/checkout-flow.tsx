@@ -50,7 +50,7 @@ import { useRate } from "@/components/rate-provider";
 import { LiquidityConfidence } from "@/components/liquidity-confidence";
 import { DashboardAlert } from "@/components/dashboard/premium-states";
 
-const STEPS = ["Amount", "Review", "Success"] as const;
+const STEPS = ["Amount", "Payout", "Review", "Success"] as const;
 const RATE_LOCK_SEC = 50;
 const UPI_MIN_INR = 3000;
 const STANDARD_PAYOUT_MIN_INR = 10000;
@@ -153,7 +153,7 @@ function ProgressRail({ step }: { step: number }) {
           transition={{ duration: 0.2, ease: premiumEase }}
         />
       </m.div>
-      <m.div className="grid grid-cols-3 gap-1">
+      <m.div className="grid grid-cols-4 gap-1">
         {STEPS.map((label, index) => {
           const idx = index + 1;
           const active = step === idx;
@@ -590,18 +590,16 @@ export function CheckoutFlow() {
   const remainingBalance = validUsdtAmount
     ? Math.max(0, walletBalance - usdtValue)
     : walletBalance;
-  const canContinueStep1 = !walletLoading;
   const rateLockExpired = Boolean(lockedRate) && rateLockRemaining <= 0;
-  const canContinueStep2 =
+  const canContinueStep1 =
     !walletLoading &&
     !rateLoading &&
     !rateRefreshing &&
     !rateLockExpired &&
     validUsdtAmount &&
     !insufficientBalance &&
-    validAmount &&
-    selectedPayoutEligible &&
-    Boolean(selectedPayout);
+    validAmount;
+  const canContinueStep2 = selectedPayoutEligible && Boolean(selectedPayout);
   const canSubmit =
     !insufficientBalance &&
     validUsdtAmount &&
@@ -696,7 +694,7 @@ export function CheckoutFlow() {
 
       setCreatedOrder(order);
       setIsSubmitting(false);
-      goTo(3);
+      goTo(4);
     } catch (err) {
       setSubmitError(describeOrderSubmitError(err));
       setIsSubmitting(false);
@@ -711,7 +709,7 @@ export function CheckoutFlow() {
     <LazyMotion features={domAnimation}>
       <div
         className={`dashboard-page checkout-flow-page ${
-          step === 3 ? "checkout-flow-complete" : ""
+          step === 4 ? "checkout-flow-complete" : ""
         }`}
       >
         <div className="dashboard-page-inner dashboard-page-inner-narrow">
@@ -737,7 +735,7 @@ export function CheckoutFlow() {
           </div>
         </m.header>
 
-        {step < 3 && <ProgressRail step={step} />}
+        {step < 4 && <ProgressRail step={step} />}
 
         <AnimatePresence mode="wait" custom={direction}>
           {step === 1 && (
@@ -752,107 +750,6 @@ export function CheckoutFlow() {
               className="space-y-4"
             >
               <AnimatePresence mode="wait">
-                {addingPaymentType ? (
-                  <m.div
-                    key="add-payment-form"
-                    initial={{ opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -12 }}
-                    transition={{ duration: 0.18, ease: premiumEase }}
-                    className="space-y-4"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingPaymentType(null);
-                        setAddPaymentError(null);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                      Back to checkout
-                    </button>
-
-                    <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
-                      <h2 className="text-xl font-bold text-sidebar-foreground">
-                        Add {addingPaymentType === "cdm" ? "Cash Deposit (CDM)" : addingPaymentType === "upi" ? "UPI" : "Bank Transfer"} Account
-                      </h2>
-                      <p className="mt-1 text-sm text-sidebar-foreground/55">
-                        Provide payment credentials to settle your INR payout.
-                      </p>
-
-                      <form onSubmit={handleAddPaymentMethod} className="mt-5 space-y-4">
-                        {addPaymentError && (
-                          <div className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/20 dark:text-rose-200 border border-rose-500/10">
-                            {addPaymentError}
-                          </div>
-                        )}
-
-                        {addingPaymentType !== "upi" && (
-                          <div>
-                            <Label className="text-xs font-semibold text-sidebar-foreground/60">Bank Name</Label>
-                            <Input
-                              type="text"
-                              placeholder="e.g. HDFC Bank"
-                              value={newBankName}
-                              onChange={(e) => setNewBankName(e.target.value)}
-                              className="mt-1.5 h-11 rounded-xl"
-                              required
-                            />
-                          </div>
-                        )}
-
-                        <div>
-                          <Label className="text-xs font-semibold text-sidebar-foreground/60">
-                            {addingPaymentType === "upi" ? "UPI ID" : "Account Number"}
-                          </Label>
-                          <Input
-                            type="text"
-                            placeholder={addingPaymentType === "upi" ? "e.g. name@upi" : "e.g. 50100234567890"}
-                            value={addingPaymentType === "upi" ? newUpiId : newAccountNumber}
-                            onChange={(e) => addingPaymentType === "upi" ? setNewUpiId(e.target.value) : setNewAccountNumber(e.target.value)}
-                            className="mt-1.5 h-11 rounded-xl"
-                            required
-                          />
-                        </div>
-
-                        {addingPaymentType === "bank" && (
-                          <div>
-                            <Label className="text-xs font-semibold text-sidebar-foreground/60">IFSC Code</Label>
-                            <Input
-                              type="text"
-                              placeholder="e.g. HDFC0000123"
-                              value={newIfscCode}
-                              onChange={(e) => setNewIfscCode(e.target.value)}
-                              className="mt-1.5 h-11 rounded-xl"
-                              required
-                            />
-                          </div>
-                        )}
-
-                        <div>
-                          <Label className="text-xs font-semibold text-sidebar-foreground/60">Account Holder Name</Label>
-                          <Input
-                            type="text"
-                            placeholder="e.g. Rahul Sharma"
-                            value={newAccountHolder}
-                            onChange={(e) => setNewAccountHolder(e.target.value)}
-                            className="mt-1.5 h-11 rounded-xl"
-                            required
-                          />
-                        </div>
-
-                        <Button
-                          type="submit"
-                          disabled={isAddingPayment}
-                          className="h-11 w-full rounded-xl bg-sidebar-primary text-white font-semibold shadow-md mt-4"
-                        >
-                          {isAddingPayment ? "Saving..." : "Add Payment Method"}
-                        </Button>
-                      </form>
-                    </div>
-                  </m.div>
-                ) : (
                   <m.div
                     key="checkout-amount-step"
                     initial={{ opacity: 0, x: -12 }}
@@ -980,7 +877,140 @@ export function CheckoutFlow() {
                   </p>
                 )}
               </div>
+                  </m.div>
+              </AnimatePresence>
+            </m.div>
+          )}
 
+          {step === 2 && (
+            <m.div
+              key="step-2"
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.22, ease: premiumEase }}
+              className="space-y-4"
+            >
+              <AnimatePresence mode="wait">
+                {addingPaymentType ? (
+                  <m.div
+                    key="add-payment-form"
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -12 }}
+                    transition={{ duration: 0.18, ease: premiumEase }}
+                    className="space-y-4"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddingPaymentType(null);
+                        setAddPaymentError(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Back to checkout
+                    </button>
+
+                    <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
+                      <h2 className="text-xl font-bold text-sidebar-foreground">
+                        Add {addingPaymentType === "cdm" ? "Cash Deposit (CDM)" : addingPaymentType === "upi" ? "UPI" : "Bank Transfer"} Account
+                      </h2>
+                      <p className="mt-1 text-sm text-sidebar-foreground/55">
+                        Provide payment credentials to settle your INR payout.
+                      </p>
+
+                      <form onSubmit={handleAddPaymentMethod} className="mt-5 space-y-4">
+                        {addPaymentError && (
+                          <div className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/20 dark:text-rose-200 border border-rose-500/10">
+                            {addPaymentError}
+                          </div>
+                        )}
+
+                        {addingPaymentType !== "upi" && (
+                          <div>
+                            <Label className="text-xs font-semibold text-sidebar-foreground/60">Bank Name</Label>
+                            <Input
+                              type="text"
+                              placeholder="e.g. HDFC Bank"
+                              value={newBankName}
+                              onChange={(e) => setNewBankName(e.target.value)}
+                              className="mt-1.5 h-11 rounded-xl"
+                              required
+                            />
+                          </div>
+                        )}
+
+                        <div>
+                          <Label className="text-xs font-semibold text-sidebar-foreground/60">
+                            {addingPaymentType === "upi" ? "UPI ID" : "Account Number"}
+                          </Label>
+                          <Input
+                            type="text"
+                            placeholder={addingPaymentType === "upi" ? "e.g. name@upi" : "e.g. 50100234567890"}
+                            value={addingPaymentType === "upi" ? newUpiId : newAccountNumber}
+                            onChange={(e) => addingPaymentType === "upi" ? setNewUpiId(e.target.value) : setNewAccountNumber(e.target.value)}
+                            className="mt-1.5 h-11 rounded-xl"
+                            required
+                          />
+                        </div>
+
+                        {addingPaymentType === "bank" && (
+                          <div>
+                            <Label className="text-xs font-semibold text-sidebar-foreground/60">IFSC Code</Label>
+                            <Input
+                              type="text"
+                              placeholder="e.g. HDFC0000123"
+                              value={newIfscCode}
+                              onChange={(e) => setNewIfscCode(e.target.value)}
+                              className="mt-1.5 h-11 rounded-xl"
+                              required
+                            />
+                          </div>
+                        )}
+
+                        <div>
+                          <Label className="text-xs font-semibold text-sidebar-foreground/60">Account Holder Name</Label>
+                          <Input
+                            type="text"
+                            placeholder="e.g. Rahul Sharma"
+                            value={newAccountHolder}
+                            onChange={(e) => setNewAccountHolder(e.target.value)}
+                            className="mt-1.5 h-11 rounded-xl"
+                            required
+                          />
+                        </div>
+
+                        <Button
+                          type="submit"
+                          disabled={isAddingPayment}
+                          className="h-11 w-full rounded-xl bg-sidebar-primary text-white font-semibold shadow-md mt-4"
+                        >
+                          {isAddingPayment ? "Saving..." : "Add Payment Method"}
+                        </Button>
+                      </form>
+                    </div>
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="checkout-payout-step"
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 12 }}
+                    transition={{ duration: 0.18, ease: premiumEase }}
+                    className="space-y-4"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => goTo(1)}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Back to amount
+                    </button>
               <div className="dashboard-card checkout-step-card checkout-payout-card rounded-[1.5rem] p-5 sm:p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
                   Payout method
@@ -1121,9 +1151,9 @@ export function CheckoutFlow() {
             </m.div>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <m.div
-              key="step-2"
+              key="step-3"
               custom={direction}
               variants={slideVariants}
               initial="enter"
@@ -1134,7 +1164,7 @@ export function CheckoutFlow() {
             >
               <button
                 type="button"
-                onClick={() => goTo(1)}
+                onClick={() => goTo(2)}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-sidebar-foreground/55 hover:text-sidebar-foreground"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -1144,7 +1174,7 @@ export function CheckoutFlow() {
               <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
                 <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-                    Step 2 · Review
+                    Step 3 · Review
                   </p>
                   <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
                     Confirm withdrawal
@@ -1194,7 +1224,7 @@ export function CheckoutFlow() {
             </m.div>
           )}
 
-          {step === 3 && createdOrder && (
+          {step === 4 && createdOrder && (
             <SuccessReceipt
               order={createdOrder}
               orderDisplayId={orderDisplayId}
@@ -1203,15 +1233,23 @@ export function CheckoutFlow() {
           )}
         </AnimatePresence>
 
-        {step === 1 && !addingPaymentType && (
+        {step === 1 && (
           <StickyCta
-            label="Review order"
-            disabled={!canContinueStep2}
+            label="Continue"
+            disabled={!canContinueStep1}
             onClick={() => goTo(2)}
           />
         )}
 
-        {step === 2 && (
+        {step === 2 && !addingPaymentType && (
+          <StickyCta
+            label="Review order"
+            disabled={!canContinueStep2}
+            onClick={() => goTo(3)}
+          />
+        )}
+
+        {step === 3 && (
           <>
             {submitError && <div className="mx-auto max-w-lg lg:max-w-none px-4 lg:px-0 mt-3"><DashboardAlert title={submitError} /></div>}
             <StickyCta
@@ -1223,7 +1261,7 @@ export function CheckoutFlow() {
           </>
         )}
 
-        {step < 3 && (
+        {step < 4 && (
           <div className="mt-4 lg:hidden">
             <LiquidityConfidence compact />
           </div>

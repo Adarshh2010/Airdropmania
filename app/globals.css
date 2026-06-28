@@ -825,7 +825,7 @@ html.dark {
 
   .checkout-sticky-cta {
     position: fixed !important;
-    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
     padding-inline: 0.875rem;
     padding-top: 0.625rem;
     padding-bottom: 0.625rem !important;
@@ -880,7 +880,7 @@ html.dark {
 
   .checkout-sticky-cta {
     position: fixed !important;
-    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(5.8rem + env(safe-area-inset-bottom)) !important;
     padding: 0.5rem 0.75rem 0.5rem !important;
     box-shadow: 0 -8px 24px rgb(16 24 40 / 0.08);
   }
@@ -909,7 +909,7 @@ html.dark {
 
   .checkout-sticky-cta {
     position: fixed !important;
-    bottom: calc(3.8rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
     padding: 0.4rem 0.6rem 0.4rem !important;
   }
 

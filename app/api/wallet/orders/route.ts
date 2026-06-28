@@ -14,7 +14,11 @@ const STANDARD_PAYOUT_MIN_INR = 10000
 const KYC_UNVERIFIED_DAILY_INR_LIMIT = 100_000
 const KYC_VERIFIED_DAILY_INR_LIMIT = 10_000_000
 
-function validatePaymentSnapshot(value: unknown): PaymentSnapshot {
+function requiredText(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function validatePaymentSnapshot(value: unknown, paymentMode: string): PaymentSnapshot {
   if (!value || typeof value !== 'object') {
     throw new Error('Select a valid payment method before submitting.')
   }
@@ -22,6 +26,36 @@ function validatePaymentSnapshot(value: unknown): PaymentSnapshot {
   const snapshot = value as PaymentSnapshot
   if (!snapshot.method) {
     throw new Error('Select a valid payment method before submitting.')
+  }
+  if (snapshot.method !== paymentMode) {
+    throw new Error('Invalid payment details. Select the payout method again.')
+  }
+
+  if (paymentMode === 'upi') {
+    if (!requiredText(snapshot.upi) || !requiredText(snapshot.account_holder)) {
+      throw new Error('Invalid payment details. Add your UPI details again.')
+    }
+    return snapshot
+  }
+
+  if (paymentMode === 'cdm') {
+    if (
+      !requiredText(snapshot.bank_name) ||
+      !requiredText(snapshot.account_holder) ||
+      !requiredText(snapshot.account_number)
+    ) {
+      throw new Error('Invalid payment details. Add your CDM details again.')
+    }
+    return snapshot
+  }
+
+  if (
+    !requiredText(snapshot.bank_name) ||
+    !requiredText(snapshot.account_holder) ||
+    !requiredText(snapshot.account_number) ||
+    !requiredText(snapshot.ifsc)
+  ) {
+    throw new Error('Invalid payment details. Add your bank details again.')
   }
 
   return snapshot
@@ -100,7 +134,6 @@ export async function POST(request: Request) {
     const inrAmount = Number(body.inrAmount)
     const rate = Number(body.rate)
     const paymentMode = String(body.paymentMode ?? '').trim()
-    const paymentSnapshot = validatePaymentSnapshot(body.paymentSnapshot)
 
     if (!Number.isFinite(usdtAmount) || usdtAmount <= 0) {
       throw new Error('Enter a valid USDT amount.')
@@ -120,6 +153,7 @@ export async function POST(request: Request) {
     if (paymentMode !== 'upi' && paymentMode !== 'cdm' && paymentMode !== 'bank') {
       throw new Error('Select a valid payment method before submitting.')
     }
+    const paymentSnapshot = validatePaymentSnapshot(body.paymentSnapshot, paymentMode)
 
     const { data: profile } = await supabase
       .from('profiles')

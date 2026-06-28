@@ -63,6 +63,16 @@ const slideVariants = {
   exit: (dir: number) => ({ x: dir > 0 ? -22 : 22, opacity: 0 }),
 };
 
+function hasText(value: string | null | undefined) {
+  return Boolean(value?.trim());
+}
+
+function incompletePayoutReason(type: PayoutMethodType) {
+  if (type === "upi") return "UPI details incomplete";
+  if (type === "cdm") return "CDM details incomplete";
+  return "Bank details incomplete";
+}
+
 function formatAmount(value: number, decimals = 2) {
   if (!Number.isFinite(value)) return "";
   return String(Math.round(value * 10 ** decimals) / 10 ** decimals);
@@ -482,6 +492,22 @@ export function CheckoutFlow() {
     bankMethods.find((method) => method.id === selectedBankId) ?? bankMethods[0];
   const selectedUpi =
     upiMethods.find((method) => method.id === selectedUpiId) ?? upiMethods[0];
+  const selectedCdmValid = Boolean(
+    selectedCdm &&
+      hasText(selectedCdm.bankName) &&
+      hasText(selectedCdm.accountHolder) &&
+      hasText(selectedCdm.accountNumber),
+  );
+  const selectedUpiValid = Boolean(
+    selectedUpi && hasText(selectedUpi.upiId) && hasText(selectedUpi.accountHolder),
+  );
+  const selectedBankValid = Boolean(
+    selectedBank &&
+      hasText(selectedBank.bankName) &&
+      hasText(selectedBank.accountHolder) &&
+      hasText(selectedBank.accountNumber) &&
+      hasText(selectedBank.ifscCode),
+  );
 
   const amountInr = useMemo(() => {
     const directInr = Number.parseFloat(inrAmount);
@@ -497,17 +523,21 @@ export function CheckoutFlow() {
         type: "cdm" as const,
         name: "Cash Deposit (CDM)",
         details: selectedCdm
-          ? `${selectedCdm.bankName} • ${selectedCdm.accountHolder || "Account holder"} • ${selectedCdm.accountNumber}`
+          ? selectedCdmValid
+            ? `${selectedCdm.bankName} • ${selectedCdm.accountHolder} • ${selectedCdm.accountNumber}`
+            : "Add CDM details again"
           : "Add Payment Method",
     description: "Cash deposit to your selected bank account",
         minInr: STANDARD_PAYOUT_MIN_INR,
         maxInr: null,
         disabledReason: !selectedCdm
           ? "Add Payment Method"
+          : !selectedCdmValid
+            ? incompletePayoutReason("cdm")
           : amountInr < STANDARD_PAYOUT_MIN_INR
             ? "Minimum ₹10,000 required"
               : null,
-        snapshot: selectedCdm
+        snapshot: selectedCdm && selectedCdmValid
           ? ({
               method: "cdm",
               bank_name: selectedCdm.bankName,
@@ -523,16 +553,22 @@ export function CheckoutFlow() {
         id: "upi" as const,
         type: "upi" as const,
         name: "UPI",
-        details: selectedUpi ? selectedUpi.upiId : "Add Payment Method",
-    description: selectedUpi?.accountHolder || "Fast payout for eligible INR amounts",
+        details: selectedUpi
+          ? selectedUpiValid
+            ? selectedUpi.upiId
+            : "Add UPI details again"
+          : "Add Payment Method",
+    description: selectedUpiValid ? selectedUpi.accountHolder : "Fast payout for eligible INR amounts",
         minInr: UPI_MIN_INR,
         maxInr: null,
         disabledReason: !selectedUpi
           ? "Add Payment Method"
+          : !selectedUpiValid
+            ? incompletePayoutReason("upi")
           : amountInr < UPI_MIN_INR
             ? "Minimum ₹3,000 required"
             : null,
-        snapshot: selectedUpi
+        snapshot: selectedUpi && selectedUpiValid
           ? ({
               method: "upi",
               bank_name: null,
@@ -549,17 +585,21 @@ export function CheckoutFlow() {
         type: "bank" as const,
         name: "Bank Transfer",
         details: selectedBank
-          ? `${selectedBank.bankName} • ${selectedBank.accountHolder || "Account holder"} • ${selectedBank.accountNumber} • ${selectedBank.ifscCode}`
+          ? selectedBankValid
+            ? `${selectedBank.bankName} • ${selectedBank.accountHolder} • ${selectedBank.accountNumber} • ${selectedBank.ifscCode}`
+            : "Add bank details again"
           : "Add Payment Method",
     description: "Direct transfer to your selected account",
         minInr: STANDARD_PAYOUT_MIN_INR,
         maxInr: null,
         disabledReason: !selectedBank
           ? "Add Payment Method"
+          : !selectedBankValid
+            ? incompletePayoutReason("bank")
           : amountInr < STANDARD_PAYOUT_MIN_INR
             ? "Minimum ₹10,000 required"
             : null,
-        snapshot: selectedBank
+        snapshot: selectedBank && selectedBankValid
           ? ({
               method: "bank",
               bank_name: selectedBank.bankName,
@@ -572,7 +612,7 @@ export function CheckoutFlow() {
           : null,
       },
     ];
-  }, [amountInr, selectedBank, selectedCdm, selectedUpi]);
+  }, [amountInr, selectedBank, selectedBankValid, selectedCdm, selectedCdmValid, selectedUpi, selectedUpiValid]);
 
   const chain = { id: "wallet", name: "AMOTCX Wallet", network: "Internal balance" };
 
@@ -649,7 +689,7 @@ export function CheckoutFlow() {
       return;
     }
     if (!payout.snapshot) {
-      setSubmitError("Select a valid payment method before submitting.");
+      setSubmitError(payout.disabledReason || "Select a valid payment method before submitting.");
       return;
     }
     if (!canSubmit || !user.id || !selectedChain || isSubmitting) return;

@@ -209,15 +209,17 @@ export const EVM_CHAIN_CONFIGS: Array<{
     asset: 'USDT',
     rpcUrlEnv: 'QUICKNODE_ETH_URL',
     fallbackRpcUrls: [
+      'https://eth.llamarpc.com',
+      'https://rpc.flashbots.net',
       'https://ethereum-rpc.publicnode.com',
     ],
     contractEnv: 'ERC20_USDT_CONTRACT',
     defaultContract: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     decimalsEnv: 'ERC20_USDT_DECIMALS',
     defaultDecimals: 6,
-    chunkSize: 1000,
-    fallbackChunkSize: 1000,
-    fallbackScanDepth: 5000,
+    chunkSize: 250,
+    fallbackChunkSize: 250,
+    fallbackScanDepth: 25_000,
   },
   {
     key: 'base',
@@ -259,6 +261,57 @@ export async function evmRpc<T>(url: string, method: string, params: unknown[]):
   const data = (await res.json()) as EthRpcResponse
   if (data.error) throw new Error(data.error.message ?? 'EVM RPC error')
   return data.result as T
+}
+
+async function fetchEvmLogsAdaptive(
+  rpcUrl: string,
+  params: {
+    from: number
+    to: number
+    tokenContract: string
+    paddedAddress: string
+  },
+): Promise<EthLog[]> {
+  const fromHex = `0x${params.from.toString(16)}`
+  const toHex = `0x${params.to.toString(16)}`
+
+  try {
+    return await evmRpc<EthLog[]>(rpcUrl, 'eth_getLogs', [
+      {
+        fromBlock: fromHex,
+        toBlock: toHex,
+        address: params.tokenContract,
+        topics: [
+          ERC20_TRANSFER_TOPIC,
+          null,
+          params.paddedAddress,
+        ],
+      },
+    ])
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const rangeSize = params.to - params.from + 1
+    const canSplit =
+      rangeSize > 25 &&
+      !/HTTP\s+(401|403|429|5\d\d)/i.test(message) &&
+      !/unauthorized|forbidden|rate limit|too many/i.test(message)
+
+    if (!canSplit) throw error
+
+    const mid = Math.floor((params.from + params.to) / 2)
+    const [left, right] = await Promise.all([
+      fetchEvmLogsAdaptive(rpcUrl, {
+        ...params,
+        to: mid,
+      }),
+      fetchEvmLogsAdaptive(rpcUrl, {
+        ...params,
+        from: mid + 1,
+      }),
+    ])
+
+    return [...left, ...right]
+  }
 }
 
 export function uniqueValues(values: Array<string | undefined>): string[] {
@@ -315,23 +368,14 @@ async function fetchEvmDeposits(
   // Scan in chunks from oldest to newest
   for (let from = scanFrom; from <= latest; from += CHUNK_SIZE) {
     const to = Math.min(from + CHUNK_SIZE - 1, latest)
-    const fromHex = `0x${from.toString(16)}`
-    const toHex = `0x${to.toString(16)}`
-
     let logs: EthLog[]
     try {
-      logs = await evmRpc<EthLog[]>(rpcUrl, 'eth_getLogs', [
-        {
-          fromBlock: fromHex,
-          toBlock: toHex,
-          address: tokenContract,
-          topics: [
-            ERC20_TRANSFER_TOPIC,
-            null,           // any sender
-            paddedAddr,     // receiver = our deposit address
-          ],
-        },
-      ])
+      logs = await fetchEvmLogsAdaptive(rpcUrl, {
+        from,
+        to,
+        tokenContract,
+        paddedAddress: paddedAddr,
+      })
     } catch (err) {
       throw new Error(`Block range query failed (${from} to ${to}): ${err instanceof Error ? err.message : String(err)}`)
     }
@@ -383,9 +427,7 @@ async function fetchEvmDepositsWithFallbacks(
   for (let i = 0; i < rpcUrls.length; i += 1) {
     const rpcUrl = rpcUrls[i]
     const isPrimary = i === 0
-    const effectiveScanDepth = isPrimary
-      ? scanDepth
-      : Math.min(scanDepth ?? fallbackScanDepth, fallbackScanDepth)
+    const effectiveScanDepth = Math.max(scanDepth ?? fallbackScanDepth, fallbackScanDepth)
     const effectiveChunkSize = isPrimary ? primaryChunkSize : fallbackChunkSize
 
     try {
@@ -466,6 +508,25 @@ type SolRpcResponse<T> = {
   error?: { message?: string }
 }
 
+type SolTokenAccountsByOwnerResult = {
+  value?: Array<{
+    pubkey?: string
+  }>
+}
+
+type SolTokenAccountInfo = {
+  value?: {
+    data?: {
+      parsed?: {
+        info?: {
+          mint?: string
+          owner?: string
+        }
+      }
+    }
+  } | null
+}
+
 async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
   const res = await fetchWithTimeout(rpcUrl, {
     method: 'POST',
@@ -509,13 +570,72 @@ async function getSolanaAssociatedTokenAccount(ownerAddress: string, mintAddress
   return (await getAssociatedTokenAddress(mint, owner)).toBase58()
 }
 
+async function solanaRpcFromAny<T>(
+  rpcUrls: string[],
+  method: string,
+  params: unknown[],
+): Promise<T> {
+  const errors: string[] = []
+
+  for (const rpcUrl of rpcUrls) {
+    try {
+      return await solanaRpc<T>(rpcUrl, method, params)
+    } catch (error) {
+      errors.push(`${describeRpcUrl(rpcUrl)}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  throw new Error(errors.join(' | ') || 'Solana RPC unavailable')
+}
+
+async function getSolanaTokenAccountsByOwner(
+  ownerAddress: string,
+  mintAddress: string,
+  rpcUrls: string[],
+) {
+  const result = await solanaRpcFromAny<SolTokenAccountsByOwnerResult>(
+    rpcUrls,
+    'getTokenAccountsByOwner',
+    [
+      ownerAddress,
+      { mint: mintAddress },
+      { encoding: 'jsonParsed', commitment: 'confirmed' },
+    ],
+  )
+
+  return (result.value ?? [])
+    .map((account) => account.pubkey)
+    .filter((pubkey): pubkey is string => Boolean(pubkey))
+}
+
+async function getSolanaTokenAccountInfo(
+  tokenAccount: string,
+  rpcUrls: string[],
+) {
+  const result = await solanaRpcFromAny<SolTokenAccountInfo>(
+    rpcUrls,
+    'getAccountInfo',
+    [
+      tokenAccount,
+      { encoding: 'jsonParsed', commitment: 'confirmed' },
+    ],
+  )
+
+  const info = result.value?.data?.parsed?.info
+  return {
+    mint: info?.mint ?? '',
+    owner: info?.owner ?? '',
+  }
+}
+
 /**
  * Fetch recent USDT SPL token transfers to walletAddress on Solana.
- * Checks last 25 signatures.
+ * Checks the owner wallet, derived ATA, and any existing USDT token accounts.
  */
 async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandidate[]> {
   const rpcUrls = getSolanaRpcUrls()
   let associatedTokenAccount = ''
+  let ownedTokenAccounts: string[] = []
 
   try {
     associatedTokenAccount = await getSolanaAssociatedTokenAccount(walletAddress, SOLANA_USDT_MINT)
@@ -523,7 +643,13 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
     throw new Error(`Solana associated token account derivation failed: ${err instanceof Error ? err.message : String(err)}`)
   }
 
-  const scanAddresses = uniqueValues([walletAddress, associatedTokenAccount])
+  try {
+    ownedTokenAccounts = await getSolanaTokenAccountsByOwner(walletAddress, SOLANA_USDT_MINT, rpcUrls)
+  } catch {
+    // Fall back to owner + derived ATA. Some public RPCs rate-limit this call.
+  }
+
+  const scanAddresses = uniqueValues([walletAddress, associatedTokenAccount, ...ownedTokenAccounts])
   const signaturesByHash = new Map<string, SolSignatureRecord>()
   const signatureErrors: string[] = []
 
@@ -597,8 +723,21 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
           if (postBalance.mint !== SOLANA_USDT_MINT) continue
 
           const tokenAccount = solanaAccountPubkey(accountKeys[postBalance.accountIndex])
-          const ownerMatches = postBalance.owner === walletAddress
-          const tokenAccountMatches = tokenAccount === associatedTokenAccount
+          let owner = postBalance.owner ?? ''
+          const tokenAccountMatches =
+            tokenAccount === associatedTokenAccount ||
+            ownedTokenAccounts.includes(tokenAccount)
+
+          if ((!owner || (!tokenAccountMatches && owner !== walletAddress)) && tokenAccount) {
+            try {
+              const info = await getSolanaTokenAccountInfo(tokenAccount, uniqueValues([sig.rpcUrl, ...rpcUrls]))
+              owner = info.owner || owner
+            } catch {
+              // Token balance metadata is usually enough. Keep scanning if this RPC call fails.
+            }
+          }
+
+          const ownerMatches = owner === walletAddress
           if (!ownerMatches && !tokenAccountMatches) continue
 
           const preBalance = preBalances.get(postBalance.accountIndex)

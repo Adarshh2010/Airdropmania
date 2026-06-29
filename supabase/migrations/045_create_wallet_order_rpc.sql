@@ -25,6 +25,7 @@ DECLARE
   balance_row public.wallet_balances%ROWTYPE;
   order_row public.orders%ROWTYPE;
   new_balance NUMERIC;
+  order_reference TEXT;
 BEGIN
   current_user_id := auth.uid();
   normalized_payment_mode := lower(btrim(coalesce(input_payment_mode, '')));
@@ -81,6 +82,7 @@ BEGIN
   END IF;
 
   new_balance := balance_row.available_balance - input_usdt_amount;
+  order_reference := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
 
   INSERT INTO public.orders (
     user_id,
@@ -102,7 +104,7 @@ BEGIN
     input_inr_amount,
     input_rate,
     normalized_payment_mode,
-    'wallet-' || gen_random_uuid(),
+    order_reference,
     NULL,
     'usdt_received',
     now() + interval '15 minutes',
@@ -123,16 +125,18 @@ BEGIN
     amount,
     balance_after,
     order_id,
+    tx_hash,
     metadata
   )
   VALUES (
     current_user_id,
     'USDT',
-    NULL,
+    'wallet',
     'order_debit',
     -input_usdt_amount,
     new_balance,
     order_row.id,
+    order_reference,
     jsonb_build_object(
       'source', 'wallet_order',
       'payment_mode', normalized_payment_mode,

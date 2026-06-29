@@ -23,7 +23,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useRate } from "@/components/rate-provider";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
-import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   fetchWalletOverview,
   fetchUserDepositAddresses,
@@ -256,137 +255,106 @@ export function WalletPage() {
 
   const inrEquivalent = overview.balance * rate;
   const isUserAddress = Boolean(network && userAddresses?.[network]);
-  const scanning = loading || refreshing;
+  const scanning = refreshing;
 
   /* ── Data loading ─────────────────────────────────────────────── */
 
-  const load = useCallback(async (options?: { force?: boolean; scan?: boolean }) => {
+  const load = useCallback(async (options?: { force?: boolean; reason?: string; startedAt?: number }) => {
+    const startedAt = options?.startedAt ?? performance.now();
+    const dbStartedAt = performance.now();
     setLoading(true);
     setError(null);
     try {
-      const [config, addresses] = await Promise.all([
+      const [config, addresses, wallet] = await Promise.all([
         fetchWalletDepositConfig(),
         fetchUserDepositAddresses(options),
+        fetchWalletOverview(options),
       ]);
-      const wallet = await fetchWalletOverview(options);
+      const dbFetchMs = Math.round(performance.now() - dbStartedAt);
       setDepositConfig(config);
       setOverview(wallet);
       if (addresses) setUserAddresses(addresses);
+      window.requestAnimationFrame(() => {
+        console.info("[wallet-page] database render complete", {
+          reason: options?.reason ?? "wallet-load",
+          dbFetchMs,
+          totalRenderMs: Math.round(performance.now() - startedAt),
+        });
+      });
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load wallet.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const triggerRefresh = useCallback(async () => {
-    if (refreshInFlightRef.current || loading) return;
+  const triggerRefresh = useCallback(async (options?: { background?: boolean }) => {
+    if (refreshInFlightRef.current) return;
     refreshInFlightRef.current = true;
     setRefreshing(true);
-    setError(null);
-    setMessage(null);
-    setScanNotice(null);
+    if (!options?.background) {
+      setError(null);
+      setMessage(null);
+      setScanNotice(null);
+    }
+    const scanStartedAt = performance.now();
     try {
       const result = await refreshWalletBalances();
-      console.info("Balance refresh result:", result);
+      console.info("[wallet-page] blockchain scan complete", {
+        background: Boolean(options?.background),
+        scanDurationMs: Math.round(performance.now() - scanStartedAt),
+        depositsFound: result.depositsFound,
+        scannedNetworks: result.scannedNetworks,
+        networkErrors: result.networkErrors.map((item) => ({
+          network: item.network,
+          error: item.error,
+        })),
+      });
 
-      // Update balance directly from the scan result (already reflects new deposits)
-      setOverview((prev) => ({ ...prev, balance: result.balance }));
-      // Also force-refresh the full overview (transactions list etc.)
-      const wallet = await fetchWalletOverview({ force: true });
-      setOverview(wallet);
+      if (result.depositsFound > 0 || !options?.background) {
+        setOverview((prev) => ({ ...prev, balance: result.balance }));
+        const wallet = await fetchWalletOverview({ force: true });
+        setOverview(wallet);
+      }
 
-      // Show feedback if new deposits were detected
       if (result.depositsFound > 0) {
         setMessage(
           `${result.depositsFound} new deposit${result.depositsFound > 1 ? "s" : ""} detected and credited.`,
         );
       }
 
-      // Keep raw RPC/provider failures out of the user-facing UI.
       if (result.errors && result.errors.length > 0) {
         console.warn("Wallet network scan warnings:", result.errors);
-        if (result.depositsFound === 0) {
+        if (!options?.background && result.depositsFound === 0) {
           setScanNotice("Network confirmation is taking a little longer. Use refresh again in a moment.");
         }
       }
     } catch (err) {
       console.error("Refresh balances failed:", err);
-      setError("Could not refresh right now. Your deposit is safe; try again in a moment.");
+      if (!options?.background) {
+        setError("Could not refresh right now. Your deposit is safe; try again in a moment.");
+      }
     } finally {
       refreshInFlightRef.current = false;
       setRefreshing(false);
     }
-  }, [loading]);
+  }, []);
 
   useEffect(() => {
     if (initialScanStartedRef.current) return;
     initialScanStartedRef.current = true;
-    void load({ force: true, scan: true });
-  }, [load]);
-
-  useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
     let cancelled = false;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    async function subscribe() {
-      const { data } = await supabase.auth.getUser();
-      const userId = data.user?.id;
-      if (!userId || cancelled) return;
-
-      channel = supabase
-        .channel(`wallet-live-${userId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "wallet_balances",
-            filter: `user_id=eq.${userId}`,
-          },
-          () => {
-            clearWalletOverviewCache();
-            void fetchWalletOverview({ force: true }).then((wallet) => setOverview(wallet));
-          },
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "wallet_transactions",
-            filter: `user_id=eq.${userId}`,
-          },
-          (payload) => {
-            const entry = payload.new as {
-              transaction_type?: string;
-              amount?: number | string;
-              network?: WalletDepositNetwork;
-            };
-            clearWalletOverviewCache();
-            void fetchWalletOverview({ force: true }).then((wallet) => setOverview(wallet));
-            if (entry.transaction_type === "deposit") {
-              const amount = Number(entry.amount ?? 0);
-              const asset = entry.network ? walletDepositAssetLabel(entry.network) : "USDT";
-              setMessage(
-                amount > 0
-                  ? `Deposit received. ${formatWalletUsdt(amount)} ${asset} credited to your wallet.`
-                  : "Deposit received. Wallet balance updated.",
-              );
-            }
-          },
-        )
-        .subscribe();
-    }
-
-    void subscribe();
+    const startedAt = performance.now();
+    void load({ force: true, reason: "initial-wallet-load", startedAt }).then((loaded) => {
+      if (!cancelled && loaded) void triggerRefresh({ background: true });
+    });
 
     return () => {
       cancelled = true;
-      if (channel) void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [load, triggerRefresh]);
 
   useEffect(() => {
     return () => {
@@ -451,7 +419,7 @@ export function WalletPage() {
                     </p>
                     <button
                       type="button"
-                      onClick={triggerRefresh}
+                      onClick={() => void triggerRefresh()}
                       disabled={scanning}
                       className="text-sidebar-foreground/40 hover:text-sidebar-foreground/75 disabled:opacity-50 transition-colors p-1 rounded hover:bg-neutral-100 dark:hover:bg-white/5"
                       title="Refresh balances from blockchain"
@@ -828,14 +796,14 @@ export function WalletPage() {
                                 </p>
                               </div>
 
-                              {/* Live status (Changed text to "Monitoring funds in real-time") */}
+                              {/* Scan status */}
                               <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-500/[0.04] p-3 border border-emerald-500/10">
                                 <span className="relative flex h-2 w-2 shrink-0">
-                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                                  {scanning && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />}
                                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                                 </span>
                                 <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-                                  Monitoring funds in real-time — balance updates automatically
+                                  {scanning ? "Checking blockchain deposits — you can keep using the wallet" : "Deposits are checked on page load and refresh"}
                                 </p>
                               </div>
 
@@ -918,7 +886,7 @@ export function WalletPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={triggerRefresh}
+                    onClick={() => void triggerRefresh()}
                     disabled={scanning}
                     className="premium-tap inline-flex items-center gap-1.5 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-3.5 py-2 text-xs font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground disabled:opacity-50"
                   >

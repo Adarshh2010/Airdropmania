@@ -55,6 +55,8 @@ export type ScanResult = {
 }
 
 const RPC_TIMEOUT_MS = 8_000
+const EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE = 10
+const EVM_DEFAULT_LOGS_RANGE_CONCURRENCY = 4
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -253,6 +255,61 @@ export async function evmRpc<T>(url: string, method: string, params: unknown[]):
   return data.result as T
 }
 
+function readPositiveIntegerEnv(name: string, fallback: number) {
+  const value = Number(process.env[name])
+  return Number.isInteger(value) && value > 0 ? value : fallback
+}
+
+function getEvmLogsMaxBlockRange(network: string) {
+  return readPositiveIntegerEnv(
+    `${network.toUpperCase()}_GET_LOGS_MAX_BLOCK_RANGE`,
+    readPositiveIntegerEnv('EVM_GET_LOGS_MAX_BLOCK_RANGE', EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE),
+  )
+}
+
+function getEvmLogsRangeConcurrency(network: string) {
+  return readPositiveIntegerEnv(
+    `${network.toUpperCase()}_GET_LOGS_RANGE_CONCURRENCY`,
+    readPositiveIntegerEnv('EVM_GET_LOGS_RANGE_CONCURRENCY', EVM_DEFAULT_LOGS_RANGE_CONCURRENCY),
+  )
+}
+
+export function buildEvmBlockRanges(from: number, to: number, maxRange: number) {
+  const ranges: Array<{ from: number; to: number }> = []
+  const safeMaxRange = Math.max(1, Math.floor(maxRange))
+
+  for (let start = from; start <= to; start += safeMaxRange) {
+    ranges.push({
+      from: start,
+      to: Math.min(start + safeMaxRange - 1, to),
+    })
+  }
+
+  return ranges
+}
+
+async function mapWithConcurrencyLimit<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>,
+) {
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+  const workerCount = Math.min(Math.max(1, limit), items.length)
+
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex
+        nextIndex += 1
+        results[index] = await worker(items[index], index)
+      }
+    }),
+  )
+
+  return results
+}
+
 async function fetchEvmLogsAdaptive(
   rpcUrl: string,
   params: {
@@ -304,6 +361,47 @@ async function fetchEvmLogsAdaptive(
   }
 }
 
+async function fetchEvmLogsInSafeRanges(
+  rpcUrl: string,
+  params: {
+    from: number
+    to: number
+    tokenContract: string
+    paddedAddress: string
+    maxBlockRange: number
+    concurrency: number
+  },
+) {
+  const ranges = buildEvmBlockRanges(params.from, params.to, params.maxBlockRange)
+
+  // Providers such as Alchemy, BlastAPI, and PublicNode can reject large
+  // eth_getLogs windows with HTTP 400. Split before sending the request so
+  // the first attempt is already provider-safe; fetchEvmLogsAdaptive only
+  // handles unexpected provider-specific tightening below this configured cap.
+  const logsByRange = await mapWithConcurrencyLimit(
+    ranges,
+    params.concurrency,
+    async (range) => {
+      try {
+        return await fetchEvmLogsAdaptive(rpcUrl, {
+          from: range.from,
+          to: range.to,
+          tokenContract: params.tokenContract,
+          paddedAddress: params.paddedAddress,
+        })
+      } catch (error) {
+        throw new Error(
+          `eth_getLogs failed (${range.from} to ${range.to}): ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        )
+      }
+    },
+  )
+
+  return logsByRange.flat()
+}
+
 export function uniqueValues(values: Array<string | undefined>): string[] {
   return Array.from(new Set(values.filter((value): value is string => Boolean(value))))
 }
@@ -319,8 +417,8 @@ export function describeRpcUrl(url: string) {
 /**
  * Fetch ERC-20 Transfer events TO walletAddress for a given contract.
  *
- * Scans the last 200,000 blocks in 10,000-block chunks.
- * On BSC (~3s/block) that's ~7 days. On ETH (~12s/block) ~28 days.
+ * Scans the last scanDepth blocks, then splits eth_getLogs requests into
+ * provider-safe block windows before sending RPC calls.
  * The UNIQUE(tx_hash, network) constraint in detected_deposits prevents
  * double-crediting, so scanning the same range repeatedly is safe.
  */
@@ -347,7 +445,9 @@ async function fetchEvmDeposits(
 
   // Scan last scanDepth blocks
   const SCAN_DEPTH = scanDepth
-  const CHUNK_SIZE = chunkSize
+  const MAX_LOGS_BLOCK_RANGE = getEvmLogsMaxBlockRange(network)
+  const LOGS_RANGE_CONCURRENCY = getEvmLogsRangeConcurrency(network)
+  const CHUNK_SIZE = Math.max(1, Math.floor(chunkSize))
   const scanFrom = Math.max(0, latest - SCAN_DEPTH)
 
   // Pad wallet address to 32-byte topic
@@ -355,16 +455,20 @@ async function fetchEvmDeposits(
 
   const candidates: DepositCandidate[] = []
 
-  // Scan in chunks from oldest to newest
+  // Scan in provider-safe chunks from oldest to newest. This preserves the
+  // existing latest-scanDepth window while avoiding oversized eth_getLogs
+  // ranges that common RPC providers reject with HTTP 400.
   for (let from = scanFrom; from <= latest; from += CHUNK_SIZE) {
     const to = Math.min(from + CHUNK_SIZE - 1, latest)
     let logs: EthLog[]
     try {
-      logs = await fetchEvmLogsAdaptive(rpcUrl, {
+      logs = await fetchEvmLogsInSafeRanges(rpcUrl, {
         from,
         to,
         tokenContract,
         paddedAddress: paddedAddr,
+        maxBlockRange: MAX_LOGS_BLOCK_RANGE,
+        concurrency: LOGS_RANGE_CONCURRENCY,
       })
     } catch (err) {
       throw new Error(`Block range query failed (${from} to ${to}): ${err instanceof Error ? err.message : String(err)}`)

@@ -1,10 +1,9 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { jsonError } from '@/lib/security/api'
-import { createOptionalServiceClient } from '@/lib/supabase/admin'
-import { scanForDeposits, type ScanResult } from '@/lib/wallet/deposit-monitor'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
+  const startedAt = performance.now()
   const supabase = await createClient()
   const {
     data: { user },
@@ -13,29 +12,6 @@ export async function GET(request: NextRequest) {
 
   if (authError || !user) {
     return jsonError('Unauthorized', 401)
-  }
-
-  const scanRequested = request.nextUrl.searchParams.get('scan') === '1'
-  let scanResult: ScanResult | null = null
-
-  if (scanRequested) {
-    try {
-      const adminSupabase = createOptionalServiceClient()
-      if (adminSupabase) {
-        scanResult = await scanForDeposits(adminSupabase, user.id, 20_000)
-        console.info('[wallet-overview] on-demand scan complete', {
-          userId: user.id.slice(0, 8),
-          depositsFound: scanResult.depositsFound,
-          scannedNetworks: scanResult.scannedNetworks,
-          networkErrors: scanResult.networkErrors.map((item) => ({
-            network: item.network,
-            error: item.error,
-          })),
-        })
-      }
-    } catch (err) {
-      console.error('[wallet-overview] on-demand scan failed:', err)
-    }
   }
 
   const [balanceRes, transactionsRes, depositsRes] = await Promise.all([
@@ -69,13 +45,16 @@ export async function GET(request: NextRequest) {
     return jsonError('Could not load deposit activity.', 500)
   }
 
+  const dbFetchMs = Math.round(performance.now() - startedAt)
+  console.info('[wallet-overview] database fetch complete', {
+    userId: user.id.slice(0, 8),
+    dbFetchMs,
+  })
+
   return NextResponse.json({
     balance: Number(balanceRes.data?.available_balance ?? 0),
     transactions: transactionsRes.data ?? [],
     deposits: depositsRes.data ?? [],
-    depositsFound: scanResult?.depositsFound ?? 0,
-    scannedNetworks: scanResult?.scannedNetworks ?? [],
-    networkErrors: scanResult?.networkErrors ?? [],
-    errors: scanResult?.errors ?? [],
+    dbFetchMs,
   })
 }

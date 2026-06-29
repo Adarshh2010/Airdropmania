@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.1.2",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
+    "prebuild": "node scripts/write-client-deployment-version.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint app components lib pages scripts tests eslint.config.mjs next.config.mjs postcss.config.mjs proxy.ts",

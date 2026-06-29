@@ -47,10 +47,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const scanStartedAt = performance.now()
     const result = await scanForDeposits(adminSupabase, user.id, 20_000)
+    const scanDurationMs = Math.round(performance.now() - scanStartedAt)
 
     console.info('[refresh-balances] scan complete', {
       userId: user.id.slice(0, 8),
+      scanDurationMs,
       scanned: result.scanned,
       depositsFound: result.depositsFound,
       errors: result.errors,
@@ -71,6 +74,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ...result,
+      scanDurationMs,
       balance: Number(balanceRow?.available_balance ?? 0),
     })
   } catch (error) {

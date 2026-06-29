@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { RateProvider } from "@/components/rate-provider";
 import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
 import { ReferralCapture } from "@/components/referral-capture";
+import { ClientDeploymentReloader } from "@/components/client-deployment-reloader";
 import Script from "next/script";
 import "./globals.css";
 
@@ -159,6 +160,7 @@ export default async function RootLayout({
   />
         <ThemeProvider initialTheme={initialTheme}>
           <RateProvider>
+            <ClientDeploymentReloader />
             <ReferralCapture />
             {children}
           </RateProvider>

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { jsonError, hashForLog } from '@/lib/security/api'
 import { deriveAllAddresses } from '@/lib/wallet/hd-wallet'
 import type { WalletDepositNetwork } from '@/lib/db/wallet'
@@ -28,6 +29,8 @@ const NETWORK_ASSET_MAP: Record<WalletDepositNetwork, string> = {
   sol: 'USDT',
 }
 
+const DEPOSIT_NETWORKS: Array<UserDepositAddressRow['network']> = ['evm', 'trc20', 'sol']
+
 function uuidToDerivationIndex(uuid: string): number {
   let hash = 0
   for (let i = 0; i < uuid.length; i++) {
@@ -41,6 +44,98 @@ function uuidToDerivationIndex(uuid: string): number {
 function deriveAddressForRow(row: UserDepositAddressRow) {
   const derived = deriveAllAddresses(row.derivation_index)
   return derived[row.network]
+}
+
+function buildAddressRow(
+  userId: string,
+  network: UserDepositAddressRow['network'],
+  derivationIndex: number,
+): Omit<UserDepositAddressRow, 'id' | 'created_at'> {
+  const derived = deriveAllAddresses(derivationIndex)
+  return {
+    user_id: userId,
+    network,
+    address: derived[network],
+    derivation_index: derivationIndex,
+    is_active: true,
+  }
+}
+
+async function getOrCreateAddressRowsWithServiceRole(userId: string) {
+  const adminSupabase = createOptionalServiceClient()
+  if (!adminSupabase) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required to create deposit addresses.')
+  }
+
+  const { data: existingRows, error: selectError } = await adminSupabase
+    .from('user_deposit_addresses')
+    .select('id, user_id, network, address, derivation_index, is_active, created_at')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+
+  if (selectError) {
+    throw new Error(selectError.message)
+  }
+
+  const rows = ((existingRows ?? []) as UserDepositAddressRow[]).filter((row) =>
+    DEPOSIT_NETWORKS.includes(row.network),
+  )
+
+  const derivationIndex =
+    rows.find((row) => Number.isInteger(row.derivation_index))?.derivation_index ??
+    uuidToDerivationIndex(userId)
+
+  for (const network of DEPOSIT_NETWORKS) {
+    const current = rows.find((row) => row.network === network)
+    const desired = buildAddressRow(userId, network, derivationIndex)
+
+    if (current) {
+      if (current.address.startsWith('pending_')) {
+        const { data: updated, error: updateError } = await adminSupabase
+          .from('user_deposit_addresses')
+          .update({
+            address: desired.address,
+            derivation_index: derivationIndex,
+            is_active: true,
+          })
+          .eq('id', current.id)
+          .select('id, user_id, network, address, derivation_index, is_active, created_at')
+          .single()
+
+        if (updateError) {
+          throw new Error(updateError.message)
+        }
+
+        Object.assign(current, updated)
+      }
+      continue
+    }
+
+    const { data: inserted, error: insertError } = await adminSupabase
+      .from('user_deposit_addresses')
+      .insert(desired)
+      .select('id, user_id, network, address, derivation_index, is_active, created_at')
+      .single()
+
+    if (insertError) {
+      const { data: retryRows, error: retryError } = await adminSupabase
+        .from('user_deposit_addresses')
+        .select('id, user_id, network, address, derivation_index, is_active, created_at')
+        .eq('user_id', userId)
+        .eq('network', network)
+        .eq('is_active', true)
+
+      if (retryError || !retryRows?.length) {
+        throw new Error(insertError.message)
+      }
+
+      rows.push(retryRows[0] as UserDepositAddressRow)
+    } else if (inserted) {
+      rows.push(inserted as UserDepositAddressRow)
+    }
+  }
+
+  return rows
 }
 
 /**
@@ -70,46 +165,11 @@ export async function GET() {
     let addressRows: UserDepositAddressRow[] = []
 
     if (rpcError) {
-      if (process.env.NODE_ENV === 'development') {
-        console.warn('[wallet:addresses] RPC failed, falling back to local derivation for development:', rpcError.message)
-        const derivationIndex = uuidToDerivationIndex(user.id)
-        
-        addressRows = [
-          {
-            id: 'mock-evm',
-            user_id: user.id,
-            network: 'evm',
-            address: `pending_${derivationIndex}_evm`,
-            derivation_index: derivationIndex,
-            is_active: true,
-            created_at: new Date().toISOString()
-          },
-          {
-            id: 'mock-trc20',
-            user_id: user.id,
-            network: 'trc20',
-            address: `pending_${derivationIndex}_trc20`,
-            derivation_index: derivationIndex,
-            is_active: true,
-            created_at: new Date().toISOString()
-          },
-          {
-            id: 'mock-sol',
-            user_id: user.id,
-            network: 'sol',
-            address: `pending_${derivationIndex}_sol`,
-            derivation_index: derivationIndex,
-            is_active: true,
-            created_at: new Date().toISOString()
-          }
-        ]
-      } else {
-        console.error('[wallet:addresses] RPC failed', {
-          user: hashForLog(user.id),
-          error: rpcError.message,
-        })
-        return jsonError('Could not load deposit addresses.', 500)
-      }
+      console.warn('[wallet:addresses] RPC failed, using service-role fallback', {
+        user: hashForLog(user.id),
+        error: rpcError.message,
+      })
+      addressRows = await getOrCreateAddressRowsWithServiceRole(user.id)
     } else {
       addressRows = (rows ?? []) as UserDepositAddressRow[]
     }
@@ -135,7 +195,6 @@ export async function GET() {
       if (!isMock) {
         // Update each placeholder with the real address using service role
         // We need to use a direct update since RLS might block updates
-        const { createOptionalServiceClient } = await import('@/lib/supabase/admin')
         const adminSupabase = createOptionalServiceClient()
 
         if (!adminSupabase) {

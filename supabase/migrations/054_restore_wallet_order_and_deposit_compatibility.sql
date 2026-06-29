@@ -221,6 +221,12 @@ BEGIN
   new_balance := balance_row.available_balance - input_usdt_amount;
   order_reference := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
 
+  PERFORM set_config(
+    'amotcx.wallet_order_internal',
+    'on',
+    true
+  );
+
   INSERT INTO public.orders (
     user_id,
     network,

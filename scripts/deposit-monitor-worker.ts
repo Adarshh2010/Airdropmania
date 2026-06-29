@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
-import { DepositEventMonitor } from '../lib/wallet/deposit-event-monitor'
+import { scanForDeposits } from '../lib/wallet/deposit-monitor'
 
 function requiredEnv(name: string) {
   const value = process.env[name]
@@ -25,23 +25,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
   },
 })
 
-const monitor = new DepositEventMonitor(supabase, {
-  addressBatchSize: Number(process.env.DEPOSIT_MONITOR_ADDRESS_BATCH_SIZE) || undefined,
-  heartbeatMs: Number(process.env.DEPOSIT_MONITOR_HEARTBEAT_MS) || undefined,
-  fallbackIntervalMs: Number(process.env.DEPOSIT_MONITOR_FALLBACK_INTERVAL_MS) || undefined,
-  healthPublishMs: Number(process.env.DEPOSIT_MONITOR_HEALTH_PUBLISH_MS) || undefined,
-  queueConcurrency: Number(process.env.DEPOSIT_MONITOR_QUEUE_CONCURRENCY) || undefined,
-  queueMaxAttempts: Number(process.env.DEPOSIT_MONITOR_QUEUE_MAX_ATTEMPTS) || undefined,
-})
-
-async function shutdown(signal: string) {
-  console.info(`[deposit-monitor] received ${signal}; shutting down`)
-  await monitor.stop()
-  process.exit(0)
-}
-
-process.on('SIGINT', () => void shutdown('SIGINT'))
-process.on('SIGTERM', () => void shutdown('SIGTERM'))
 process.on('uncaughtException', (error) => {
   console.error('[deposit-monitor] uncaught exception', error)
 })
@@ -49,4 +32,22 @@ process.on('unhandledRejection', (error) => {
   console.error('[deposit-monitor] unhandled rejection', error)
 })
 
-monitor.start()
+async function main() {
+  console.info('[deposit-monitor] starting one-shot on-demand scan')
+  const result = await scanForDeposits(supabase)
+  console.info('[deposit-monitor] one-shot scan complete', {
+    scanned: result.scanned,
+    depositsFound: result.depositsFound,
+    scannedNetworks: result.scannedNetworks,
+    errors: result.errors,
+    networkErrors: result.networkErrors.map((item) => ({
+      network: item.network,
+      error: item.error,
+    })),
+  })
+}
+
+main().catch((error) => {
+  console.error('[deposit-monitor] one-shot scan failed', error)
+  process.exit(1)
+})

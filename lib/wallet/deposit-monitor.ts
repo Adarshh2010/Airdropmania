@@ -40,14 +40,21 @@ export type DepositCandidate = {
   amount: number
 }
 
+export type NetworkScanError = {
+  network: string
+  address: string
+  error: string
+}
+
 export type ScanResult = {
   scanned: number
   depositsFound: number
   errors: string[]
+  scannedNetworks: string[]
+  networkErrors: NetworkScanError[]
 }
 
 const RPC_TIMEOUT_MS = 8_000
-const SCAN_CONCURRENCY_LIMIT = 2
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -79,25 +86,6 @@ export async function fetchWithTimeout(
   } finally {
     clearTimeout(timeout)
   }
-}
-
-async function runWithConcurrencyLimit<T>(
-  items: T[],
-  limit: number,
-  worker: (item: T, index: number) => Promise<void>,
-) {
-  let nextIndex = 0
-  const workerCount = Math.min(Math.max(1, limit), items.length)
-
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      while (nextIndex < items.length) {
-        const index = nextIndex
-        nextIndex += 1
-        await worker(items[index], index)
-      }
-    }),
-  )
 }
 
 // ---------------------------------------------------------------------------
@@ -807,8 +795,8 @@ export async function creditDeposit(
  * Scan all active user deposit addresses for new incoming deposits.
  * Credits any new deposits to the user's internal wallet balance.
  *
- * Safe to call as frequently as desired — idempotent via real tx hashes.
- * Designed to be called by a cron job OR by the user-triggered refresh button.
+ * Safe to call on demand — idempotent via real tx hashes.
+ * Designed for wallet/deposit page loads, refresh buttons, and manual API calls.
  *
  * @param adminSupabase  Service-role Supabase client (bypasses RLS)
  * @param userId         Optional — filter to a single user for fast refresh
@@ -822,6 +810,8 @@ export async function scanForDeposits(
   },
 ): Promise<ScanResult> {
   const errors: string[] = []
+  const networkErrors: NetworkScanError[] = []
+  const scannedNetworks = new Set<string>()
   let depositsFound = 0
 
   // ── Fetch active deposit addresses ────────────────────────────────────────
@@ -838,29 +828,38 @@ export async function scanForDeposits(
   const { data: addresses, error: fetchError } = await query
 
   if (fetchError) {
-    return { scanned: 0, depositsFound: 0, errors: [fetchError.message] }
+    return {
+      scanned: 0,
+      depositsFound: 0,
+      errors: [fetchError.message],
+      scannedNetworks: [],
+      networkErrors: [],
+    }
   }
 
   const rows = (addresses ?? []) as UserAddressRow[]
 
-  // ── Scan each address across all relevant chains ──────────────────────────
+  type ScanTask = {
+    network: string
+    row: UserAddressRow
+    run: () => Promise<DepositCandidate[]>
+  }
 
-  await runWithConcurrencyLimit(
-    rows,
-    SCAN_CONCURRENCY_LIMIT,
-    async (row) => {
-      const candidates: DepositCandidate[] = []
+  const tasks: ScanTask[] = []
 
-      try {
-        if (row.network === 'trc20') {
-          // TronGrid real transaction history
-          const txs = await fetchTrc20Deposits(row.address)
-          candidates.push(...txs)
-        } else if (row.network === 'evm') {
-          // EVM address is shared across BEP20, ERC20, and Base. Scan those
-          // chains sequentially within this address job so the outer worker
-          // pool remains the global concurrency gate.
-          for (const cfg of EVM_CHAIN_CONFIGS) {
+  for (const row of rows) {
+    if (row.network === 'trc20') {
+      tasks.push({
+        network: 'trc20',
+        row,
+        run: () => fetchTrc20Deposits(row.address),
+      })
+    } else if (row.network === 'evm') {
+      for (const cfg of EVM_CHAIN_CONFIGS) {
+        tasks.push({
+          network: cfg.network,
+          row,
+          run: () => {
             const rpcUrls = uniqueValues([
               process.env[cfg.rpcUrlEnv],
               ...cfg.fallbackRpcUrls,
@@ -873,64 +872,77 @@ export async function scanForDeposits(
               10,
             )
 
-            try {
-              const txs = await fetchEvmDepositsWithFallbacks(
-                rpcUrls,
-                contract,
-                row.address,
-                decimals,
-                cfg.network,
-                cfg.asset,
-                scanDepth,
-                cfg.chunkSize,
-                cfg.fallbackChunkSize,
-                cfg.fallbackScanDepth,
-              )
-              candidates.push(...txs)
-            } catch (err) {
-              errors.push(
-                `EVM scan error [${cfg.network}] ${row.address.slice(0, 8)}: ${
-                  err instanceof Error ? err.message : String(err)
-                }`,
-              )
-            }
-          }
-        } else if (row.network === 'sol') {
-          // Solana SPL token transfer history
-          const txs = await fetchSolanaDeposits(row.address)
-          candidates.push(...txs)
-        }
+            return fetchEvmDepositsWithFallbacks(
+              rpcUrls,
+              contract,
+              row.address,
+              decimals,
+              cfg.network,
+              cfg.asset,
+              scanDepth,
+              cfg.chunkSize,
+              cfg.fallbackChunkSize,
+              cfg.fallbackScanDepth,
+            )
+          },
+        })
+      }
+    } else if (row.network === 'sol') {
+      tasks.push({
+        network: 'sol',
+        row,
+        run: () => fetchSolanaDeposits(row.address),
+      })
+    }
+  }
+
+  await Promise.all(
+    tasks.map(async (task) => {
+      scannedNetworks.add(task.network)
+      let candidates: DepositCandidate[] = []
+
+      try {
+        candidates = await task.run()
       } catch (err) {
-        errors.push(
-          `Scan error [${row.network}] ${row.address.slice(0, 8)}: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        )
+        const error = err instanceof Error ? err.message : String(err)
+        const message = task.network === 'bep20' || task.network === 'erc20' || task.network === 'base'
+          ? `EVM scan error [${task.network}] ${task.row.address.slice(0, 8)}: ${error}`
+          : `Scan error [${task.network}] ${task.row.address.slice(0, 8)}: ${error}`
+        errors.push(message)
+        networkErrors.push({
+          network: task.network,
+          address: task.row.address,
+          error,
+        })
         return
       }
 
       // Attach row metadata and credit each deposit idempotently
       for (const c of candidates) {
-        c.addressId = row.id
-        c.userId = row.user_id
+        c.addressId = task.row.id
+        c.userId = task.row.user_id
 
         try {
           const credited = await creditDeposit(adminSupabase, c)
           if (credited) depositsFound++
         } catch (err) {
-          errors.push(
-            `Credit error [${c.network}] tx=${c.txHash.slice(0, 16)}: ${
-              err instanceof Error ? err.message : String(err)
-            }`,
-          )
+          const error = err instanceof Error ? err.message : String(err)
+          errors.push(`Credit error [${c.network}] tx=${c.txHash.slice(0, 16)}: ${error}`)
+          networkErrors.push({
+            network: c.network,
+            address: task.row.address,
+            error,
+          })
         }
       }
-    },
+    }),
   )
 
   return {
     scanned: rows.length,
     depositsFound,
     errors,
+    scannedNetworks: Array.from(scannedNetworks),
+    networkErrors,
   }
 }

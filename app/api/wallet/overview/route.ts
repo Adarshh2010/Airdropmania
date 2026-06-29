@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { jsonError } from '@/lib/security/api'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
-import { scanForDeposits } from '@/lib/wallet/deposit-monitor'
+import { scanForDeposits, type ScanResult } from '@/lib/wallet/deposit-monitor'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createClient()
   const {
     data: { user },
@@ -15,17 +15,26 @@ export async function GET() {
     return jsonError('Unauthorized', 401)
   }
 
-  if (process.env.WALLET_OVERVIEW_ENABLE_SCAN_FALLBACK === 'true') {
-    // Optional legacy fallback. Production detection should come from the
-    // event monitor worker; this keeps the API backwards-compatible without
-    // turning every balance read into an RPC scan.
+  const scanRequested = request.nextUrl.searchParams.get('scan') === '1'
+  let scanResult: ScanResult | null = null
+
+  if (scanRequested) {
     try {
       const adminSupabase = createOptionalServiceClient()
       if (adminSupabase) {
-        await scanForDeposits(adminSupabase, user.id, 500)
+        scanResult = await scanForDeposits(adminSupabase, user.id, 20_000)
+        console.info('[wallet-overview] on-demand scan complete', {
+          userId: user.id.slice(0, 8),
+          depositsFound: scanResult.depositsFound,
+          scannedNetworks: scanResult.scannedNetworks,
+          networkErrors: scanResult.networkErrors.map((item) => ({
+            network: item.network,
+            error: item.error,
+          })),
+        })
       }
     } catch (err) {
-      console.error('[overview-auto-scan] failed:', err)
+      console.error('[wallet-overview] on-demand scan failed:', err)
     }
   }
 
@@ -64,5 +73,9 @@ export async function GET() {
     balance: Number(balanceRes.data?.available_balance ?? 0),
     transactions: transactionsRes.data ?? [],
     deposits: depositsRes.data ?? [],
+    depositsFound: scanResult?.depositsFound ?? 0,
+    scannedNetworks: scanResult?.scannedNetworks ?? [],
+    networkErrors: scanResult?.networkErrors ?? [],
+    errors: scanResult?.errors ?? [],
   })
 }

@@ -66,7 +66,7 @@ export function normalizeWalletTxHash(value: string) {
   return txHash
 }
 
-export async function fetchWalletOverview(options?: { force?: boolean }): Promise<WalletOverview> {
+export async function fetchWalletOverview(options?: { force?: boolean; scan?: boolean }): Promise<WalletOverview> {
   if (
     !options?.force &&
     walletOverviewCache &&
@@ -75,7 +75,7 @@ export async function fetchWalletOverview(options?: { force?: boolean }): Promis
     return walletOverviewCache.data
   }
 
-  const response = await fetch('/api/wallet/overview', {
+  const response = await fetch(`/api/wallet/overview${options?.scan ? '?scan=1' : ''}`, {
     method: 'GET',
     credentials: 'include',
     cache: 'no-store',
@@ -229,6 +229,12 @@ export type RefreshResult = {
   depositsFound: number
   balance: number
   errors: string[]
+  scannedNetworks: string[]
+  networkErrors: Array<{
+    network: string
+    address: string
+    error: string
+  }>
 }
 
 export async function refreshWalletBalances(): Promise<RefreshResult> {
@@ -247,6 +253,8 @@ export async function refreshWalletBalances(): Promise<RefreshResult> {
     depositsFound: data?.depositsFound ?? 0,
     balance: data?.balance ?? 0,
     errors: data?.errors ?? [],
+    scannedNetworks: data?.scannedNetworks ?? [],
+    networkErrors: data?.networkErrors ?? [],
   }
 }
 

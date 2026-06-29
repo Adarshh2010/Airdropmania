@@ -5,11 +5,10 @@ import { scanForDeposits } from '@/lib/wallet/deposit-monitor'
 /**
  * POST /api/wallet/detect-deposits
  *
- * Cron endpoint that scans all user deposit addresses for new incoming
+ * Manual endpoint that scans all user deposit addresses for new incoming
  * transfers and credits them to internal wallet balances.
  *
- * Protected by CRON_SECRET — only callable by Vercel Cron or manual trigger.
- * Recommended frequency: every 15-30 seconds.
+ * Protected by CRON_SECRET — only callable by a trusted manual trigger.
  */
 export async function POST(request: Request) {
   // Verify cron secret

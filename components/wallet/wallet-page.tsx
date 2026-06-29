@@ -240,7 +240,8 @@ export function WalletPage() {
   const [viewDir, setViewDir] = useState(0);
   const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
   const copyTimeoutRef = useRef<number | null>(null);
-  const pollRef = useRef<number | null>(null);
+  const initialScanStartedRef = useRef(false);
+  const refreshInFlightRef = useRef(false);
   const networkScrollRef = useRef<HTMLDivElement | null>(null);
 
   const activeNetwork = useMemo(
@@ -255,18 +256,19 @@ export function WalletPage() {
 
   const inrEquivalent = overview.balance * rate;
   const isUserAddress = Boolean(network && userAddresses?.[network]);
+  const scanning = loading || refreshing;
 
   /* ── Data loading ─────────────────────────────────────────────── */
 
-  const load = useCallback(async (options?: { force?: boolean }) => {
+  const load = useCallback(async (options?: { force?: boolean; scan?: boolean }) => {
     setLoading(true);
     setError(null);
     try {
-      const [config, wallet, addresses] = await Promise.all([
+      const [config, addresses] = await Promise.all([
         fetchWalletDepositConfig(),
-        fetchWalletOverview(options),
         fetchUserDepositAddresses(options),
       ]);
+      const wallet = await fetchWalletOverview(options);
       setDepositConfig(config);
       setOverview(wallet);
       if (addresses) setUserAddresses(addresses);
@@ -278,6 +280,8 @@ export function WalletPage() {
   }, []);
 
   const triggerRefresh = useCallback(async () => {
+    if (refreshInFlightRef.current || loading) return;
+    refreshInFlightRef.current = true;
     setRefreshing(true);
     setError(null);
     setMessage(null);
@@ -303,31 +307,22 @@ export function WalletPage() {
       if (result.errors && result.errors.length > 0) {
         console.warn("Wallet network scan warnings:", result.errors);
         if (result.depositsFound === 0) {
-          setScanNotice("Network confirmation is taking a little longer. We’ll keep checking automatically.");
+          setScanNotice("Network confirmation is taking a little longer. Use refresh again in a moment.");
         }
       }
     } catch (err) {
       console.error("Refresh balances failed:", err);
       setError("Could not refresh right now. Your deposit is safe; try again in a moment.");
     } finally {
+      refreshInFlightRef.current = false;
       setRefreshing(false);
     }
-  }, []);
+  }, [loading]);
 
   useEffect(() => {
-    void load();
-
-    // Realtime updates are the primary path. This slow refresh is only a UI
-    // safety net for browsers or Supabase realtime sessions that disconnect.
-    pollRef.current = window.setInterval(() => {
-      fetchWalletOverview({ force: true })
-        .then((wallet) => setOverview(wallet))
-        .catch(() => {});
-    }, 45_000);
-
-    return () => {
-      if (pollRef.current) window.clearInterval(pollRef.current);
-    };
+    if (initialScanStartedRef.current) return;
+    initialScanStartedRef.current = true;
+    void load({ force: true, scan: true });
   }, [load]);
 
   useEffect(() => {
@@ -457,11 +452,11 @@ export function WalletPage() {
                     <button
                       type="button"
                       onClick={triggerRefresh}
-                      disabled={refreshing}
+                      disabled={scanning}
                       className="text-sidebar-foreground/40 hover:text-sidebar-foreground/75 disabled:opacity-50 transition-colors p-1 rounded hover:bg-neutral-100 dark:hover:bg-white/5"
                       title="Refresh balances from blockchain"
                     >
-                      <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
+                      <RefreshCw className={cn("h-3 w-3", scanning && "animate-spin")} />
                     </button>
                   </div>
                   {loading ? (
@@ -876,7 +871,7 @@ export function WalletPage() {
                       )}
                       {scanNotice && !error && !message && (
                         <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-500/15 bg-amber-500/[0.05] p-3 text-xs font-semibold leading-relaxed text-amber-900 dark:border-amber-300/15 dark:bg-amber-300/[0.06] dark:text-amber-100">
-                          <RefreshCw className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", refreshing && "animate-spin")} />
+                          <RefreshCw className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", scanning && "animate-spin")} />
                           <span>{scanNotice}</span>
                         </div>
                       )}
@@ -923,10 +918,11 @@ export function WalletPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void load({ force: true })}
-                    className="premium-tap inline-flex items-center gap-1.5 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-3.5 py-2 text-xs font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground"
+                    onClick={triggerRefresh}
+                    disabled={scanning}
+                    className="premium-tap inline-flex items-center gap-1.5 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-3.5 py-2 text-xs font-semibold text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground disabled:opacity-50"
                   >
-                    <RefreshCw className="h-3 w-3" />
+                    <RefreshCw className={cn("h-3 w-3", scanning && "animate-spin")} />
                     Refresh
                   </button>
                 </div>

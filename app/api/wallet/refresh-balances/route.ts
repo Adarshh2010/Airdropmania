@@ -54,6 +54,11 @@ export async function POST(request: NextRequest) {
       scanned: result.scanned,
       depositsFound: result.depositsFound,
       errors: result.errors,
+      scannedNetworks: result.scannedNetworks,
+      networkErrors: result.networkErrors.map((item) => ({
+        network: item.network,
+        error: item.error,
+      })),
     })
 
     // After scan, fetch updated balance

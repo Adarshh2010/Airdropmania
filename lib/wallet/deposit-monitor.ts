@@ -57,6 +57,7 @@ export type ScanResult = {
 const RPC_TIMEOUT_MS = 8_000
 const EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE = 10
 const EVM_DEFAULT_LOGS_RANGE_CONCURRENCY = 4
+const EVM_MIN_ADAPTIVE_LOGS_BLOCK_RANGE = 10
 const EVM_CHAIN_LOGS_MAX_BLOCK_RANGE_DEFAULTS: Record<string, number> = {
   base: 1000,
 }
@@ -346,7 +347,7 @@ async function fetchEvmLogsAdaptive(
     const message = error instanceof Error ? error.message : String(error)
     const rangeSize = params.to - params.from + 1
     const canSplit =
-      rangeSize > 25 &&
+      rangeSize > EVM_MIN_ADAPTIVE_LOGS_BLOCK_RANGE &&
       !/HTTP\s+(401|403|429|5\d\d)/i.test(message) &&
       !/unauthorized|forbidden|rate limit|too many/i.test(message)
 

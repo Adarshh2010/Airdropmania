@@ -727,7 +727,7 @@ export function CheckoutFlow() {
           type: "payment_submitted",
           orderId: formatOrderId(order.id, order.created_at),
           amount: `${usdtAmount} USDT`,
-          inr: formatInr(amountInr),
+          inr: formatInr(String(amountInr)),
           network: "wallet",
           txHash: "Wallet balance order",
           status: "Wallet order created",
@@ -1272,7 +1272,7 @@ export function CheckoutFlow() {
                         You receive
                       </p>
                       <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900 dark:text-emerald-50">
-                        {formatInr(amountInr)}
+                        {formatInr(String(amountInr))}
                       </p>
                     </div>
                     

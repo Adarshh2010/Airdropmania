@@ -13,8 +13,8 @@
     "telegram:poll": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/telegram-bot-poll.ts",
     "telegram:events": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/telegram-events-worker.ts",
     "test": "pnpm run test:deposit-monitor && pnpm run test:telegram",
-    "test:deposit-monitor": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"target\":\"ES2020\"}' node --test -r ts-node/register tests/deposit-event-utils.test.ts",
-    "test:telegram": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"target\":\"ES2020\"}' node --test -r ts-node/register tests/telegram.test.ts"
+    "test:deposit-monitor": "TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"target\":\"ES2020\"}' node --test -r ts-node/register tests/deposit-event-utils.test.ts",
+    "test:telegram": "TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"target\":\"ES2020\"}' node --test -r ts-node/register tests/telegram.test.ts"
   },
   "dependencies": {
     "@dynamic-labs/ethereum": "^4.91.2",

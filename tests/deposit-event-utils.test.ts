@@ -46,12 +46,13 @@ function log(overrides: Record<string, unknown> = {}) {
 
 describe('deposit event utilities', () => {
   it('parses a valid EVM token transfer to a known wallet', () => {
-    const parsed = parseEvmDepositLog(log(), context())
+    const parsed = parseEvmDepositLog(log({ logIndex: '0x2a' }), context())
     assert.equal(parsed?.addressId, 'address-id')
     assert.equal(parsed?.userId, 'user-id')
     assert.equal(parsed?.network, 'bep20')
     assert.equal(parsed?.asset, 'USDT')
     assert.equal(parsed?.amount, 1)
+    assert.equal(parsed?.logIndex, 42)
   })
 
   it('rejects wrong token, wrong destination, zero amount, and malformed data', () => {

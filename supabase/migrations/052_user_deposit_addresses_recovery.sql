@@ -57,6 +57,8 @@ CREATE TRIGGER user_deposit_addresses_set_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION public.set_user_deposit_addresses_updated_at();
 
+DROP FUNCTION IF EXISTS public.get_or_create_user_deposit_addresses(UUID);
+
 CREATE OR REPLACE FUNCTION public.get_or_create_user_deposit_addresses(target_user_id UUID)
 RETURNS TABLE (
   id UUID,

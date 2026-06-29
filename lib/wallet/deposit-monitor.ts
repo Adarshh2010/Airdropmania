@@ -57,6 +57,9 @@ export type ScanResult = {
 const RPC_TIMEOUT_MS = 8_000
 const EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE = 10
 const EVM_DEFAULT_LOGS_RANGE_CONCURRENCY = 4
+const EVM_CHAIN_LOGS_MAX_BLOCK_RANGE_DEFAULTS: Record<string, number> = {
+  base: 1000,
+}
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -261,9 +264,13 @@ function readPositiveIntegerEnv(name: string, fallback: number) {
 }
 
 function getEvmLogsMaxBlockRange(network: string) {
+  const networkDefault =
+    EVM_CHAIN_LOGS_MAX_BLOCK_RANGE_DEFAULTS[network] ??
+    readPositiveIntegerEnv('EVM_GET_LOGS_MAX_BLOCK_RANGE', EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE)
+
   return readPositiveIntegerEnv(
     `${network.toUpperCase()}_GET_LOGS_MAX_BLOCK_RANGE`,
-    readPositiveIntegerEnv('EVM_GET_LOGS_MAX_BLOCK_RANGE', EVM_DEFAULT_LOGS_MAX_BLOCK_RANGE),
+    networkDefault,
   )
 }
 

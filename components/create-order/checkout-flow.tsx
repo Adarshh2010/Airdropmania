@@ -78,8 +78,8 @@ function formatAmount(value: number, decimals = 2) {
   return String(Math.round(value * 10 ** decimals) / 10 ** decimals);
 }
 
-function formatInr(value: string | number) {
-  const numeric = typeof value === "number" ? value : Number.parseFloat(value);
+function formatInr(value: string) {
+  const numeric = Number.parseFloat(value);
   if (!Number.isFinite(numeric)) return "₹0.00";
   return `₹${numeric.toLocaleString("en-IN", {
     maximumFractionDigits: 2,

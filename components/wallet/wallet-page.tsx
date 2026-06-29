@@ -241,7 +241,6 @@ export function WalletPage() {
   const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
   const copyTimeoutRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
-  const initialScanRef = useRef(false);
   const networkScrollRef = useRef<HTMLDivElement | null>(null);
 
   const activeNetwork = useMemo(
@@ -316,16 +315,7 @@ export function WalletPage() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadAndScan() {
-      await load({ force: true });
-      if (cancelled || initialScanRef.current) return;
-      initialScanRef.current = true;
-      void triggerRefresh();
-    }
-
-    void loadAndScan();
+    void load();
 
     // Realtime updates are the primary path. This slow refresh is only a UI
     // safety net for browsers or Supabase realtime sessions that disconnect.
@@ -336,10 +326,9 @@ export function WalletPage() {
     }, 45_000);
 
     return () => {
-      cancelled = true;
       if (pollRef.current) window.clearInterval(pollRef.current);
     };
-  }, [load, triggerRefresh]);
+  }, [load]);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();

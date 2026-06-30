@@ -558,7 +558,7 @@ export function WalletPage() {
                               selected
                                 ? "border-sidebar-primary/15 text-sidebar-foreground font-semibold dark:border-emerald-300/20 dark:bg-emerald-400/[0.055] dark:text-white"
                                 : isMaintenance
-                                  ? "border-neutral-100 dark:border-white/[0.02] bg-neutral-50/50 text-sidebar-foreground/30 cursor-not-allowed dark:bg-white/[0.01] dark:text-white/30"
+                                  ? "border-neutral-100 dark:border-white/[0.02] bg-neutral-50/50 text-sidebar-foreground/60 cursor-not-allowed dark:bg-white/[0.01] dark:text-white/60"
                                   : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
                             )}
                           >
@@ -574,7 +574,7 @@ export function WalletPage() {
                                 Recommended
                               </span>
                             )}
-                            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName, isMaintenance && "opacity-40 grayscale")}>
+                            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
                               <Image
                                 src={item.logo}
                                 alt={item.label}
@@ -584,12 +584,12 @@ export function WalletPage() {
                               />
                             </span>
                             <span className="min-w-0">
-                              <span className={cn("block text-sm font-semibold", isMaintenance && "text-sidebar-foreground/45 dark:text-white/40")}>
+                              <span className="block text-sm font-semibold">
                                 {item.label}
                               </span>
                               {isMaintenance ? (
                                 <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-500/80">
-                                  Maint.
+                                  🛠️ Fixing
                                 </span>
                               ) : (
                                 <span className="mt-0.5 block text-[11px] opacity-75">

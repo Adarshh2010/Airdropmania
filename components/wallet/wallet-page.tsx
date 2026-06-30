@@ -546,16 +546,20 @@ export function WalletPage() {
                     >
                       {networks.map((item) => {
                         const selected = network === item.id;
+                        const isMaintenance = item.id === "sol" || item.id === "bep20" || item.id === "erc20";
                         return (
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => selectNetwork(item.id)}
+                            onClick={() => !isMaintenance && selectNetwork(item.id)}
+                            disabled={isMaintenance}
                             className={cn(
                               "relative z-10 flex min-h-[52px] w-[135px] shrink-0 snap-center items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors duration-200 sm:w-auto sm:px-4 sm:py-3",
                               selected
                                 ? "border-sidebar-primary/15 text-sidebar-foreground font-semibold dark:border-emerald-300/20 dark:bg-emerald-400/[0.055] dark:text-white"
-                                : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
+                                : isMaintenance
+                                  ? "border-neutral-100 dark:border-white/[0.02] bg-neutral-50/50 text-sidebar-foreground/30 cursor-not-allowed dark:bg-white/[0.01] dark:text-white/30"
+                                  : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
                             )}
                           >
                             {selected && (
@@ -570,7 +574,7 @@ export function WalletPage() {
                                 Recommended
                               </span>
                             )}
-                            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
+                            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName, isMaintenance && "opacity-40 grayscale")}>
                               <Image
                                 src={item.logo}
                                 alt={item.label}
@@ -580,12 +584,18 @@ export function WalletPage() {
                               />
                             </span>
                             <span className="min-w-0">
-                              <span className="block text-sm font-semibold">
+                              <span className={cn("block text-sm font-semibold", isMaintenance && "text-sidebar-foreground/45 dark:text-white/40")}>
                                 {item.label}
                               </span>
-                              <span className="mt-0.5 block text-[11px] opacity-75">
-                                {item.asset}
-                              </span>
+                              {isMaintenance ? (
+                                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-500/80">
+                                  Maint.
+                                </span>
+                              ) : (
+                                <span className="mt-0.5 block text-[11px] opacity-75">
+                                  {item.asset}
+                                </span>
+                              )}
                             </span>
                           </button>
                         );

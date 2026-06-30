@@ -95,6 +95,7 @@ type NetworkCard = {
   logo: string;
   iconClassName: string;
   supportsInstant: boolean;
+  maintenance?: boolean;
 };
 
 const networks: NetworkCard[] = [
@@ -117,6 +118,7 @@ const networks: NetworkCard[] = [
     logo: "/chains/bnb.png",
     iconClassName: "bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
     supportsInstant: true,
+    maintenance: true,
   },
   {
     id: "erc20",
@@ -137,6 +139,7 @@ const networks: NetworkCard[] = [
     logo: "/chains/sol.svg",
     iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
     supportsInstant: true,
+    maintenance: true,
   },
   {
     id: "base",
@@ -373,8 +376,9 @@ export function WalletPage() {
   }
 
   function selectNetwork(id: WalletDepositNetwork) {
-    setNetwork(id);
     const item = networks.find((n) => n.id === id);
+    if (item?.maintenance) return;
+    setNetwork(id);
     if (item?.supportsInstant) {
       setDepositMode("instant");
     } else {
@@ -546,20 +550,21 @@ export function WalletPage() {
                     >
                       {networks.map((item) => {
                         const selected = network === item.id;
-                        const isMaintenance = item.id === "sol" || item.id === "bep20" || item.id === "erc20";
+                        const disabled = Boolean(item.maintenance);
                         return (
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => !isMaintenance && selectNetwork(item.id)}
-                            disabled={isMaintenance}
+                            disabled={disabled}
+                            onClick={() => selectNetwork(item.id)}
+                            aria-disabled={disabled}
                             className={cn(
                               "relative z-10 flex min-h-[52px] w-[135px] shrink-0 snap-center items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-colors duration-200 sm:w-auto sm:px-4 sm:py-3",
-                              selected
+                              disabled
+                                ? "cursor-not-allowed border-neutral-200/60 bg-neutral-50/80 text-sidebar-foreground/35 dark:border-white/[0.035] dark:bg-white/[0.02] dark:text-white/35"
+                                : selected
                                 ? "border-sidebar-primary/15 text-sidebar-foreground font-semibold dark:border-emerald-300/20 dark:bg-emerald-400/[0.055] dark:text-white"
-                                : isMaintenance
-                                  ? "border-neutral-100 dark:border-white/[0.02] bg-neutral-50/50 text-sidebar-foreground/60 cursor-not-allowed dark:bg-white/[0.01] dark:text-white/60"
-                                  : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
+                                : "border-transparent text-sidebar-foreground/60 hover:bg-neutral-50 hover:text-sidebar-foreground/80 dark:border-white/[0.035] dark:bg-white/[0.025] dark:text-white/62 dark:hover:border-white/10 dark:hover:bg-white/[0.055] dark:hover:text-white",
                             )}
                           >
                             {selected && (
@@ -572,6 +577,11 @@ export function WalletPage() {
                             {item.id === "base" && (
                               <span className="absolute -top-2.5 right-3 rounded-full bg-[#0052ff] px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(0,82,255,0.8)] dark:bg-sky-400 dark:text-[#06111b]">
                                 Recommended
+                              </span>
+                            )}
+                            {disabled && (
+                              <span className="absolute -top-2 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
+                                Maintenance
                               </span>
                             )}
                             <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-neutral-200/10", item.iconClassName)}>
@@ -587,15 +597,9 @@ export function WalletPage() {
                               <span className="block text-sm font-semibold">
                                 {item.label}
                               </span>
-                              {isMaintenance ? (
-                                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-500/80">
-                                  🛠️ Fixing
-                                </span>
-                              ) : (
-                                <span className="mt-0.5 block text-[11px] opacity-75">
-                                  {item.asset}
-                                </span>
-                              )}
+                              <span className="mt-0.5 block text-[11px] opacity-75">
+                                {item.asset}
+                              </span>
                             </span>
                           </button>
                         );

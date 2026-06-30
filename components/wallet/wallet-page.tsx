@@ -129,6 +129,7 @@ const networks: NetworkCard[] = [
     logo: "/chains/eth.svg",
     iconClassName: "bg-slate-50 text-slate-700 ring-slate-100 dark:bg-white/10 dark:text-slate-100 dark:ring-white/10",
     supportsInstant: true,
+    maintenance: true,
   },
   {
     id: "sol",

@@ -6,7 +6,7 @@ import bs58 from 'bs58'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { fetchWalletDepositConfig } from '@/lib/db/settings'
 import { OFFICIAL_WALLET_DEPOSIT_CONFIG } from '@/lib/wallet/deposit-config'
-import { deriveEvmPrivateKey, deriveTronPrivateKey, deriveSolanaKeypair } from './hd-wallet'
+import { deriveAddress, deriveEvmPrivateKey, deriveTronPrivateKey, deriveSolanaKeypair, type HdNetwork } from './hd-wallet'
 
 async function getWalletsConfigSafe() {
   try {
@@ -115,6 +115,19 @@ export interface SweepResult {
 
 const TRON_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRONGRID_BASE_URL = 'https://api.trongrid.io'
+
+function getDerivationNetwork(network: SweepNetwork): HdNetwork {
+  if (network === 'bep20' || network === 'erc20' || network === 'base') return 'evm'
+  return network
+}
+
+function addressesMatch(network: SweepNetwork, expected: string, actual: string) {
+  if (network === 'bep20' || network === 'erc20' || network === 'base') {
+    return expected.toLowerCase() === actual.toLowerCase()
+  }
+
+  return expected === actual
+}
 
 // ---------------------------------------------------------------------------
 // EVM Helper Configs
@@ -345,6 +358,11 @@ export class SweepService {
     const treasuryAddress = walletsConfig[network]?.address
     if (!treasuryAddress) {
       throw new Error(`Treasury address is not configured for network ${network}`)
+    }
+
+    const derivedAddress = deriveAddress(getDerivationNetwork(network), derivationIndex)
+    if (!addressesMatch(network, derivedAddress, walletAddress)) {
+      throw new Error('Wallet address does not match the requested derivation index.')
     }
 
     // 2. Fetch on-chain balances

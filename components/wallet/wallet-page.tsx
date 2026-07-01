@@ -118,7 +118,6 @@ const networks: NetworkCard[] = [
     logo: "/chains/bnb.png",
     iconClassName: "bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
     supportsInstant: true,
-    maintenance: true,
   },
   {
     id: "erc20",
@@ -129,7 +128,6 @@ const networks: NetworkCard[] = [
     logo: "/chains/eth.svg",
     iconClassName: "bg-slate-50 text-slate-700 ring-slate-100 dark:bg-white/10 dark:text-slate-100 dark:ring-white/10",
     supportsInstant: true,
-    maintenance: true,
   },
   {
     id: "sol",
@@ -140,7 +138,6 @@ const networks: NetworkCard[] = [
     logo: "/chains/sol.svg",
     iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
     supportsInstant: true,
-    maintenance: true,
   },
   {
     id: "base",
@@ -161,6 +158,8 @@ const emptyOverview: WalletOverview = {
   transactions: [],
   deposits: [],
 };
+
+const manualDepositDisabledNetworks = new Set<WalletDepositNetwork>(["erc20", "sol"]);
 
 function formatInr(amount: number) {
   return amount.toLocaleString("en-IN", {
@@ -251,6 +250,7 @@ export function WalletPage() {
     () => networks.find((item) => item.id === network) ?? networks[0],
     [network],
   );
+  const manualDepositDisabled = Boolean(network && manualDepositDisabledNetworks.has(network));
 
   // Use user's HD-derived address if available, fall back to platform config
   const activeAddress = network
@@ -648,14 +648,21 @@ export function WalletPage() {
                             ] as const
                           ).map((mode) => {
                             const active = depositMode === mode.id;
+                            const disabled = mode.id === "direct" && manualDepositDisabled;
                             return (
                               <button
                                 key={mode.id}
                                 type="button"
-                                onClick={() => setDepositMode(mode.id)}
+                                disabled={disabled}
+                                aria-disabled={disabled}
+                                onClick={() => {
+                                  if (!disabled) setDepositMode(mode.id);
+                                }}
                                 className={cn(
-                                  "relative flex-1 flex flex-col py-2 px-3 items-center justify-center rounded-xl transition-colors duration-200 z-10 min-h-[48px]",
-                                  active
+                                  "relative flex-1 flex flex-col py-2 px-3 items-center justify-center rounded-xl transition-colors duration-200 z-10 min-h-[48px] disabled:cursor-not-allowed",
+                                  disabled
+                                    ? "text-sidebar-foreground/30 dark:text-white/30"
+                                    : active
                                     ? "text-sidebar-foreground dark:text-white"
                                     : "text-sidebar-foreground/50 hover:text-sidebar-foreground/75",
                                 )}
@@ -670,6 +677,11 @@ export function WalletPage() {
                                 {mode.id === "instant" && (
                                   <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.75)] dark:bg-emerald-300 dark:text-[#06111b]">
                                     Recommended
+                                  </span>
+                                )}
+                                {disabled && (
+                                  <span className="absolute -top-2.5 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
+                                    Maintenance
                                   </span>
                                 )}
                                 <span className="flex items-center gap-1.5 text-xs font-bold">

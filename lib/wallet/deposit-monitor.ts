@@ -61,6 +61,10 @@ const EVM_DEFAULT_LOGS_RANGE_CONCURRENCY = 4
 const EVM_MIN_ADAPTIVE_LOGS_BLOCK_RANGE = 10
 const EVM_CHAIN_LOGS_MAX_BLOCK_RANGE_DEFAULTS: Record<string, number> = {
   base: 1000,
+  bep20: 100,
+}
+const EVM_CHAIN_LOGS_RANGE_CONCURRENCY_DEFAULTS: Record<string, number> = {
+  bep20: 1,
 }
 
 // ---------------------------------------------------------------------------
@@ -240,6 +244,7 @@ type EthLog = {
   transactionHash?: string
   topics?: string[]
   data?: string
+  logIndex?: string
 }
 
 type EthRpcResponse = {
@@ -277,10 +282,34 @@ function getEvmLogsMaxBlockRange(network: string) {
 }
 
 function getEvmLogsRangeConcurrency(network: string) {
+  const networkDefault =
+    EVM_CHAIN_LOGS_RANGE_CONCURRENCY_DEFAULTS[network] ??
+    readPositiveIntegerEnv('EVM_GET_LOGS_RANGE_CONCURRENCY', EVM_DEFAULT_LOGS_RANGE_CONCURRENCY)
+
   return readPositiveIntegerEnv(
     `${network.toUpperCase()}_GET_LOGS_RANGE_CONCURRENCY`,
-    readPositiveIntegerEnv('EVM_GET_LOGS_RANGE_CONCURRENCY', EVM_DEFAULT_LOGS_RANGE_CONCURRENCY),
+    networkDefault,
   )
+}
+
+function isBep20(network: string) {
+  return network === 'bep20'
+}
+
+function isRateLimitError(message: string) {
+  return /HTTP\s+429|rate limit|too many requests/i.test(message)
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function logBep20(message: string, details: Record<string, unknown> = {}) {
+  console.info(`[wallet:bep20] ${message}`, details)
+}
+
+function warnBep20(message: string, details: Record<string, unknown> = {}) {
+  console.warn(`[wallet:bep20] ${message}`, details)
 }
 
 export function buildEvmBlockRanges(from: number, to: number, maxRange: number) {
@@ -373,6 +402,7 @@ async function fetchEvmLogsAdaptive(
 async function fetchEvmLogsInSafeRanges(
   rpcUrl: string,
   params: {
+    network: string
     from: number
     to: number
     tokenContract: string
@@ -382,6 +412,18 @@ async function fetchEvmLogsInSafeRanges(
   },
 ) {
   const ranges = buildEvmBlockRanges(params.from, params.to, params.maxBlockRange)
+  const shouldLogBep20 = isBep20(params.network)
+
+  if (shouldLogBep20) {
+    logBep20('scan chunk split', {
+      rpc: describeRpcUrl(rpcUrl),
+      from: params.from,
+      to: params.to,
+      rangeCount: ranges.length,
+      maxBlockRange: params.maxBlockRange,
+      concurrency: params.concurrency,
+    })
+  }
 
   // Providers such as Alchemy, BlastAPI, and PublicNode can reject large
   // eth_getLogs windows with HTTP 400. Split before sending the request so
@@ -390,15 +432,61 @@ async function fetchEvmLogsInSafeRanges(
   const logsByRange = await mapWithConcurrencyLimit(
     ranges,
     params.concurrency,
-    async (range) => {
+    async (range, index) => {
+      let retryCount = 0
+
       try {
-        return await fetchEvmLogsAdaptive(rpcUrl, {
-          from: range.from,
-          to: range.to,
-          tokenContract: params.tokenContract,
-          paddedAddress: params.paddedAddress,
-        })
+        while (true) {
+          try {
+            const logs = await fetchEvmLogsAdaptive(rpcUrl, {
+              from: range.from,
+              to: range.to,
+              tokenContract: params.tokenContract,
+              paddedAddress: params.paddedAddress,
+            })
+
+            if (shouldLogBep20) {
+              logBep20('eth_getLogs range complete', {
+                rpc: describeRpcUrl(rpcUrl),
+                rangeIndex: index + 1,
+                rangeCount: ranges.length,
+                from: range.from,
+                to: range.to,
+                logsReturned: logs.length,
+                retryCount,
+              })
+            }
+
+            return logs
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            const canRetryBep20 = shouldLogBep20 && isRateLimitError(message) && retryCount < 2
+
+            if (!canRetryBep20) throw error
+
+            retryCount += 1
+            warnBep20('eth_getLogs rate limited; retrying', {
+              rpc: describeRpcUrl(rpcUrl),
+              from: range.from,
+              to: range.to,
+              retryCount,
+              error: message,
+            })
+            await delay(750 * retryCount)
+          }
+        }
       } catch (error) {
+        if (shouldLogBep20) {
+          warnBep20('eth_getLogs range failed', {
+            rpc: describeRpcUrl(rpcUrl),
+            from: range.from,
+            to: range.to,
+            retryCount,
+            error: error instanceof Error ? error.message : String(error),
+            rateLimited: isRateLimitError(error instanceof Error ? error.message : String(error)),
+          })
+        }
+
         throw new Error(
           `eth_getLogs failed (${range.from} to ${range.to}): ${
             error instanceof Error ? error.message : String(error)
@@ -458,11 +546,27 @@ async function fetchEvmDeposits(
   const LOGS_RANGE_CONCURRENCY = getEvmLogsRangeConcurrency(network)
   const CHUNK_SIZE = Math.max(1, Math.floor(chunkSize))
   const scanFrom = Math.max(0, latest - SCAN_DEPTH)
+  const shouldLogBep20 = isBep20(network)
 
   // Pad wallet address to 32-byte topic
   const paddedAddr = `0x000000000000000000000000${walletAddress.replace('0x', '').toLowerCase()}`
 
   const candidates: DepositCandidate[] = []
+
+  if (shouldLogBep20) {
+    logBep20('scan started', {
+      rpc: describeRpcUrl(rpcUrl),
+      currentBlock: latest,
+      scanFrom,
+      scanTo: latest,
+      scanDepth: SCAN_DEPTH,
+      chunkSize: CHUNK_SIZE,
+      maxBlockRange: MAX_LOGS_BLOCK_RANGE,
+      concurrency: LOGS_RANGE_CONCURRENCY,
+      tokenContract,
+      wallet: `${walletAddress.slice(0, 8)}...${walletAddress.slice(-6)}`,
+    })
+  }
 
   // Scan in provider-safe chunks from oldest to newest. This preserves the
   // existing latest-scanDepth window while avoiding oversized eth_getLogs
@@ -472,6 +576,7 @@ async function fetchEvmDeposits(
     let logs: EthLog[]
     try {
       logs = await fetchEvmLogsInSafeRanges(rpcUrl, {
+        network,
         from,
         to,
         tokenContract,
@@ -480,7 +585,26 @@ async function fetchEvmDeposits(
         concurrency: LOGS_RANGE_CONCURRENCY,
       })
     } catch (err) {
+      if (shouldLogBep20) {
+        warnBep20('block range query failed', {
+          rpc: describeRpcUrl(rpcUrl),
+          from,
+          to,
+          currentBlock: latest,
+          error: err instanceof Error ? err.message : String(err),
+          rateLimited: isRateLimitError(err instanceof Error ? err.message : String(err)),
+        })
+      }
       throw new Error(`Block range query failed (${from} to ${to}): ${err instanceof Error ? err.message : String(err)}`)
+    }
+
+    if (shouldLogBep20) {
+      logBep20('chunk scanned', {
+        rpc: describeRpcUrl(rpcUrl),
+        from,
+        to,
+        logsReturned: logs.length,
+      })
     }
 
     for (const log of logs ?? []) {
@@ -498,6 +622,14 @@ async function fetchEvmDeposits(
       const amount = parseTokenUnits(raw, decimals)
       if (amount < 0.001) continue
 
+      if (shouldLogBep20) {
+        logBep20('matching transfer found', {
+          tx: log.transactionHash.slice(0, 16),
+          logIndex: log.logIndex,
+          amount,
+        })
+      }
+
       candidates.push({
         addressId: '',
         userId: '',
@@ -508,6 +640,16 @@ async function fetchEvmDeposits(
         amount,
       })
     }
+  }
+
+  if (shouldLogBep20) {
+    logBep20('scan completed', {
+      rpc: describeRpcUrl(rpcUrl),
+      currentBlock: latest,
+      scanFrom,
+      scanTo: latest,
+      candidates: candidates.length,
+    })
   }
 
   return candidates
@@ -535,6 +677,17 @@ async function fetchEvmDepositsWithFallbacks(
     const effectiveChunkSize = isPrimary ? primaryChunkSize : fallbackChunkSize
 
     try {
+      if (isBep20(network)) {
+        logBep20('trying RPC provider', {
+          rpc: describeRpcUrl(rpcUrl),
+          providerIndex: i + 1,
+          providerCount: rpcUrls.length,
+          primary: isPrimary,
+          scanDepth: effectiveScanDepth,
+          chunkSize: effectiveChunkSize,
+        })
+      }
+
       const candidates = await fetchEvmDeposits(
         rpcUrl,
         tokenContract,
@@ -548,6 +701,15 @@ async function fetchEvmDepositsWithFallbacks(
       if (candidates.length > 0) return candidates
       emptySuccess = true
     } catch (err) {
+      if (isBep20(network)) {
+        warnBep20('RPC provider failed', {
+          rpc: describeRpcUrl(rpcUrl),
+          providerIndex: i + 1,
+          error: err instanceof Error ? err.message : String(err),
+          rateLimited: isRateLimitError(err instanceof Error ? err.message : String(err)),
+        })
+      }
+
       providerErrors.push(
         `${describeRpcUrl(rpcUrl)}: ${err instanceof Error ? err.message : String(err)}`,
       )
@@ -1038,6 +1200,14 @@ export async function scanForDeposits(
         try {
           const credited = await creditDeposit(adminSupabase, c)
           if (credited) {
+            if (c.network === 'bep20') {
+              logBep20('deposit credited', {
+                tx: c.txHash.slice(0, 16),
+                logIndex: c.logIndex,
+                amount: c.amount,
+              })
+            }
+
             depositsFound++
             void notifyDepositCreditedFromDatabase(adminSupabase, {
               userId: c.userId,
@@ -1046,6 +1216,12 @@ export async function scanForDeposits(
               network: c.network,
               txHash: c.txHash,
               creditedAt: new Date().toISOString(),
+            })
+          } else if (c.network === 'bep20') {
+            logBep20('duplicate skipped', {
+              tx: c.txHash.slice(0, 16),
+              logIndex: c.logIndex,
+              amount: c.amount,
             })
           }
         } catch (err) {

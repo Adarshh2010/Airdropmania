@@ -25,11 +25,21 @@ export function sendTransactionalEmailSafely(
   event: string,
   input: SendTransactionalEmailInput,
 ) {
-  void sendTransactionalEmail(input).catch((error) => {
-    console.error('[email] transactional email failed', {
-      event,
-      to: input.to,
-      error: error instanceof Error ? error.message : String(error),
+  return sendTransactionalEmail(input)
+    .then((result) => {
+      if (result.skipped) {
+        console.warn('[email] transactional email skipped', {
+          event,
+          to: input.to,
+          reason: result.reason,
+        })
+      }
     })
-  })
+    .catch((error) => {
+      console.error('[email] transactional email failed', {
+        event,
+        to: input.to,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
 }

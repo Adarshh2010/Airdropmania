@@ -31,40 +31,46 @@ function sendTemplate(
   to: string | null | undefined,
   template: TransactionalTemplate,
 ) {
-  if (!to) return
-  sendTransactionalEmailSafely(event, {
+  if (!to) {
+    console.warn('[email] transactional email skipped', {
+      event,
+      reason: 'missing recipient email',
+    })
+    return Promise.resolve()
+  }
+  return sendTransactionalEmailSafely(event, {
     to,
     ...template,
   })
 }
 
 export function sendWelcomeEmail(input: WelcomeEmailInput) {
-  sendTemplate('welcome', input.email, welcomeTemplate(input))
+  return sendTemplate('welcome', input.email, welcomeTemplate(input))
 }
 
 export function sendPasswordChangedEmail(to: string, input: { name?: string | null }) {
-  sendTemplate('password_changed', to, passwordChangedTemplate(input))
+  return sendTemplate('password_changed', to, passwordChangedTemplate(input))
 }
 
 export function sendDepositCreditedEmail(
   to: string,
   input: DepositCreditedEmailInput,
 ) {
-  sendTemplate('deposit_credited', to, depositCreditedTemplate(input))
+  return sendTemplate('deposit_credited', to, depositCreditedTemplate(input))
 }
 
 export function sendWithdrawalRequestReceivedEmail(
   to: string,
   input: WithdrawalEmailInput,
 ) {
-  sendTemplate('withdrawal_request_received', to, withdrawalRequestTemplate(input))
+  return sendTemplate('withdrawal_request_received', to, withdrawalRequestTemplate(input))
 }
 
 export function sendWithdrawalCompletedEmail(
   to: string,
   input: WithdrawalEmailInput,
 ) {
-  sendTemplate('withdrawal_completed', to, withdrawalCompletedTemplate(input))
+  return sendTemplate('withdrawal_completed', to, withdrawalCompletedTemplate(input))
 }
 
 export function sendKycReviewedEmail(
@@ -72,7 +78,7 @@ export function sendKycReviewedEmail(
   decision: 'approved' | 'rejected',
   input: KycEmailInput,
 ) {
-  sendTemplate(
+  return sendTemplate(
     `kyc_${decision}`,
     to,
     decision === 'approved' ? kycApprovedTemplate(input) : kycRejectedTemplate(input),
@@ -83,7 +89,7 @@ export function sendReferralRewardEmail(
   to: string,
   input: ReferralRewardEmailInput,
 ) {
-  sendTemplate('referral_reward', to, referralRewardTemplate(input))
+  return sendTemplate('referral_reward', to, referralRewardTemplate(input))
 }
 
 export function scheduleTradingThanksEmail(
@@ -92,7 +98,7 @@ export function scheduleTradingThanksEmail(
 ) {
   const delayMs = 30 * 60 * 1000
   const timer = setTimeout(() => {
-    sendTemplate('trading_thanks', to, tradingThanksTemplate(input))
+    void sendTemplate('trading_thanks', to, tradingThanksTemplate(input))
   }, delayMs)
   if (
     typeof timer === 'object' &&
@@ -108,7 +114,7 @@ export function notifyWalletOrderCreated(params: {
   profile?: ProfileContact
   order: OrderRow
 }) {
-  sendWithdrawalRequestReceivedEmail(params.to ?? '', {
+  return sendWithdrawalRequestReceivedEmail(params.to ?? '', {
     name: userName(params.profile),
     orderId: params.order.id,
     usdtAmount: Number(params.order.usdt_amount),
@@ -149,7 +155,7 @@ export async function notifyDepositCreditedFromDatabase(
     const profile = profileRes.data as ProfileContact
     if (!profile?.email) return
 
-    sendDepositCreditedEmail(profile.email, {
+    await sendDepositCreditedEmail(profile.email, {
       name: userName(profile),
       amount: params.amount,
       asset: params.asset,

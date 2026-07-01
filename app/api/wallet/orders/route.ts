@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { OrderRow, PaymentSnapshot } from '@/lib/db/types'
 import { notifyWalletOrderCreated } from '@/lib/email/transactional'
@@ -228,15 +228,17 @@ export async function POST(request: Request) {
       .eq('asset', 'USDT')
       .maybeSingle()
 
-    notifyWalletOrderCreated({
-      to: user.email ?? profile?.email,
-      profile: profile
-        ? {
-            email: profile.email ?? user.email ?? '',
-            full_name: profile.full_name ?? null,
-          }
-        : null,
-      order: order as OrderRow,
+    after(() => {
+      return notifyWalletOrderCreated({
+        to: user.email ?? profile?.email,
+        profile: profile
+          ? {
+              email: profile.email ?? user.email ?? '',
+              full_name: profile.full_name ?? null,
+            }
+          : null,
+        order: order as OrderRow,
+      })
     })
 
     return NextResponse.json({

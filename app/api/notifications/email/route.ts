@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/auth/admin'
 import { formatInr } from '@/lib/db/format'
 import type { OrderRow, Profile } from '@/lib/db/types'
@@ -57,6 +57,7 @@ async function notifySelf(type: string, body: EmailNotificationBody) {
   } = await supabase.auth.getUser()
 
   if (!user?.email) return jsonError('Authentication required.', 401)
+  const userEmail = user.email
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -67,22 +68,26 @@ async function notifySelf(type: string, body: EmailNotificationBody) {
   const name = profileName(profile)
 
   if (type === 'welcome') {
-    sendWelcomeEmail({
-      email: user.email,
-      name,
+    after(() => {
+      return sendWelcomeEmail({
+        email: userEmail,
+        name,
+      })
     })
   }
 
   if (type === 'password_changed') {
-    sendPasswordChangedEmail(user.email, { name })
+    after(() => sendPasswordChangedEmail(userEmail, { name }))
   }
 
   if (type === 'referral_reward') {
-    sendReferralRewardEmail(user.email, {
-      name,
-      amount: Number(body.amount ?? 0),
-      balanceAfter: body.balanceAfter,
-      payoutRequestId: body.payoutRequestId,
+    after(() => {
+      return sendReferralRewardEmail(userEmail, {
+        name,
+        amount: Number(body.amount ?? 0),
+        balanceAfter: body.balanceAfter,
+        payoutRequestId: body.payoutRequestId,
+      })
     })
   }
 
@@ -113,12 +118,16 @@ async function notifyAdminEvent(type: string, body: EmailNotificationBody) {
     if (error || !profile?.email) {
       return jsonError('KYC user not found.', 404)
     }
+    const profileEmail = profile.email
+    const decision = body.decision
 
-    sendKycReviewedEmail(profile.email, body.decision, {
-      name: profileName(profile),
-      reviewedAt: profile.kyc_reviewed_at,
-      rejectionReason:
-        body.rejectionReason || profile.kyc_rejection_reason || undefined,
+    after(() => {
+      return sendKycReviewedEmail(profileEmail, decision, {
+        name: profileName(profile),
+        reviewedAt: profile.kyc_reviewed_at,
+        rejectionReason:
+          body.rejectionReason || profile.kyc_rejection_reason || undefined,
+      })
     })
 
     return NextResponse.json({ ok: true })
@@ -142,21 +151,24 @@ async function notifyAdminEvent(type: string, body: EmailNotificationBody) {
 
     const profile = firstProfile(order.profiles)
     if (profile?.email) {
+      const profileEmail = profile.email
       const name = profileName(profile)
-      sendWithdrawalCompletedEmail(profile.email, {
-        name,
-        orderId: order.id,
-        usdtAmount: Number(order.usdt_amount),
-        inrAmount: Number(order.inr_amount),
-        rate: Number(order.rate),
-        paymentMode: order.payment_mode,
-        status: order.status,
-        createdAt: order.created_at,
-        completedAt: order.completed_at ?? new Date().toISOString(),
-      })
-      scheduleTradingThanksEmail(profile.email, {
-        name,
-        orderId: order.id,
+      after(async () => {
+        await sendWithdrawalCompletedEmail(profileEmail, {
+          name,
+          orderId: order.id,
+          usdtAmount: Number(order.usdt_amount),
+          inrAmount: Number(order.inr_amount),
+          rate: Number(order.rate),
+          paymentMode: order.payment_mode,
+          status: order.status,
+          createdAt: order.created_at,
+          completedAt: order.completed_at ?? new Date().toISOString(),
+        })
+        scheduleTradingThanksEmail(profileEmail, {
+          name,
+          orderId: order.id,
+        })
       })
     }
 

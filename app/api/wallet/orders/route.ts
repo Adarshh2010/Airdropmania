@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import type { PaymentSnapshot } from '@/lib/db/types'
+import type { OrderRow, PaymentSnapshot } from '@/lib/db/types'
+import { notifyWalletOrderCreated } from '@/lib/email/transactional'
 import {
   getClientIp,
   jsonError,
@@ -170,7 +171,7 @@ export async function POST(request: Request) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('kyc_status')
+      .select('kyc_status, email, full_name')
       .eq('id', user.id)
       .maybeSingle()
 
@@ -226,6 +227,17 @@ export async function POST(request: Request) {
       .eq('user_id', user.id)
       .eq('asset', 'USDT')
       .maybeSingle()
+
+    notifyWalletOrderCreated({
+      to: user.email ?? profile?.email,
+      profile: profile
+        ? {
+            email: profile.email ?? user.email ?? '',
+            full_name: profile.full_name ?? null,
+          }
+        : null,
+      order: order as OrderRow,
+    })
 
     return NextResponse.json({
       order,

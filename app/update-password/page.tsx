@@ -287,6 +287,11 @@ export default function UpdatePasswordPage() {
       const { error } = await updateCurrentUserPassword(password);
       if (error) throw error;
 
+      void fetch("/api/notifications/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "password_changed" }),
+      }).catch(() => null);
       await clearClientRecoverySession();
       await signOutEverywhere().catch(() => null);
       setSuccess(true);

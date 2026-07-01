@@ -179,6 +179,14 @@ export function PendingOrdersWorkbench() {
     try {
       await updateAdminOrderStatus(orderId, status)
       if (status === 'completed') {
+        void fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'withdrawal_completed',
+            orderId,
+          }),
+        }).catch(() => null)
         void fetch('/api/notifications/telegram', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

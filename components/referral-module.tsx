@@ -166,7 +166,17 @@ export function ReferralModule() {
     setClaiming(true);
     setError(null);
     try {
-      await claimReferralRewardsToWallet();
+      const reward = await claimReferralRewardsToWallet();
+      void fetch("/api/notifications/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "referral_reward",
+          amount: reward.amount,
+          balanceAfter: reward.balance_after,
+          payoutRequestId: reward.payout_request_id,
+        }),
+      }).catch(() => null);
       setClaimStatus("credited");
       await load();
       window.setTimeout(() => setClaimStatus("idle"), 2500);

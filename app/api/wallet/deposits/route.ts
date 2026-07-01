@@ -8,6 +8,7 @@ import {
   normalizeWalletTxHash,
   walletDepositAssetLabel,
 } from '@/lib/db/wallet'
+import { notifyDepositCreditedFromDatabase } from '@/lib/email/transactional'
 import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
 import { applyWalletDepositEnvOverrides, parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
 import {
@@ -200,6 +201,15 @@ export async function POST(request: Request) {
       tx: hashForLog(txHash),
       amount: verification.amount,
       balance: Number(balance?.available_balance ?? 0),
+    })
+
+    void notifyDepositCreditedFromDatabase(supabase, {
+      userId: user.id,
+      amount: verification.amount,
+      asset: depositAsset,
+      network,
+      txHash,
+      creditedAt: new Date().toISOString(),
     })
 
     return NextResponse.json({

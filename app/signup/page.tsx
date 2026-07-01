@@ -592,6 +592,11 @@ export default function SignupPage() {
         if (data.session) {
           await activateCurrentAuthSession(data.session.access_token);
         }
+        void fetch("/api/notifications/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "welcome" }),
+        }).catch(() => null);
         const destination = data.session
           ? await Promise.race([
               resolvePostAuthRedirectClient(nextPath),
@@ -616,6 +621,11 @@ export default function SignupPage() {
 
       submitLockedRef.current = false;
       setIsLoading(false);
+      void fetch("/api/notifications/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "welcome" }),
+      }).catch(() => null);
       setRegistrationComplete(true);
     } catch (err) {
       submitLockedRef.current = false;

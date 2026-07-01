@@ -17,6 +17,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { notifyDepositCreditedFromDatabase } from '../email/transactional'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1036,7 +1037,17 @@ export async function scanForDeposits(
 
         try {
           const credited = await creditDeposit(adminSupabase, c)
-          if (credited) depositsFound++
+          if (credited) {
+            depositsFound++
+            void notifyDepositCreditedFromDatabase(adminSupabase, {
+              userId: c.userId,
+              amount: c.amount,
+              asset: c.asset,
+              network: c.network,
+              txHash: c.txHash,
+              creditedAt: new Date().toISOString(),
+            })
+          }
         } catch (err) {
           const error = err instanceof Error ? err.message : String(err)
           errors.push(`Credit error [${c.network}] tx=${c.txHash.slice(0, 16)}: ${error}`)

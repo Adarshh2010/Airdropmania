@@ -72,6 +72,15 @@ export function KycReviewPanel() {
     setError(null);
     try {
       await reviewKyc(userId, decision);
+      void fetch("/api/notifications/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "kyc_reviewed",
+          targetUserId: userId,
+          decision,
+        }),
+      }).catch(() => null);
       void fetch("/api/notifications/telegram", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

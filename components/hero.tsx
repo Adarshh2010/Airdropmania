@@ -32,7 +32,7 @@ import { APP_ROUTES } from "@/lib/domain";
 
 /* ─────────────────────────────────────────────────────────────────
    MOTION VARIANTS
-   Optimized: instant static layout on mobile viewports to ensure 120fps scrolling.
+   Optimized: compositor-only reveal animation with shorter mobile travel.
 ───────────────────────────────────────────────────────────────── */
 
 const fadeUp: Variants = {
@@ -62,6 +62,15 @@ const slideLeft: Variants = {
   }),
 };
 
+const mobileRevealContainer: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.035 },
+  },
+};
+
 /* ─────────────────────────────────────────────────────────────────
    SCROLL-REVEAL WRAPPER
 ───────────────────────────────────────────────────────────────── */
@@ -76,16 +85,21 @@ function Reveal({
   stagger?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: false, margin: "-40px" });
   const [isMobile, setIsMobile] = useState(false);
+  const inView = useInView(ref, {
+    once: isMobile,
+    margin: isMobile ? "-24px" : "-40px",
+  });
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
-  }, []);
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
 
-  if (isMobile) {
-    return <div className={className}>{children}</div>;
-  }
+    update();
+    media.addEventListener("change", update);
+
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   return (
     <motion.div
@@ -93,7 +107,9 @@ function Reveal({
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
       variants={
-        stagger
+        isMobile
+          ? mobileRevealContainer
+          : stagger
           ? { visible: { transition: { staggerChildren: 0.06 } } }
           : undefined
       }

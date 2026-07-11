@@ -159,7 +159,6 @@ const emptyOverview: WalletOverview = {
   deposits: [],
 };
 
-const manualDepositDisabledNetworks = new Set<WalletDepositNetwork>(["erc20", "sol"]);
 
 function formatInr(amount: number) {
   return amount.toLocaleString("en-IN", {
@@ -250,7 +249,7 @@ export function WalletPage() {
     () => networks.find((item) => item.id === network) ?? networks[0],
     [network],
   );
-  const manualDepositDisabled = Boolean(network && manualDepositDisabledNetworks.has(network));
+  const manualDepositDisabled = false;
 
   // Use user's HD-derived address if available, fall back to platform config
   const activeAddress = network

@@ -14,7 +14,7 @@ export function getTransactionalEmailFrom() {
     process.env.TRANSACTIONAL_EMAIL_FROM ||
     process.env.SWP_EMAIL_FROM ||
     process.env.EMAIL_FROM ||
-    'AMOTCX <support@amotcx.com>'
+    'AMOTCX <adarshupadhyay2955@gmail.com>'
   )
 }
 

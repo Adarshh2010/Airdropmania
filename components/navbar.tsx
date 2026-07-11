@@ -20,7 +20,7 @@ const navItems = [
   { label: "Transactions", href: "/transactions" },
   { label: "Calculator", href: "/#sell-usdt" },
   { label: "Developers", href: "/developers" },
-  { label: "Support", href: "/#support" },
+  { label: "Support", href: "/support" },
   { label: "FAQ", href: "/#faq" },
   { label: "Contact", href: "/#contact" },
 ];

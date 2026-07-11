@@ -142,10 +142,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href={`mailto:${SUPPORT_EMAIL}`}
+                  href="/support"
                   className="text-white/70 transition-colors hover:text-white"
                 >
-                  Email Support
+                  Support Ticket
                 </Link>
               </li>
             </ul>

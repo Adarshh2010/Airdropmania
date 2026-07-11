@@ -44,6 +44,7 @@ export default function SupportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formData, setFormData] = useState({
+    email: "",
     subject: "",
     orderId: "",
     message: "",
@@ -52,9 +53,34 @@ export default function SupportPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setIsSubmitting(false);
-    setIsSubmitted(true);
+    
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: "93a51343-5fde-4390-8c58-412a89b40acb",
+          subject: formData.subject,
+          email: formData.email,
+          order_id: formData.orderId,
+          message: formData.message,
+          from_name: "AMOTCX Support Portal",
+        }),
+      });
+
+      if (response.ok) {
+        setIsSubmitted(true);
+      } else {
+        console.error("Form submission failed");
+      }
+    } catch (error) {
+      console.error("Error submitting form", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
   const reveal = prefersReducedMotion
     ? {}
@@ -194,7 +220,7 @@ export default function SupportPage() {
                   actionLabel="New request"
                   onAction={() => {
                     setIsSubmitted(false);
-                    setFormData({ subject: "", orderId: "", message: "" });
+                    setFormData({ email: "", subject: "", orderId: "", message: "" });
                   }}
                 />
               </motion.div>
@@ -208,6 +234,20 @@ export default function SupportPage() {
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
+                <div>
+                  <Label className="dashboard-label">Email address</Label>
+                  <Input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                    placeholder="Where should we reply?"
+                    className="dashboard-field mt-2"
+                    required
+                  />
+                </div>
+
                 <div>
                   <Label className="dashboard-label">Subject</Label>
                   <Input

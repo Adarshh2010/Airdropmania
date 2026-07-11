@@ -963,7 +963,7 @@ async function fetchSolanaDeposits(walletAddress: string): Promise<DepositCandid
         let parsed: SolParsedTx | null = null
         for (const rpcUrl of uniqueValues([sig.rpcUrl, ...rpcUrls])) {
           try {
-            parsed = await solanaRpc<SolParsedTx>(rpcUrl, 'getParsedTransaction', [
+            parsed = await solanaRpc<SolParsedTx>(rpcUrl, 'getTransaction', [
               sig.signature,
               { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 },
             ])

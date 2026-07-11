@@ -360,6 +360,17 @@ export function WalletPage() {
     };
   }, [load, triggerRefresh]);
 
+  // Polling for direct deposits every 15 seconds
+  useEffect(() => {
+    if (activeView !== "deposit" || depositMode !== "direct") return;
+    
+    const intervalId = window.setInterval(() => {
+      void triggerRefresh({ background: true });
+    }, 15000);
+    
+    return () => window.clearInterval(intervalId);
+  }, [activeView, depositMode, triggerRefresh]);
+
   useEffect(() => {
     return () => {
       if (copyTimeoutRef.current) window.clearTimeout(copyTimeoutRef.current);

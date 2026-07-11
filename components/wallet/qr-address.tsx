@@ -33,19 +33,22 @@ export const QrAddress = memo(function QrAddress({
     }
   }, [address, logo]);
 
+  const qrSize = qr.modules.size;
+  const margin = 2; // minimum margin for quiet zone
+  const viewBoxSize = qrSize + margin * 2;
+  
   const pathData = useMemo(() => {
     if (!qr) return "";
-    const qrSize = qr.modules.size;
     const paths: string[] = [];
     for (let r = 0; r < qrSize; r++) {
       for (let c = 0; c < qrSize; c++) {
         if (qr.modules.get(r, c)) {
-          paths.push(`M${c},${r}h1v1h-1z`);
+          paths.push(`M${c + margin},${r + margin}h1v1h-1z`);
         }
       }
     }
     return paths.join(" ");
-  }, [qr]);
+  }, [qr, qrSize, margin]);
 
   if (!address || !qr) {
     return (
@@ -65,7 +68,7 @@ export const QrAddress = memo(function QrAddress({
   return (
     <div className={className} style={{ width: size, height: size, position: "relative" }}>
       <svg
-        viewBox={`0 0 ${qrSize} ${qrSize}`}
+        viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         className="w-full h-full"
         style={{
           borderRadius: 12,

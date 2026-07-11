@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     const network = normalizeWalletNetwork(body.network ?? '')
-    const txHash = normalizeWalletTxHash(body.txHash ?? '')
+    const txHash = normalizeWalletTxHash(body.txHash ?? '', network)
     const receiverWallet = await getWalletAddress(supabase, network)
 
     console.info('[wallet:deposit] verification requested', {

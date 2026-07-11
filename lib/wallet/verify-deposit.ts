@@ -250,9 +250,12 @@ async function verifyEvmTransfer(input: VerificationInput) {
           }
   const contract = config.contract.toLowerCase()
   const expectedReceiver = input.receiverWallet.toLowerCase()
+  const evmTxHash = input.txHash.startsWith('0x')
+    ? input.txHash.toLowerCase()
+    : `0x${input.txHash}`.toLowerCase()
 
   const receipt = (await evmRpc(config.rpcUrl, 'eth_getTransactionReceipt', [
-    input.txHash,
+    evmTxHash,
   ])) as {
     status?: string
     blockNumber?: string

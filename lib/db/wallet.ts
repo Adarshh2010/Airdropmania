@@ -54,8 +54,17 @@ export function normalizeWalletNetwork(value: string): WalletDepositNetwork {
   return network
 }
 
-export function normalizeWalletTxHash(value: string) {
-  const txHash = value.trim()
+export function normalizeWalletTxHash(value: string, network?: WalletDepositNetwork) {
+  let txHash = value.trim()
+  if (network === 'bep20' || network === 'erc20' || network === 'base') {
+    if (!txHash.startsWith('0x')) {
+      txHash = `0x${txHash}`
+    }
+    txHash = txHash.toLowerCase()
+  } else if (txHash.startsWith('0x')) {
+    txHash = txHash.toLowerCase()
+  }
+  
   if (txHash.length < 64) throw new Error('Invalid TX hash')
   if (txHash.length > 128) {
     throw new Error('Invalid TX hash')

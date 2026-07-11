@@ -33,7 +33,7 @@ export const QrAddress = memo(function QrAddress({
     }
   }, [address, logo]);
 
-  const qrSize = qr.modules.size;
+  const qrSize = qr?.modules?.size ?? 0;
   const margin = 2; // minimum margin for quiet zone
   const viewBoxSize = qrSize + margin * 2;
   
@@ -62,8 +62,6 @@ export const QrAddress = memo(function QrAddress({
       </div>
     );
   }
-
-  const qrSize = qr.modules.size;
 
   return (
     <div className={className} style={{ width: size, height: size, position: "relative" }}>

@@ -61,10 +61,10 @@ const EVM_DEFAULT_LOGS_RANGE_CONCURRENCY = 4
 const EVM_MIN_ADAPTIVE_LOGS_BLOCK_RANGE = 10
 const EVM_CHAIN_LOGS_MAX_BLOCK_RANGE_DEFAULTS: Record<string, number> = {
   base: 1000,
-  bep20: 100,
+  bep20: 10,
 }
 const EVM_CHAIN_LOGS_RANGE_CONCURRENCY_DEFAULTS: Record<string, number> = {
-  bep20: 1,
+  bep20: 3,
 }
 
 // ---------------------------------------------------------------------------
@@ -202,7 +202,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 18,
     chunkSize: 1000,
     fallbackChunkSize: 100,
-    fallbackScanDepth: 100,
+    fallbackScanDepth: 300,
   },
   {
     key: 'erc20',
@@ -220,7 +220,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 6,
     chunkSize: 100,
     fallbackChunkSize: 100,
-    fallbackScanDepth: 100,
+    fallbackScanDepth: 300,
   },
   {
     key: 'base',
@@ -236,7 +236,7 @@ export const EVM_CHAIN_CONFIGS: Array<{
     defaultDecimals: 6,
     chunkSize: 1000,
     fallbackChunkSize: 1000,
-    fallbackScanDepth: 100,
+    fallbackScanDepth: 1000,
   },
 ]
 

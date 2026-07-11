@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const scanStartedAt = performance.now()
-    const result = await scanForDeposits(adminSupabase, user.id, 20_000)
+    const result = await scanForDeposits(adminSupabase, user.id, undefined)
     const scanDurationMs = Math.round(performance.now() - scanStartedAt)
 
     console.info('[refresh-balances] scan complete', {

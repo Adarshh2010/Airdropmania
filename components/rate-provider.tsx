@@ -34,7 +34,6 @@ type RateContextValue = {
 
 const RateContext = createContext<RateContextValue | null>(null);
 const CHANNEL_NAME = "airdrop-mania-rate";
-const RATE_DISPLAY_RESET_MS = 7000;
 const LIVE_RATE_TIMEOUT_MS = 1200;
 const LIVE_RATE_URLS = [
   "https://open.er-api.com/v6/latest/USD",
@@ -259,16 +258,7 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
     };
   }, [applySettings]);
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const current = settingsRef.current;
-      const baseRate = resolveRateFromSettings(current);
-      const fluctuation =
-        current.mode === "default" ? Math.random() * 0.4 - 0.2 : 0;
-      setDisplayRate(Math.max(0, baseRate + fluctuation));
-    }, RATE_DISPLAY_RESET_MS);
-    return () => window.clearInterval(id);
-  }, []);
+
 
   const saveRateMode = useCallback(
     async ({ mode, customRate }: { mode: RateMode; customRate: number }) => {

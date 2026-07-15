@@ -1,7 +1,7 @@
 import { resolvePostAuthRedirect } from '@/lib/auth/post-auth-redirect'
 import { createClient } from '@/lib/supabase/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { sessionFingerprintSeed } from '@/lib/auth/session-fingerprint'
 import {
@@ -9,6 +9,8 @@ import {
   normalizeReferralCode,
 } from '@/lib/referrals/config'
 import { attachReferralCodeForUser } from '@/lib/referrals/attach'
+import { sendWelcomeEmail } from '@/lib/email/transactional'
+
 
 function hashSessionToken(token: string) {
   return createHash('sha256').update(sessionFingerprintSeed(token)).digest('hex')
@@ -106,6 +108,17 @@ export async function GET(request: NextRequest) {
         .update({ full_name: displayName })
         .eq('id', session.user.id)
     }
+  }
+
+  // Send welcome email if this is a new signup (created within the last 60 seconds)
+  const isNewUser = new Date(session.user.created_at).getTime() > Date.now() - 60_000
+  if (isNewUser && session.user.email) {
+    const finalName = displayName || session.user.email.split('@')[0]
+    after(() => {
+      return sendWelcomeEmail({ email: session.user.email, name: finalName }).catch((err) => {
+        console.error('[auth:callback] welcome email failed', err)
+      })
+    })
   }
 
   const referralCode =

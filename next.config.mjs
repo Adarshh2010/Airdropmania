@@ -60,6 +60,20 @@ const nextConfig = {
       },
     ]
   },
+  async redirects() {
+    return [
+      {
+        source: '/support/telegram',
+        destination: 'https://t.me/amotcxCS',
+        permanent: false,
+      },
+      {
+        source: '/support/whatsapp',
+        destination: 'https://wa.me/919289835833?text=Hi%20AMOTCX%20Support%2C%20I%20need%20help%20with%20my%20account.',
+        permanent: false,
+      },
+    ]
+  },
 }
 
 export default nextConfig

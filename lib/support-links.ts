@@ -5,8 +5,6 @@ export const SUPPORT_EMAIL = "support@amotcx.com"
 
 export const TELEGRAM_SUPPORT_HANDLE = "@amotcxCS"
 
-export const TELEGRAM_SUPPORT_URL = "https://t.me/amotcxCS"
+export const TELEGRAM_SUPPORT_URL = "https://amotcx.com/support/telegram"
 
-export const WHATSAPP_SUPPORT_URL = `https://wa.me/919289835833?text=${encodeURIComponent(
-  SUPPORT_MESSAGE,
-)}`
+export const WHATSAPP_SUPPORT_URL = "https://amotcx.com/support/whatsapp"

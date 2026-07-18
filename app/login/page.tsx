@@ -15,7 +15,14 @@ import { AuthLoadingOverlay } from "@/components/auth-loading-overlay";
 import { BrandMark } from "@/components/brand-mark";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MARKETING_BASE_URL } from "@/lib/domain";
-import { prepareReferralForOAuth } from "@/lib/referrals/config";
+import {
+  prepareReferralForOAuth,
+  normalizeReferralCode,
+  readReferralCookie,
+  REFERRAL_STORAGE_KEY,
+  writeReferralCookie,
+} from "@/lib/referrals/config";
+import { attachReferralCodeForCurrentUser } from "@/lib/db/referrals";
 import { AuthMethodDivider, GoogleAuthButton } from "@/components/google-auth-button";
 
 /* ─── variants ──────────────────────────────────────────────── */
@@ -249,6 +256,7 @@ export default function LoginPage() {
   const [registeredBanner, setRegisteredBanner] = useState(false);
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [shakeKey, setShakeKey] = useState(0);
+  const [referralCode, setReferralCode] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -257,6 +265,20 @@ export default function LoginPage() {
     if (params.get("registered") === "1") setRegisteredBanner(true);
     if (params.get("oauth_error") === "1") {
       setAuthError("Google sign-in could not be completed. Please try again.");
+    }
+    
+    const urlReferral = normalizeReferralCode(params.get("ref"));
+    const storedReferral = normalizeReferralCode(
+      window.localStorage.getItem(REFERRAL_STORAGE_KEY)
+    );
+    const cookieReferral = readReferralCookie();
+    if (urlReferral || storedReferral || cookieReferral) {
+      const code = urlReferral || storedReferral || cookieReferral;
+      setReferralCode(code || "");
+      if (code) {
+        window.localStorage.setItem(REFERRAL_STORAGE_KEY, code);
+        writeReferralCookie(code);
+      }
     }
   }, []);
 
@@ -289,6 +311,11 @@ export default function LoginPage() {
         setAuthError("Session could not be started. Please try again.");
         setShakeKey((k) => k + 1);
         return;
+      }
+
+      const normalizedReferral = normalizeReferralCode(referralCode);
+      if (normalizedReferral) {
+        await attachReferralCodeForCurrentUser(normalizedReferral).catch(() => null);
       }
 
       await activateCurrentAuthSession(data.session.access_token);

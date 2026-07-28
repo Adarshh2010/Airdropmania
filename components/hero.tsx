@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Headphones,
   CheckCircle,
+  CheckCircle2,
   BadgeCheck,
   Building2,
   Smartphone,
@@ -23,6 +24,8 @@ import {
   BriefcaseBusiness,
   Store,
   WalletCards,
+  LockKeyhole,
+  Send,
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
 import { LiveRatePreview, LiveRateText } from "@/components/live-rate-text";
@@ -482,38 +485,119 @@ function HeroSection() {
    1. SETTLEMENT FLOW
 ───────────────────────────────────────────────────────────────── */
 
+/* ─────────────────────────────────────────────────────────────────
+   1. SETTLEMENT FLOW STEP GRAPHICS (Matching Reference Image 1)
+───────────────────────────────────────────────────────────────── */
+
+function DepositUsdtGraphic() {
+  return (
+    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex items-center justify-center overflow-hidden">
+      <div className="relative flex items-center justify-center">
+        <div className="w-16 h-12 bg-[#34d399]/90 dark:bg-emerald-600 rounded-xl border border-emerald-400 dark:border-emerald-500 shadow-xs flex items-center justify-end pr-2">
+          <div className="w-4 h-6 bg-[#059669] rounded-l-md border-l border-t border-b border-emerald-400 flex items-center justify-center">
+            <div className="w-1.5 h-1.5 rounded-full bg-white shadow-xs" />
+          </div>
+        </div>
+        <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-[#16a34a] text-white font-bold text-xs flex items-center justify-center shadow-md border-2 border-white dark:border-neutral-900">
+          ₮
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DepositCreditGraphic() {
+  return (
+    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
+      <div className="relative w-10 h-10 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shadow-xs">
+        <div className="w-7 h-7 rounded-lg bg-[#16a34a] text-white flex items-center justify-center shadow-xs">
+          <CheckCircle2 className="w-4 h-4" />
+        </div>
+      </div>
+      <div className="w-24 h-4 rounded-full bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-800 px-2 flex items-center justify-between shadow-xs">
+        <div className="flex items-center gap-1">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+          <div className="w-8 h-1 rounded-full bg-emerald-200 dark:bg-emerald-800" />
+        </div>
+        <span className="text-[8px] font-bold text-[#16a34a]">✓</span>
+      </div>
+    </div>
+  );
+}
+
+function CreateOrderGraphic() {
+  return (
+    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col justify-between overflow-hidden">
+      <div className="flex items-center gap-1 mb-1">
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+      </div>
+      <div className="space-y-1.5">
+        <div className="w-3/4 h-2 rounded-full bg-emerald-200/80 dark:bg-emerald-800/50" />
+        <div className="w-1/2 h-2 rounded-full bg-emerald-200/60 dark:bg-emerald-800/40" />
+      </div>
+      <div className="flex justify-between items-end mt-1">
+        <div className="w-6 h-6 rounded-lg bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shadow-xs">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
+        </div>
+        <div className="w-12 h-4 rounded-md bg-[#16a34a] text-white text-[8px] font-bold flex items-center justify-center shadow-xs">
+          Order
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReceiveInrGraphic() {
+  return (
+    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col justify-between overflow-hidden">
+      <div className="flex items-center gap-1 mb-1">
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
+      </div>
+      <div className="space-y-1.5">
+        <div className="w-4/5 h-2 rounded-full bg-emerald-200/80 dark:bg-emerald-800/50" />
+        <div className="w-3/5 h-2 rounded-full bg-emerald-200/60 dark:bg-emerald-800/40" />
+      </div>
+      <div className="flex justify-end items-center mt-1">
+        <div className="w-6 h-6 rounded-full bg-[#16a34a] text-white flex items-center justify-center shadow-xs">
+          <CheckCircle2 className="w-3.5 h-3.5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const flowSteps = [
   {
     num: "01",
-    icon: FileTextIcon,
-    title: "Create order",
-    desc: "Enter amount. Preview rate instantly.",
-    accent: "bg-[#e8fff1] text-[#16c964] border border-[#b6f3cc]",
-    
-  },
-  {
-    num: "02",
     icon: Wallet2,
     title: "Deposit USDT",
     desc: "Add USDT to your AMOTCX wallet.",
-    accent: "bg-blue-50 text-blue-600",
-    
+    Graphic: DepositUsdtGraphic,
+  },
+  {
+    num: "02",
+    icon: Shield,
+    title: "Deposit credit",
+    desc: "Network confirmation is checked.",
+    Graphic: DepositCreditGraphic,
   },
   {
     num: "03",
-    icon: Wallet2,
-    title: "We verify",
-    desc: "Network confirmation is checked.",
-    accent: "bg-emerald-50 text-emerald-600",
-    
+    icon: FileTextIcon,
+    title: "Create order",
+    desc: "Enter amount. Preview rate instantly.",
+    Graphic: CreateOrderGraphic,
   },
   {
     num: "04",
-    icon: BadgeIndianRupeeIcon,
+    icon: Send,
     title: "Receive payments",
     desc: "Track payout to your account.",
-    accent: "bg-amber-50 text-amber-600",
-    
+    Graphic: ReceiveInrGraphic,
   },
 ];
 
@@ -525,17 +609,14 @@ function SettlementFlow() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-accent/10 rounded-full blur-[56px] pointer-events-none" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
-        <Reveal className="text-center mb-10 sm:mb-14">
-          <motion.div variants={fadeUp} custom={0}>
-           
-          </motion.div>
+        <Reveal className="text-center mb-12 sm:mb-16">
           <motion.h2
             variants={fadeUp}
             custom={1}
             className="font-display text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.028em] leading-[1.06]"
           >
             Settlement in{" "}
-            <span className="gradient-text">four clean steps</span>
+            <span className="text-[#16a34a] font-bold">four clean steps</span>
           </motion.h2>
           <motion.p
             variants={fadeUp}
@@ -544,53 +625,79 @@ function SettlementFlow() {
           >
             A clear path from deposit to payout.
           </motion.p>
+          <motion.div
+            variants={fadeUp}
+            custom={3}
+            className="w-10 h-1 bg-[#16a34a] rounded-full mx-auto mt-3"
+          />
         </Reveal>
 
         <Reveal stagger className="relative">
           {/* Desktop connector line */}
-          <div className="absolute top-[3.25rem] left-[12.5%] right-[12.5%] h-px bg-border hidden lg:block" />
+          <div className="absolute top-[4.5rem] left-[10%] right-[10%] h-[2px] border-t-2 border-dashed border-emerald-200 dark:border-emerald-900/60 hidden lg:block z-0 pointer-events-none" />
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Connected dots on desktop */}
+          <div className="absolute top-[4.5rem] left-[31.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
+          <div className="absolute top-[4.5rem] left-[56.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
+          <div className="absolute top-[4.5rem] left-[81.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
             {flowSteps.map((step, i) => {
               const Icon = step.icon;
+              const StepGraphic = step.Graphic;
               return (
                 <motion.div
                   key={step.num}
                   variants={fadeIn}
                   custom={i}
-                  className="group premium-card hover-lift rounded-2xl p-4 sm:p-6 flex flex-col gap-4 relative overflow-hidden"
+                  className="group premium-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
                 >
-                  <span className="absolute top-3 right-4 text-5xl font-bold font-display text-foreground/[0.04] select-none leading-none pointer-events-none">
-                    {step.num}
-                  </span>
-                  <div className="relative">
-                    <span
-                      className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center ring-1 ring-accent/15 group-hover:bg-accent/20 transition-colors">
-                    
-                      <Icon className="w-5 h-5" />
-                    </span>
-                    <span
-                      className="absolute -bottom-[1.85rem] left-1/2 hidden size-3 -translate-x-1/2 rounded-full ring-4 ring-background lg:flex"
-                    />
+                  <div>
+                    {/* Top Row: Icon Badge + Step Number */}
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-11 h-11 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/80 text-[#16a34a] dark:text-emerald-400 flex items-center justify-center shadow-xs ring-1 ring-emerald-200/50 dark:ring-emerald-800/40">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-3xl sm:text-4xl font-extrabold font-display text-neutral-300 dark:text-emerald-900/50 select-none tracking-tight">
+                        {step.num}
+                      </span>
+                    </div>
+
+                    {/* Small Green Accent Line */}
+                    <div className="w-6 h-[3px] bg-[#16a34a] rounded-full my-3.5" />
+
+                    {/* Content */}
+                    <div>
+                      <h3 className="font-bold text-foreground text-lg tracking-[-0.02em] leading-snug">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                        {step.desc}
+                      </p>
+                    </div>
                   </div>
-                  <div className="mt-2">
-                    <p className="font-semibold text-foreground tracking-[-0.02em] leading-snug">
-                      {step.title}
-                    </p>
-                    <p className="mt-1.5 text-sm text-muted-foreground leading-[1.6]">
-                      {step.desc}
-                    </p>
-                  </div>
-                  <div className="mt-auto flex items-center gap-1 text-xs font-bold text-accent opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                    Step {i + 1} <ChevronRight className="w-3.5 h-3.5" />
-                  </div>
+
+                  {/* Graphic Illustration */}
+                  <StepGraphic />
                 </motion.div>
               );
             })}
           </div>
-        </Reveal>
+
+          {/* Security Pill Badge */}
+          <motion.div
+            variants={fadeUp}
+            custom={5}
+            className="mt-10 sm:mt-12 flex justify-center"
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-200/90 dark:border-emerald-800/40 bg-emerald-50/70 dark:bg-emerald-950/40 px-5 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-300 shadow-xs">
+              <LockKeyhole className="w-4 h-4 text-[#16a34a] shrink-0" />
+              <span>Your funds are safe and secure with enterprise-grade protection.</span>
             </div>
-  </section>
+          </motion.div>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 

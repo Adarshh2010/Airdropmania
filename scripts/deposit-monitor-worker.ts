@@ -25,6 +25,9 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
   },
 })
 
+const POLL_INTERVAL_MS = Number(process.env.DEPOSIT_MONITOR_INTERVAL_MS ?? 15_000)
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 process.on('uncaughtException', (error) => {
   console.error('[deposit-monitor] uncaught exception', error)
 })
@@ -33,21 +36,34 @@ process.on('unhandledRejection', (error) => {
 })
 
 async function main() {
-  console.info('[deposit-monitor] starting one-shot on-demand scan')
-  const result = await scanForDeposits(supabase)
-  console.info('[deposit-monitor] one-shot scan complete', {
-    scanned: result.scanned,
-    depositsFound: result.depositsFound,
-    scannedNetworks: result.scannedNetworks,
-    errors: result.errors,
-    networkErrors: result.networkErrors.map((item) => ({
-      network: item.network,
-      error: item.error,
-    })),
+  console.info('[deposit-monitor] starting monitoring loop', {
+    intervalMs: POLL_INTERVAL_MS,
   })
+
+  while (true) {
+    try {
+      const result = await scanForDeposits(supabase)
+      console.info('[deposit-monitor] scan complete', {
+        scanned: result.scanned,
+        depositsFound: result.depositsFound,
+        scannedNetworks: result.scannedNetworks,
+        errors: result.errors,
+        networkErrors: result.networkErrors.map((item) => ({
+          network: item.network,
+          error: item.error,
+        })),
+      })
+    } catch (error) {
+      console.error('[deposit-monitor] scan failed', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+      })
+    }
+
+    await delay(POLL_INTERVAL_MS)
+  }
 }
 
 main().catch((error) => {
-  console.error('[deposit-monitor] one-shot scan failed', error)
+  console.error('[deposit-monitor] startup failed', error)
   process.exit(1)
 })

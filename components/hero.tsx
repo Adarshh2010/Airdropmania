@@ -508,9 +508,9 @@ const flowSteps = [
   {
     num: "04",
     title: "Receive Fiat",
-    desc: "Disbursement executes straight to your verified domestic bank account or UPI ID with instant tracking.",
+    desc: "Disbursement executes straight to your verified domestic bank account, UPI ID, or CDM cash deposit.",
     channel: "Disbursement",
-    tag: "IMPS / UPI Rail",
+    tag: "IMPS • UPI • CDM",
   },
 ];
 
@@ -523,10 +523,6 @@ function SettlementFlow() {
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <Reveal className="text-center mb-10 sm:mb-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-white/80 dark:bg-white/[0.04] dark:border-white/10 px-3.5 py-1 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur-sm mb-3.5">
-            <span className="size-1.5 rounded-full bg-sidebar-primary dark:bg-emerald-400" />
-            <span>Execution Workflow</span>
-          </div>
           <motion.h2
             variants={fadeUp}
             custom={1}

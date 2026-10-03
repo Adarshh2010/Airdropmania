@@ -480,338 +480,113 @@ function HeroSection() {
 }
 
 /* ────────────────────────────────────────────────────────────────
-   1. SETTLEMENT FLOW
+   1. SETTLEMENT FLOW (Minimal, authentic fintech steps)
 ──────────────────────────────────────────────────────────────── */
-
-/* ────────────────────────────────────────────────────────────────
-   1. SETTLEMENT FLOW STEP GRAPHICS (Matching Reference Image 1)
-──────────────────────────────────────────────────────────────── */
-
-function DepositUsdtGraphic() {
-  return (
-    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex items-center justify-center overflow-hidden">
-      <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#dcfce7]/80 to-transparent dark:from-emerald-900/40" />
-      <div className="relative flex items-center justify-center">
-        <div className="w-16 h-12 bg-[#34d399]/90 dark:bg-emerald-600 rounded-xl border border-emerald-400 dark:border-emerald-500 shadow-xs flex items-center justify-end pr-2">
-          <div className="w-4 h-6 bg-[#059669] rounded-l-md border-l border-t border-b border-emerald-400 flex items-center justify-center">
-            <div className="w-1.5 h-1.5 rounded-full bg-white shadow-xs" />
-          </div>
-        </div>
-        <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-[#16a34a] text-white font-bold text-xs flex items-center justify-center shadow-md border-2 border-white dark:border-neutral-900">
-          ₮
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DepositCreditGraphic() {
-  return (
-    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
-      <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#dcfce7]/80 to-transparent dark:from-emerald-900/40" />
-      <div className="relative w-10 h-10 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shadow-xs">
-        <div className="w-7 h-7 rounded-lg bg-[#16a34a] text-white flex items-center justify-center shadow-xs">
-          <CheckCircle2 className="w-4 h-4" />
-        </div>
-      </div>
-      <div className="w-24 h-4 rounded-full bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-800 px-2 flex items-center justify-between shadow-xs">
-        <div className="flex items-center gap-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
-          <div className="w-8 h-1 rounded-full bg-emerald-200 dark:bg-emerald-800" />
-        </div>
-        <span className="text-[8px] font-bold text-[#16a34a]">✓</span>
-      </div>
-    </div>
-  );
-}
-
-function CreateOrderGraphic() {
-  return (
-    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col justify-between overflow-hidden">
-      <div className="flex items-center gap-1 mb-1">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-      </div>
-      <div className="space-y-1.5">
-        <div className="w-3/4 h-2 rounded-full bg-emerald-200/80 dark:bg-emerald-800/50" />
-        <div className="w-1/2 h-2 rounded-full bg-emerald-200/60 dark:bg-emerald-800/40" />
-      </div>
-      <div className="flex justify-between items-end mt-1">
-        <div className="w-6 h-6 rounded-lg bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shadow-xs">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
-        </div>
-        <div className="w-12 h-4 rounded-md bg-[#16a34a] text-white text-[8px] font-bold flex items-center justify-center shadow-xs">
-          Order
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ReceiveInrGraphic() {
-  return (
-    <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col justify-between overflow-hidden">
-      <div className="flex items-center gap-1 mb-1">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-300 dark:bg-emerald-700" />
-      </div>
-      <div className="space-y-1.5">
-        <div className="w-4/5 h-2 rounded-full bg-emerald-200/80 dark:bg-emerald-800/50" />
-        <div className="w-3/5 h-2 rounded-full bg-emerald-200/60 dark:bg-emerald-800/40" />
-      </div>
-      <div className="flex justify-end items-center mt-1">
-        <div className="w-6 h-6 rounded-full bg-[#16a34a] text-white flex items-center justify-center shadow-xs">
-          <CheckCircle2 className="w-3.5 h-3.5" />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const flowSteps = [
   {
     num: "01",
-    icon: Wallet2,
     title: "Deposit USDT",
-    desc: "Add USDT to your AMOTCX wallet.",
-    Graphic: DepositUsdtGraphic,
+    desc: "Send USDT to your dedicated address or connect your Web3 wallet across 5 supported networks.",
+    channel: "Multi-Chain",
+    tag: "EVM • TRC20 • SOL",
   },
   {
     num: "02",
-    icon: Shield,
-    title: "Deposit credit",
-    desc: "Network confirmation is checked.",
-    Graphic: DepositCreditGraphic,
+    title: "Direct Verification",
+    desc: "Automated blockchain consensus confirms your transfer. Balance credits with zero manual delays.",
+    channel: "Automated",
+    tag: "Node Confirmed",
   },
   {
     num: "03",
-    icon: FileTextIcon,
-    title: "Create order",
-    desc: "Enter amount. Preview rate instantly.",
-    Graphic: CreateOrderGraphic,
+    title: "Lock Live Rate",
+    desc: "Preview your exact conversion rate with guaranteed zero slippage before placing your order.",
+    channel: "Guaranteed",
+    tag: "0.00% Slippage",
   },
   {
     num: "04",
-    icon: Send,
-    title: "Receive payments",
-    desc: "Track payout to your account.",
-    Graphic: ReceiveInrGraphic,
+    title: "Receive Fiat",
+    desc: "Disbursement executes straight to your verified domestic bank account or UPI ID with instant tracking.",
+    channel: "Disbursement",
+    tag: "IMPS / UPI Rail",
   },
 ];
 
 function SettlementFlow() {
   return (
-    <section id="features" className="home-section home-section-soft home-section-divider relative scroll-mt-24 py-16 sm:py-24 overflow-hidden">
-      <div className="absolute inset-0 mesh-bg opacity-60" />
+    <section id="features" className="home-section home-section-soft home-section-divider relative scroll-mt-24 py-14 sm:py-20 overflow-hidden">
+      <div className="absolute inset-0 mesh-bg opacity-40" />
       <GridTexture />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-accent/10 rounded-full blur-[56px] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[180px] bg-sidebar-primary/5 dark:bg-emerald-400/5 rounded-full blur-[64px] pointer-events-none" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
-        <Reveal className="text-center mb-12 sm:mb-16">
+        <Reveal className="text-center mb-10 sm:mb-14">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-white/80 dark:bg-white/[0.04] dark:border-white/10 px-3.5 py-1 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur-sm mb-3.5">
+            <span className="size-1.5 rounded-full bg-sidebar-primary dark:bg-emerald-400" />
+            <span>Execution Workflow</span>
+          </div>
           <motion.h2
             variants={fadeUp}
             custom={1}
-            className="font-display text-[1.9rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.028em] leading-[1.06]"
+            className="font-display text-[1.85rem] sm:text-4xl lg:text-5xl font-[760] text-foreground tracking-[-0.028em] leading-[1.08]"
           >
             Settlement in{" "}
-            <span className="text-[#16a34a] font-bold">four clean steps</span>
+            <span className="text-sidebar-primary dark:text-emerald-400 font-bold">four clean steps</span>
           </motion.h2>
           <motion.p
             variants={fadeUp}
             custom={2}
-            className="mt-3 text-base sm:text-lg text-muted-foreground max-w-lg mx-auto leading-[1.6]"
+            className="mt-3 text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed"
           >
-            A clear path from deposit to payout.
+            A direct, transparent path from digital asset deposit to verified domestic payout.
           </motion.p>
-          <motion.div
-            variants={fadeUp}
-            custom={3}
-            className="w-10 h-1 bg-[#16a34a] rounded-full mx-auto mt-3"
-          />
         </Reveal>
 
         <Reveal stagger className="relative">
-          <div className="absolute top-[4.5rem] left-[10%] right-[10%] h-[2px] border-t-2 border-dashed border-emerald-200 dark:border-emerald-900/60 hidden lg:block z-0 pointer-events-none" />
-          <div className="absolute top-[4.5rem] left-[31.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
-          <div className="absolute top-[4.5rem] left-[56.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
-          <div className="absolute top-[4.5rem] left-[81.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
-            {flowSteps.map((step, i) => {
-              const Icon = step.icon;
-              const StepGraphic = step.Graphic;
-              return (
-                <motion.div
-                  key={step.num}
-                  variants={fadeIn}
-                  custom={i}
-                  className="group premium-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/80 text-[#16a34a] dark:text-emerald-400 flex items-center justify-center shadow-xs ring-1 ring-emerald-200 dark:ring-emerald-900/60">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-3xl sm:text-4xl font-extrabold font-display text-neutral-300 dark:text-emerald-900/50 select-none tracking-tight">
-                        {step.num}
-                      </span>
-                    </div>
-
-                    <div className="w-6 h-[3px] bg-[#16a34a] rounded-full my-3.5" />
-
-                    <div>
-                      <h3 className="font-bold text-foreground text-lg tracking-[-0.02em] leading-snug">
-                        {step.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        {step.desc}
-                      </p>
-                    </div>
+          {/* Responsive Layout: Smooth snap-scroll on mobile, balanced 4-col grid on desktop */}
+          <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:px-0">
+            {flowSteps.map((step, i) => (
+              <motion.div
+                key={step.num}
+                variants={fadeIn}
+                custom={i}
+                className="group relative flex w-[78vw] max-w-[280px] shrink-0 snap-center flex-col justify-between rounded-2xl border border-border/70 bg-white/75 p-5 shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sidebar-primary/25 hover:shadow-md dark:border-white/10 dark:bg-[#111820]/75 dark:hover:border-emerald-500/25 sm:w-auto sm:max-w-none sm:p-6"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-lg border border-border/60 bg-neutral-100/80 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-muted-foreground dark:border-white/10 dark:bg-white/[0.04]">
+                      STEP {step.num}
+                    </span>
+                    <span className="font-mono text-[10px] font-medium text-muted-foreground/70">
+                      {step.channel}
+                    </span>
                   </div>
 
-                  <StepGraphic />
-                </motion.div>
-              );
-            })}
+                  <h3 className="mt-4 text-base sm:text-lg font-bold text-foreground tracking-tight leading-snug">
+                    {step.title}
+                  </h3>
+
+                  <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    {step.desc}
+                  </p>
+                </div>
+
+                <div className="mt-5 pt-3.5 border-t border-border/50 dark:border-white/5 flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-muted-foreground/70">Status</span>
+                  <span className="font-semibold text-sidebar-primary dark:text-emerald-400">
+                    {step.tag}
+                  </span>
+                </div>
+              </motion.div>
+            ))}
           </div>
 
-          {/* Designer Settlement Assurance Architecture Console */}
-          <motion.div
-            variants={fadeUp}
-            custom={5}
-            className="mt-12 sm:mt-16 w-full max-w-5xl mx-auto"
-          >
-            <div className="relative overflow-hidden rounded-[2rem] border border-border/80 bg-white/85 dark:bg-[#111820]/90 dark:border-white/10 p-6 sm:p-8 backdrop-blur-xl shadow-[0_24px_70px_-30px_rgba(15,23,42,0.18)] dark:shadow-[0_24px_70px_-30px_rgba(0,0,0,0.7)] hover:border-emerald-500/30 transition-all duration-300">
-              {/* Subtle top hairline accent */}
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/80 to-transparent" />
-
-              {/* Protocol Header Bar: Live Network Status & Execution Metric */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/60 dark:border-white/10">
-                <div className="flex items-center gap-3">
-                  <span className="relative flex size-2.5 items-center justify-center">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex size-2 rounded-full bg-[#16a34a]" />
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-foreground">
-                      Protocol Settlement Architecture
-                    </span>
-                    <span className="hidden sm:inline-block text-[11px] text-muted-foreground/50">
-                      /
-                    </span>
-                    <span className="hidden sm:inline-block text-[11px] font-mono text-muted-foreground">
-                      Automated Ledger Clearing
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1 text-[10px] font-mono font-bold tracking-wider uppercase text-[#16a34a] dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs">
-                    Deterministic T+0 Execution
-                  </span>
-                </div>
-              </div>
-
-              {/* 3 Balanced Protocol Assurance Pillars (Pure Typographic Designer Layout) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 pt-6">
-                {/* Pillar 1: Rate Integrity */}
-                <div className="flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                        01 // Rate Integrity
-                      </span>
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                        0.00% Slip
-                      </span>
-                    </div>
-                    <h4 className="mt-2 text-base font-bold text-foreground tracking-tight">
-                      Quotation Rate Lock
-                    </h4>
-                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                      The conversion rate agreed at order initiation remains permanently locked throughout block confirmation and payout dispatch.
-                    </p>
-                  </div>
-                  <div className="pt-2 text-[10px] font-mono text-muted-foreground/75 tracking-tight border-t border-border/40 dark:border-white/5">
-                    SLIPPAGE POLICY: ABSOLUTE ZERO
-                  </div>
-                </div>
-
-                {/* Pillar 2: Verification Engine */}
-                <div className="flex flex-col justify-between space-y-3 md:border-x md:border-border/60 md:dark:border-white/10 md:px-6">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                        02 // Verification
-                      </span>
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                        5 Networks
-                      </span>
-                    </div>
-                    <h4 className="mt-2 text-base font-bold text-foreground tracking-tight">
-                      Direct Node Consensus
-                    </h4>
-                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                      Deposits are confirmed directly via automated node observation across BNB, Base, TRON, Ethereum, and Solana networks.
-                    </p>
-                  </div>
-                  <div className="pt-2 text-[10px] font-mono text-muted-foreground/75 tracking-tight border-t border-border/40 dark:border-white/5">
-                    CONSENSUS: MULTI-CHAIN OBSERVED
-                  </div>
-                </div>
-
-                {/* Pillar 3: Finality */}
-                <div className="flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                        03 // Finality
-                      </span>
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                        &lt; 90s Avg
-                      </span>
-                    </div>
-                    <h4 className="mt-2 text-base font-bold text-foreground tracking-tight">
-                      Direct Rail Disbursement
-                    </h4>
-                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                      Payouts disburse immediately to verified domestic banking destinations and UPI addresses with full transactional reconciliation.
-                    </p>
-                  </div>
-                  <div className="pt-2 text-[10px] font-mono text-muted-foreground/75 tracking-tight border-t border-border/40 dark:border-white/5">
-                    DISBURSEMENT: VERIFIED RECONCILED
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Telemetry Strip */}
-              <div className="mt-6 pt-5 border-t border-border/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-[11px] text-muted-foreground">
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    Settlement Engine Online
-                  </span>
-                  <span className="hidden sm:inline text-muted-foreground/40">•</span>
-                  <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/80">
-                    AUDITED TRANSACTION TRAIL
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 font-mono text-[10px] text-muted-foreground/90">
-                  <span>BNB</span>
-                  <span>•</span>
-                  <span>BASE</span>
-                  <span>•</span>
-                  <span>TRON</span>
-                  <span>•</span>
-                  <span>ETH</span>
-                  <span>•</span>
-                  <span>SOL</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+          {/* Mobile Swipe Hint */}
+          <div className="mt-3 flex items-center justify-center gap-1.5 sm:hidden text-[10px] font-mono text-muted-foreground/60">
+            <span>SWIPE TO VIEW ALL 4 STEPS</span>
+          </div>
         </Reveal>
       </div>
     </section>

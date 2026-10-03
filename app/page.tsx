@@ -32,7 +32,7 @@ export default function HomePage() {
         <FAQ />
       </section>
 
-      <section id="contact" className="mobile-scroll-reveal scroll-mt-24">
+      <section id="contact" className="scroll-mt-24">
         <Footer />
       </section>
     </main>

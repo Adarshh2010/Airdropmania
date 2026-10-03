@@ -1386,6 +1386,14 @@ html {
   }
 }
 
+footer,
+[id="contact"] {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+
 
 @keyframes mobile-menu-backdrop-in {
   from {

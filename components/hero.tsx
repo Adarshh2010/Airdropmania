@@ -24,7 +24,6 @@ import {
   BriefcaseBusiness,
   Store,
   WalletCards,
-  LockKeyhole,
   Send,
 } from "lucide-react";
 import { LiveSettlements } from "@/components/live-settlements";
@@ -33,10 +32,10 @@ import { SwpHomeSection } from "@/components/swp-home-section";
 import { TELEGRAM_SUPPORT_URL } from "@/lib/support-links";
 import { APP_ROUTES } from "@/lib/domain";
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    MOTION VARIANTS
    Optimized: compositor-only reveal animation with shorter mobile travel.
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 16, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
@@ -74,9 +73,9 @@ const mobileRevealContainer: Variants = {
   },
 };
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    SCROLL-REVEAL WRAPPER
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 function Reveal({
   children,
@@ -123,9 +122,9 @@ function Reveal({
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    SHARED PRIMITIVES — exact match to original hero
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 const Button = ({
   children,
@@ -167,9 +166,9 @@ function GridTexture() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    ORIGINAL HERO INTERNALS — zero changes
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 const trustStats = [
   {
@@ -299,7 +298,7 @@ export function DashboardMockup() {
         initial={{ opacity: 0, y: 20, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-[142px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2.4rem] sm:border-[10px]"
+        className="relative z-10 w-[142px] rotate-[5deg] rounded-[1.75rem] border-[7px] border-neutral-950 bg-neutral-950 shadow-[0_35px_80px_-35px_rgba(19,16,48,0.65)] sm:w-[230px] sm:rounded-[2rem]"
       >
         <div className="rounded-[1.3rem] bg-white p-2.5 sm:rounded-[1.8rem] sm:p-4">
           <div className="mx-auto mb-2 h-3.5 w-14 rounded-full bg-neutral-950 sm:mb-4 sm:h-5 sm:w-20" />
@@ -316,7 +315,7 @@ export function DashboardMockup() {
             <QrPattern />
           </div>
 
-          <div className="mx-auto mt-2 w-fit rounded-full border border-sidebar-primary/25 bg-sidebar-primary/5 px-2 py-0.5 text-[9px] font-bold text-sidebar-primary sm:mt-4 sm:px-3 sm:py-1 sm:text-xs">
+          <div className="mx-auto mt-2 w-fit rounded-full border border-sidebar-primary/25 bg-sidebar-primary/5 px-2 py-0.5 text-[9px] font-bold text-sidebar-primary sm:mt-4 sm:px-3 sm:py-1 sm:text-[10px]">
             Verify transfer
           </div>
 
@@ -347,9 +346,9 @@ export function DashboardMockup() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    ██████  HERO SECTION — original, zero changes  ██████
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 function HeroSection() {
   return (
@@ -401,7 +400,6 @@ function HeroSection() {
               {heroProofPoints.map((item) => (
                 <span
                   key={item}
-
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm"
                 >
                   <CheckCircle className="w-3.5 h-3.5 text-accent" />
@@ -419,7 +417,7 @@ function HeroSection() {
                 href={APP_ROUTES.register}
                 className="w-full sm:w-auto"
               >
-                <Button className="w-full bg-sidebar-primary hover:bg-sidebar-primary/90 text-white px-8 py-6 text-base rounded-2xl shadow-xl shadow-sidebar-primary/20 transition-all duration-200 group hover:-translate-y-0.5 sm:w-auto">
+                <Button className="w-full bg-sidebar-primary hover:bg-sidebar-primary/90 text-white px-8 py-6 text-base rounded-2xl shadow-xl shadow-sidebar-primary/20 transition-all duration-200 group sm:w-auto">
                   Start settlement
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
@@ -454,7 +452,7 @@ function HeroSection() {
             <div className="mt-7 grid grid-cols-5 gap-2.5 sm:gap-4 max-w-md sm:max-w-xl mx-auto lg:mx-0">
               {trustStats.map((stat) => (
                 <div key={stat.label} className="flex flex-col items-center gap-2 group">
-                  <div className="flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-white/80 dark:bg-[#111820]/80 border border-border dark:border-white/10 shadow-sm backdrop-blur-sm transition-all duration-300 group-hover:scale-105 group-hover:border-sidebar-primary/50 group-hover:shadow-md">
+                  <div className="flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-white/80 dark:bg-[#111820]/80 border border-border dark:border-white/10 shadow-sm backdrop-blur-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
                     <Image
                       src={stat.image}
                       alt={stat.label}
@@ -481,17 +479,18 @@ function HeroSection() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    1. SETTLEMENT FLOW
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    1. SETTLEMENT FLOW STEP GRAPHICS (Matching Reference Image 1)
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 function DepositUsdtGraphic() {
   return (
     <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex items-center justify-center overflow-hidden">
+      <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#dcfce7]/80 to-transparent dark:from-emerald-900/40" />
       <div className="relative flex items-center justify-center">
         <div className="w-16 h-12 bg-[#34d399]/90 dark:bg-emerald-600 rounded-xl border border-emerald-400 dark:border-emerald-500 shadow-xs flex items-center justify-end pr-2">
           <div className="w-4 h-6 bg-[#059669] rounded-l-md border-l border-t border-b border-emerald-400 flex items-center justify-center">
@@ -509,6 +508,7 @@ function DepositUsdtGraphic() {
 function DepositCreditGraphic() {
   return (
     <div className="mt-5 relative w-full h-24 rounded-xl bg-[#f0faf4] dark:bg-emerald-950/20 border border-[#dcfce7] dark:border-emerald-900/30 p-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
+      <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#dcfce7]/80 to-transparent dark:from-emerald-900/40" />
       <div className="relative w-10 h-10 bg-white dark:bg-neutral-900 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shadow-xs">
         <div className="w-7 h-7 rounded-lg bg-[#16a34a] text-white flex items-center justify-center shadow-xs">
           <CheckCircle2 className="w-4 h-4" />
@@ -633,13 +633,10 @@ function SettlementFlow() {
         </Reveal>
 
         <Reveal stagger className="relative">
-          {/* Desktop connector line */}
           <div className="absolute top-[4.5rem] left-[10%] right-[10%] h-[2px] border-t-2 border-dashed border-emerald-200 dark:border-emerald-900/60 hidden lg:block z-0 pointer-events-none" />
-
-          {/* Connected dots on desktop */}
-          <div className="absolute top-[4.5rem] left-[31.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
-          <div className="absolute top-[4.5rem] left-[56.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
-          <div className="absolute top-[4.5rem] left-[81.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-background z-10 shadow-xs" />
+          <div className="absolute top-[4.5rem] left-[31.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
+          <div className="absolute top-[4.5rem] left-[56.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
+          <div className="absolute top-[4.5rem] left-[81.25%] -translate-x-1/2 -translate-y-1/2 hidden lg:flex size-3.5 items-center justify-center rounded-full bg-[#16a34a] ring-4 ring-white dark:ring-[#111820]" />
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
             {flowSteps.map((step, i) => {
@@ -653,9 +650,8 @@ function SettlementFlow() {
                   className="group premium-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
                 >
                   <div>
-                    {/* Top Row: Icon Badge + Step Number */}
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/80 text-[#16a34a] dark:text-emerald-400 flex items-center justify-center shadow-xs ring-1 ring-emerald-200/50 dark:ring-emerald-800/40">
+                      <div className="w-11 h-11 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/80 text-[#16a34a] dark:text-emerald-400 flex items-center justify-center shadow-xs ring-1 ring-emerald-200 dark:ring-emerald-900/60">
                         <Icon className="w-5 h-5" />
                       </div>
                       <span className="text-3xl sm:text-4xl font-extrabold font-display text-neutral-300 dark:text-emerald-900/50 select-none tracking-tight">
@@ -663,10 +659,8 @@ function SettlementFlow() {
                       </span>
                     </div>
 
-                    {/* Small Green Accent Line */}
                     <div className="w-6 h-[3px] bg-[#16a34a] rounded-full my-3.5" />
 
-                    {/* Content */}
                     <div>
                       <h3 className="font-bold text-foreground text-lg tracking-[-0.02em] leading-snug">
                         {step.title}
@@ -677,22 +671,27 @@ function SettlementFlow() {
                     </div>
                   </div>
 
-                  {/* Graphic Illustration */}
                   <StepGraphic />
                 </motion.div>
               );
             })}
           </div>
 
-          {/* Security Pill Badge */}
           <motion.div
             variants={fadeUp}
             custom={5}
             className="mt-10 sm:mt-12 flex justify-center"
           >
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-200/90 dark:border-emerald-800/40 bg-emerald-50/70 dark:bg-emerald-950/40 px-5 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-300 shadow-xs">
-              <LockKeyhole className="w-4 h-4 text-[#16a34a] shrink-0" />
-              <span>Your funds are safe and secure with enterprise-grade protection.</span>
+            <div className="relative w-full max-w-4xl overflow-hidden rounded-[2rem] border border-black/5 bg-white/80 px-6 py-5 shadow-[0_18px_60px_-32px_rgba(15,23,42,0.35)] backdrop-blur-sm">
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
+              <div className="flex flex-col items-center justify-center gap-2 text-center">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground/80">
+                  Settlement infrastructure
+                </p>
+                <p className="max-w-2xl text-sm font-medium text-foreground sm:text-[1.05rem] leading-relaxed">
+                  Transparent verification, protected wallets, and a clear payout trail from first deposit to final credit.
+                </p>
+              </div>
             </div>
           </motion.div>
         </Reveal>
@@ -701,9 +700,9 @@ function SettlementFlow() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    3. INFRA VISUAL
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 function InfraVisual() {
   return (
@@ -727,7 +726,7 @@ function InfraVisual() {
               <br />
               <span className="gradient-text">track it clearly</span>
             </motion.h2>
-           
+
             <motion.div
               variants={fadeUp}
               custom={3}
@@ -738,7 +737,6 @@ function InfraVisual() {
                 "Rate preview",
                 "Visible status",
                 "Support context",
-                
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/78 px-3 py-2 shadow-sm dark:border-white/10 dark:bg-white/[0.05]">
                   <CheckCircle className="h-4 w-4 shrink-0 text-accent" />
@@ -755,7 +753,7 @@ function InfraVisual() {
               className="relative w-full max-w-sm mx-auto"
             >
               <div className="absolute -inset-3 rounded-[1.6rem] bg-sidebar-primary/8 blur-2xl" />
-              <div className="relative z-10 overflow-hidden rounded-2xl border border-foreground/10 bg-white p-5 shadow-[0_24px_80px_-58px_rgba(15,23,42,0.45)] dark:border-white/10 dark:bg-white/[0.065]">
+              <div className="relative z-10 overflow-hidden rounded-2xl border border-foreground/10 bg-white p-5 shadow-[0_24px_80px_-58px_rgba(15,23,42,0.45)] dark:border-white/10 dark:bg-white/[0.05]">
                 <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sidebar-primary via-accent to-sky-400" />
                 <div className="flex items-center gap-3 mb-5">
                   <span className="flex size-10 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary">
@@ -777,7 +775,6 @@ function InfraVisual() {
                     { rail: "Bank account", time: "verified", color: "bg-blue-500", icon: Building2 },
                     { rail: "Cash deposit", time: "reviewed", color: "bg-amber-500", icon: BadgeIndianRupee },
                     { rail: "Support review", time: "available", color: "bg-violet-500", icon: Shield },
-                    
                   ].map(({ rail, time, color, icon: RailIcon }, idx) => (
                     <motion.div
                       key={rail}
@@ -818,9 +815,9 @@ function InfraVisual() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    4. TRUST ROUTE
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 const trustMetrics = [
   { value: 2, suffix: "", label: "settlement assets" },
@@ -977,32 +974,24 @@ function TokenFlowVisual() {
       </div>
 
       <div className="relative z-10 flex flex-col items-center justify-center gap-6 sm:gap-8 pb-4">
-        
-        {/* Pipeline Container */}
         <div className="relative flex w-full max-w-sm items-center justify-between">
-          
-          {/* Connector Line */}
           <div className="absolute left-[10%] right-[10%] top-[45%] h-[2px] -translate-y-1/2 bg-white/10" />
-          
-          {/* Animated Data Packets */}
+
           {!reduceMotion && (
             <>
-              {/* Crypto to AMOTCX */}
               <motion.div
-                className="absolute left-[10%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
+                className="absolute left-[10%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.9)]"
                 animate={{ left: ["10%", "35%"], opacity: [0, 1, 0] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
               />
-              {/* AMOTCX to INR */}
               <motion.div
-                className="absolute left-[50%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
+                className="absolute left-[50%] top-[45%] h-[2px] w-10 sm:w-16 -translate-y-1/2 bg-gradient-to-r from-transparent via-emerald-400 to-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.9)]"
                 animate={{ left: ["55%", "80%"], opacity: [0, 1, 0] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
               />
             </>
           )}
 
-          {/* Left Node: Crypto */}
           <div className="relative z-10 flex flex-col items-center gap-2">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md shadow-lg sm:h-16 sm:w-16">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-400 text-xs font-black text-[#05130d] sm:h-8 sm:w-8 sm:text-sm">
@@ -1012,7 +1001,6 @@ function TokenFlowVisual() {
             <span className="text-[10px] font-bold text-white/60 sm:text-xs">USDT</span>
           </div>
 
-          {/* Middle Node: AMOTCX Hub */}
           <div className="relative z-10 flex flex-col items-center gap-2">
             <div className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/20 blur-xl" />
             <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/30 bg-[#061c14] shadow-[0_0_32px_rgba(52,211,153,0.2)] ring-4 ring-emerald-900/50 sm:h-20 sm:w-20">
@@ -1021,7 +1009,6 @@ function TokenFlowVisual() {
             <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400/80">Verify</span>
           </div>
 
-          {/* Right Node: Fiat */}
           <div className="relative z-10 flex flex-col items-center gap-2">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md shadow-lg sm:h-16 sm:w-16">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-xs font-black text-[#07130f] sm:h-8 sm:w-8 sm:text-sm">
@@ -1030,7 +1017,6 @@ function TokenFlowVisual() {
             </div>
             <span className="text-[10px] font-bold text-white/60 sm:text-xs">INR Payout</span>
           </div>
-
         </div>
       </div>
 
@@ -1149,13 +1135,13 @@ function JourneyTimeline() {
               <motion.article
                 variants={fadeIn}
                 custom={index}
-                className="relative min-h-[140px] w-[72vw] shrink-0 snap-center overflow-hidden rounded-2xl border border-border/75 bg-background/88 p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.055] sm:min-h-[150px] sm:w-auto"
+                className="relative min-h-[140px] w-[72vw] shrink-0 snap-center overflow-hidden rounded-2xl border border-border/75 bg-background/88 p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.045]"
               >
                 <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${accent}`}>
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 font-display text-lg font-[760] leading-tight tracking-[-0.02em] text-foreground sm:mt-6 sm:text-xl sm:tracking-[-0.025em]">{label}</h3>
-                <p className="mt-3 inline-flex w-fit rounded-full border border-sidebar-primary/15 bg-sidebar-primary/8 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-sidebar-primary dark:border-cyan-300/18 dark:bg-cyan-300/10 dark:text-cyan-100">
+                <p className="mt-3 inline-flex w-fit rounded-full border border-sidebar-primary/15 bg-sidebar-primary/8 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-sidebar-primary sm:text-[10px]">
                   INR path ready
                 </p>
               </motion.article>
@@ -1167,9 +1153,9 @@ function JourneyTimeline() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────
+/* ────────────────────────────────────────────────────────────────
    ██████  PAGE EXPORT  ██████
-───────────────────────────────────────────────────────────────── */
+──────────────────────────────────────────────────────────────── */
 
 export function Hero() {
   return (
@@ -1181,7 +1167,6 @@ export function Hero() {
       <TrustPillars />
       <SwpHomeSection />
       <JourneyTimeline />
-      
     </>
   );
 }

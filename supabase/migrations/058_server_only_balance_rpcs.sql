@@ -9,6 +9,9 @@
 -- the server after it verified the session, amounts and rate) that only the
 -- service role can execute, then revokes the old functions from users.
 --
+-- Supabase editor note: SELECT ... INTO is written with INTO last so the
+-- dashboard RLS checker does not mistake it for CREATE TABLE AS.
+--
 -- Deploy the application code BEFORE running this migration: the new code
 -- uses the *_for_user functions and falls back to the old ones only while
 -- this migration has not been applied.
@@ -73,10 +76,10 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext(normalized_network || ':' || lower(normalized_tx_hash))::bigint);
 
   SELECT *
-  INTO deposit_row
   FROM public.deposit_requests
   WHERE network = normalized_network
-    AND lower(tx_hash) = lower(normalized_tx_hash);
+    AND lower(tx_hash) = lower(normalized_tx_hash)
+  INTO deposit_row;
 
   IF FOUND THEN
     IF deposit_row.user_id = current_user_id AND deposit_row.status = 'verified' THEN
@@ -91,10 +94,10 @@ BEGIN
   ON CONFLICT (user_id, asset) DO NOTHING;
 
   SELECT *
-  INTO balance_row
   FROM public.wallet_balances
   WHERE user_id = current_user_id AND asset = 'USDT'
-  FOR UPDATE;
+  FOR UPDATE
+  INTO balance_row;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Could not lock wallet balance.';
@@ -230,11 +233,11 @@ BEGIN
   ON CONFLICT (user_id, asset) DO NOTHING;
 
   SELECT *
-  INTO balance_row
   FROM public.wallet_balances
   WHERE user_id = current_user_id
     AND asset = 'USDT'
-  FOR UPDATE;
+  FOR UPDATE
+  INTO balance_row;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Could not lock wallet balance.';
@@ -330,7 +333,7 @@ GRANT EXECUTE ON FUNCTION public.credit_wallet_deposit(TEXT, TEXT, TEXT, NUMERIC
 GRANT EXECUTE ON FUNCTION public.create_wallet_order(NUMERIC, NUMERIC, NUMERIC, TEXT, JSONB) TO service_role;
 
 -- Instant deposits: the first account to deposit from a sender wallet owns
--- that wallet for instant deposits, so nobody can claim another user's
+-- that wallet for instant deposits, so nobody can claim a transfer made by another user
 -- transfer to the treasury by submitting its tx hash.
 CREATE TABLE IF NOT EXISTS public.instant_deposit_senders (
   chain_family TEXT NOT NULL,

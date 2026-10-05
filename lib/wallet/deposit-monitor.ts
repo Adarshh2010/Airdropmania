@@ -542,9 +542,11 @@ async function fillEvmGap(
 
 const SOLANA_USDT_MINT =
   process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+// Order matters: PublicNode returns empty signature history for some active
+// addresses, so it is only used after the official RPC.
 const SOLANA_FALLBACK_RPC_URLS = [
-  'https://solana-rpc.publicnode.com',
   'https://api.mainnet-beta.solana.com',
+  'https://solana-rpc.publicnode.com',
 ]
 const SOLANA_SIGNATURE_LIMIT = 25
 const SOLANA_TOKEN_ACCOUNT_CACHE_MS = 10 * 60_000
@@ -703,7 +705,7 @@ async function fetchSolanaDeposits(
 
   // Public Solana RPCs differ in how much history they index (PublicNode
   // returns an empty list for addresses that do have transfers), so ask every
-  // provider and merge. The scan only fails if all of them fail.
+  // provider in parallel and merge. The scan only fails if all of them fail.
   for (const account of scanAccounts) {
     const options: Record<string, unknown> = { limit: SOLANA_SIGNATURE_LIMIT, commitment: 'confirmed' }
     if (until[account]) options.until = until[account]
@@ -1039,6 +1041,8 @@ export async function scanForDeposits(
     }
   })
 
+  // TronGrid history runs on every scan alongside the JSON-RPC log layer, so
+  // either one alone is enough to catch a Tron deposit.
   const tronTask = wanted.has('trc20')
     ? mapWithConcurrencyLimit(tronRows, PER_ADDRESS_CONCURRENCY, async (row) => {
         scannedNetworks.add('trc20')

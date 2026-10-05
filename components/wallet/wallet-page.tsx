@@ -30,6 +30,8 @@ import {
   formatWalletUsdt,
   clearWalletOverviewCache,
   refreshWalletBalances,
+  WALLET_SCAN_EVENT,
+  type RefreshResult,
   walletDepositAssetLabel,
   walletDepositRouteLabel,
   walletTransactionLabel,
@@ -314,7 +316,11 @@ export function WalletPage() {
     }
   }, []);
 
-  const triggerRefresh = useCallback(async (options?: { background?: boolean; networks?: WalletDepositNetwork[] }) => {
+  const triggerRefresh = useCallback(async (options?: {
+    background?: boolean;
+    networks?: WalletDepositNetwork[];
+    minIntervalMs?: number;
+  }) => {
     if (refreshInFlightRef.current) return;
     refreshInFlightRef.current = true;
     setRefreshing(true);
@@ -326,7 +332,10 @@ export function WalletPage() {
     const scanStartedAt = performance.now();
     try {
       const previousBalance = balanceRef.current;
-      const result = await refreshWalletBalances({ networks: options?.networks });
+      const result = await refreshWalletBalances({
+        networks: options?.networks,
+        minIntervalMs: options?.minIntervalMs,
+      });
       setLastCheckedAt(Date.now());
       console.info("[wallet-page] blockchain scan complete", {
         background: Boolean(options?.background),
@@ -374,7 +383,7 @@ export function WalletPage() {
     let cancelled = false;
     const startedAt = performance.now();
     void load({ force: true, reason: "initial-wallet-load", startedAt }).then((loaded) => {
-      if (!cancelled && loaded) void triggerRefresh({ background: true });
+      if (!cancelled && loaded) void triggerRefresh({ background: true, minIntervalMs: 5_000 });
     });
 
     return () => {
@@ -382,8 +391,8 @@ export function WalletPage() {
     };
   }, [load, triggerRefresh]);
 
-  // While the Direct Address view is open, check the selected chain every few
-  // seconds (only while the tab is visible) and immediately on focus.
+  // While the Direct Address view is open, check the selected chain every 4s
+  // (tab visible only), on top of the site-wide 15s check of all chains.
   const directWatching = activeView === "deposit" && depositMode === "direct" && Boolean(network);
   useEffect(() => {
     if (!directWatching || !network) return;
@@ -394,10 +403,11 @@ export function WalletPage() {
     const tick = async () => {
       if (stopped) return;
       if (document.visibilityState === "visible") {
-        await triggerRefresh({ background: true, networks });
+        await triggerRefresh({ background: true, networks, minIntervalMs: DIRECT_POLL_MS - 1_000 });
       }
       if (!stopped) timer = window.setTimeout(tick, DIRECT_POLL_MS);
     };
+
     const onFocus = () => {
       if (document.visibilityState === "visible") void triggerRefresh({ background: true, networks });
     };
@@ -412,6 +422,23 @@ export function WalletPage() {
       window.removeEventListener("focus", onFocus);
     };
   }, [directWatching, network, triggerRefresh]);
+
+  // Scans started by the site-wide poller update this page too.
+  useEffect(() => {
+    const onScan = (event: Event) => {
+      const result = (event as CustomEvent<RefreshResult>).detail;
+      if (!result) return;
+      setLastCheckedAt(Date.now());
+      const previous = balanceRef.current;
+      if (Math.abs(result.balance - previous) < 0.0000001) return;
+      balanceRef.current = result.balance;
+      setOverview((prev) => ({ ...prev, balance: result.balance }));
+      announceCredit(previous, result.balance);
+      void fetchWalletOverview({ force: true }).then(setOverview).catch(() => undefined);
+    };
+    window.addEventListener(WALLET_SCAN_EVENT, onScan);
+    return () => window.removeEventListener(WALLET_SCAN_EVENT, onScan);
+  }, [announceCredit]);
 
   // Tick the "checked Xs ago" label.
   useEffect(() => {
@@ -950,7 +977,7 @@ export function WalletPage() {
                                   </p>
                                 </div>
                                 <p className="mt-1 pl-6 text-[11px] leading-relaxed text-sidebar-foreground/45">
-                                  Usually credited within seconds of network confirmation ({activeNetwork.speed}). You can leave this page.
+                                  Usually credited within seconds of network confirmation ({activeNetwork.speed}). If you leave, it is credited the next time you open AMOTCX.
                                 </p>
                                 {!prefersReducedMotion && (
                                   <span aria-hidden className="wallet-scan-line pointer-events-none absolute inset-x-0 bottom-0 h-px" />

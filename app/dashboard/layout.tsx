@@ -35,6 +35,7 @@ import { useRate } from "@/components/rate-provider";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 import { WelcomeModal } from "@/components/dashboard/welcome-modal";
 import { MobileBottomTabs } from "@/components/dashboard/mobile-bottom-tabs";
+import { useBackgroundDepositScan } from "@/lib/hooks/use-background-deposit-scan";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard, short: "Home"  },
@@ -455,6 +456,8 @@ export default function DashboardLayout({
   const router = useRouter();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
+
+  useBackgroundDepositScan();
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {

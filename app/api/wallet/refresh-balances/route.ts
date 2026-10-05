@@ -23,7 +23,9 @@ export const maxDuration = 30
  * Body (optional): { networks: ['bep20', ...] } to scan only those chains.
  */
 
-const MIN_SCAN_INTERVAL_MS = 2_500
+// Server-side floor between scans per user (all networks / one network).
+const MIN_FULL_SCAN_INTERVAL_MS = 2_500
+const MIN_NETWORK_SCAN_INTERVAL_MS = 2_500
 
 type ScanEntry = { promise: Promise<ScanResult>; startedAt: number }
 
@@ -43,7 +45,8 @@ function readNetworks(body: unknown): DepositScanNetwork[] {
 /** Share one in-flight scan per user+networks and skip back-to-back rescans. */
 function scanOnce(key: string, run: () => Promise<ScanResult>) {
   const existing = recentScans.get(key)
-  if (existing && Date.now() - existing.startedAt < MIN_SCAN_INTERVAL_MS) return existing.promise
+  const minInterval = key.endsWith(':all') ? MIN_FULL_SCAN_INTERVAL_MS : MIN_NETWORK_SCAN_INTERVAL_MS
+  if (existing && Date.now() - existing.startedAt < minInterval) return existing.promise
 
   const entry: ScanEntry = { promise: run(), startedAt: Date.now() }
   recentScans.set(key, entry)

@@ -156,6 +156,7 @@ export function describeRpcUrl(url: string) {
  *  - PublicNode, TronGrid JSON-RPC: 5,000 blocks of recent history
  *  - 48.club: archive history, kept at 2,000 blocks per call for latency
  *  - dRPC free: up to 10,000 blocks (rate limited, kept as a late fallback)
+ *  - NodeReal: up to 49,999 blocks (we use 10,000 per call)
  *  - bsc-dataseed: eth_getLogs disabled ("limit exceeded")
  */
 function inferProvider(url: string): Omit<EvmProvider, 'url'> {
@@ -170,6 +171,9 @@ function inferProvider(url: string): Omit<EvmProvider, 'url'> {
     return { maxRange: 5_000, supportsLogs: true }
   }
   if (/drpc\.org$/.test(host)) return { maxRange: 5_000, supportsLogs: true }
+  // NodeReal (paid/free key): measured up to 49,999 blocks at ~0.2s per call.
+  if (/nodereal\.io$/.test(host)) return { maxRange: 10_000, supportsLogs: true }
+  // Helius / QuickNode / Infura style keyed endpoints default below.
   if (/bsc-dataseed/.test(host)) return { maxRange: 0, supportsLogs: false }
   return { maxRange: 2_000, supportsLogs: true }
 }

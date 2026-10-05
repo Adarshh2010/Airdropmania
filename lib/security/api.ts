@@ -29,7 +29,7 @@ const SAFE_CLIENT_ERRORS = [
   /^No incoming [A-Z0-9]+ amount detected/i,
   /^No [A-Z0-9]+ amount was detected/i,
   /^Select /i,
-  /^Transaction (?:was not found|is not successful|not found|not confirmed)/i,
+  /^Transaction (?:was not found|is not successful|is pending|not found|not confirmed)/i,
   /^Transaction was not found on-chain\.$/i,
   /^Unsupported network$/i,
   /^Wrong (?:deposit address|token)$/i,

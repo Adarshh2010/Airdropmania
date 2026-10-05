@@ -190,7 +190,12 @@ export async function submitWalletDeposit(input: {
     | null
 
   if (!response.ok || !data?.deposit) {
-    throw new Error(data?.error ?? 'Deposit verification failed.')
+    // Gateway timeouts, rate limits and empty bodies are transient: surface
+    // them as pending so the caller keeps polling instead of giving up.
+    if (response.status === 429 || response.status >= 500 || !data?.error) {
+      throw new Error('Transaction is pending confirmation.')
+    }
+    throw new Error(data.error)
   }
 
   return {
@@ -247,12 +252,16 @@ export type RefreshResult = {
   }>
 }
 
-export async function refreshWalletBalances(): Promise<RefreshResult> {
+export async function refreshWalletBalances(options?: {
+  networks?: WalletDepositNetwork[]
+}): Promise<RefreshResult> {
   clearWalletOverviewCache()
   const response = await fetch('/api/wallet/refresh-balances', {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ networks: options?.networks ?? [] }),
   })
   const data = (await response.json().catch(() => null)) as RefreshResult & { error?: string } | null
   if (!response.ok) {

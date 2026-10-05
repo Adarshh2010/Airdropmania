@@ -217,10 +217,18 @@ export async function POST(request: Request) {
       balance: Number(balance?.available_balance ?? 0),
     })
   } catch (error) {
+    const rawMessage = error instanceof Error ? error.message : String(error)
     console.error('[wallet:deposit] verification failed', {
       user: hashForLog(user.id),
-      error: safeErrorMessage(error, 'Deposit verification failed.'),
+      error: rawMessage,
     })
+    // Only definitive verdicts are final. RPC timeouts, rate limits and
+    // provider outages are reported as pending so the client keeps retrying.
+    const definitive =
+      /wrong|invalid|not successful|no matching|no incoming|no [a-z0-9]+ amount|already credited|unsupported|missing/i.test(rawMessage)
+    if (!definitive) {
+      return jsonError('Transaction is pending confirmation.', 503)
+    }
     return jsonError(safeErrorMessage(error, 'Deposit verification failed.'), 400)
   }
 }

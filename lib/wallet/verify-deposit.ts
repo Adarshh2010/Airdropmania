@@ -1,5 +1,6 @@
 import type { WalletDepositNetwork } from '@/lib/db/wallet'
 import { hashForLog } from '@/lib/security/api'
+import { getEvmChainConfig, jsonRpcFromAny, type EvmNetwork } from '@/lib/wallet/chain-rpc'
 
 type VerificationInput = {
   network: WalletDepositNetwork
@@ -24,10 +25,6 @@ const TRON_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRON_TX_HASH_PATTERN = /^[A-Fa-f0-9]{64}$/
 const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 const SOLANA_SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/
-const BASE_USDC_CONTRACT = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
-const BASE_RPC_URL = 'https://mainnet.base.org'
-const BSC_RPC_URL = 'https://bsc-dataseed.binance.org'
-const ETH_RPC_URL = 'https://ethereum-rpc.publicnode.com'
 const SOLANA_RPC_URL = 'https://solana-rpc.publicnode.com'
 const SOLANA_FALLBACK_RPC_URLS = [
   SOLANA_RPC_URL,
@@ -227,36 +224,20 @@ async function solanaRpcFromAny<T>(
 }
 
 async function verifyEvmTransfer(input: VerificationInput) {
-  const config =
-    input.network === 'bep20'
-      ? {
-          asset: 'USDT' as const,
-          rpcUrl: process.env.QUICKNODE_BSC_URL || BSC_RPC_URL,
-          contract: process.env.BEP20_USDT_CONTRACT || '0x55d398326f99059ff775485246999027b3197955',
-          decimals: Number.parseInt(process.env.BEP20_USDT_DECIMALS ?? '18', 10),
-        }
-      : input.network === 'base'
-        ? {
-            asset: 'USDC' as const,
-            rpcUrl: process.env.BASE_RPC_URL || BASE_RPC_URL,
-            contract: process.env.BASE_USDC_CONTRACT || BASE_USDC_CONTRACT,
-            decimals: Number.parseInt(process.env.BASE_USDC_DECIMALS ?? '6', 10),
-          }
-        : {
-            asset: 'USDT' as const,
-            rpcUrl: process.env.QUICKNODE_ETH_URL || ETH_RPC_URL,
-            contract: process.env.ERC20_USDT_CONTRACT || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-            decimals: Number.parseInt(process.env.ERC20_USDT_DECIMALS ?? '6', 10),
-          }
+  const chain = getEvmChainConfig(input.network as EvmNetwork)
+  const config = {
+    asset: chain.asset,
+    contract: chain.contract,
+    decimals: chain.decimals,
+  }
+  const rpcUrls = chain.providers.map((provider) => provider.url)
   const contract = config.contract.toLowerCase()
   const expectedReceiver = input.receiverWallet.toLowerCase()
   const evmTxHash = input.txHash.startsWith('0x')
     ? input.txHash.toLowerCase()
     : `0x${input.txHash}`.toLowerCase()
 
-  const receipt = (await evmRpc(config.rpcUrl, 'eth_getTransactionReceipt', [
-    evmTxHash,
-  ])) as {
+  type EvmReceipt = {
     status?: string
     blockNumber?: string
     logs?: Array<{
@@ -264,9 +245,29 @@ async function verifyEvmTransfer(input: VerificationInput) {
       topics?: string[]
       data?: string
     }>
-  } | null
+  }
 
-  if (!receipt) throw new Error('Transaction was not found on-chain.')
+  // A freshly broadcast tx can be missing on one node and present on another,
+  // so ask every provider before reporting "not found".
+  let receipt: EvmReceipt | null = null
+  let receiptUrl = rpcUrls[0]
+  let rpcFailures = 0
+  for (const url of rpcUrls) {
+    try {
+      receipt = (await evmRpc(url, 'eth_getTransactionReceipt', [evmTxHash])) as EvmReceipt | null
+      if (receipt) {
+        receiptUrl = url
+        break
+      }
+    } catch {
+      rpcFailures += 1
+    }
+  }
+
+  if (!receipt) {
+    if (rpcFailures === rpcUrls.length) throw new Error('Transaction is pending confirmation.')
+    throw new Error('Transaction was not found on-chain.')
+  }
   if (receipt.status !== '0x1') throw new Error('Transaction is not successful.')
 
   const transferLog = (receipt.logs ?? []).find((log) => {
@@ -282,7 +283,11 @@ async function verifyEvmTransfer(input: VerificationInput) {
     throw new Error('No matching transfer to wallet was found.')
   }
 
-  const latestBlockHex = (await evmRpc(config.rpcUrl, 'eth_blockNumber', [])) as string
+  const { result: latestBlockHex } = await jsonRpcFromAny<string>(
+    uniqueValues([receiptUrl, ...rpcUrls]),
+    'eth_blockNumber',
+    [],
+  )
   const latestBlock = hexToBigInt(latestBlockHex)
   const txBlock = hexToBigInt(receipt.blockNumber)
   const confirmations =

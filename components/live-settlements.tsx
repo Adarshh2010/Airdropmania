@@ -119,7 +119,6 @@ export function LiveSettlements() {
   return (
     <div className="w-full max-w-md space-y-2.5">
       <div className="flex items-center gap-2 px-1">
-        <span className="w-2 h-2 rounded-full bg-emerald-500 opacity-90 animate-soft-pulse" />
         <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Live Settlements
         </span>

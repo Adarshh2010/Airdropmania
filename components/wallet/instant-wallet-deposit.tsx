@@ -7,12 +7,11 @@ import { isSolanaWallet } from "@dynamic-labs/solana";
 import { useDynamicContext } from "@dynamic-labs/sdk-react-core";
 import {
   ArrowRight,
-  CheckCircle2,
   ExternalLink,
   LogOut,
   Loader2,
   RefreshCw,
-  ShieldCheck,
+  Info,
   Wallet,
   AlertCircle,
 } from "lucide-react";
@@ -729,7 +728,7 @@ export function InstantWalletDeposit({
     return (
       <section className="rounded-[1.35rem] border border-sidebar-border/70 bg-white/70 p-4 shadow-sm backdrop-blur dark:border-emerald-400/15 dark:bg-white/[0.035]">
         <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-sidebar-primary" />
+          <Info className="mt-1 h-5 w-5 shrink-0 text-sidebar-primary" />
           <div>
             <h3 className="text-base font-semibold text-sidebar-foreground">Instant deposit is currently unavailable on TRC20</h3>
             <p className="mt-1 text-sm text-sidebar-foreground/55">Use Manual Deposit or choose another network</p>
@@ -799,10 +798,6 @@ export function InstantWalletDeposit({
         <div className="space-y-4">
           <div className="flex items-center justify-between rounded-xl bg-secondary/50 dark:bg-white/[0.03] px-3 py-2 border border-border/40 dark:border-white/5">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Wallet Connected</span>
               <span className="financial-nums text-[11px] font-bold text-foreground bg-background dark:bg-white/[0.05] px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5 truncate">
                 {truncateAddress(connectedWallet.walletAddress)}
@@ -957,7 +952,7 @@ export function InstantWalletDeposit({
                         state === "pending" && "bg-secondary text-muted-foreground ring-border",
                       )}
                     >
-                      {state === "complete" ? <CheckCircle2 className="h-3 w-3" /> : index + 1}
+                      {index + 1}
                     </span>
                     <span
                       className={cn(
@@ -1029,7 +1024,7 @@ export function InstantWalletDeposit({
                 transition={{ duration: 0.35, ease: "easeOut", delay: 0.15 }}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
+                d="M12 5v13M6 12l6 6 6-6"
               />
             </svg>
           </div>

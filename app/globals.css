@@ -1494,3 +1494,20 @@ footer,
     transform: none;
   }
 }
+/* Wallet: hairline sweep under the live deposit status row. */
+.wallet-scan-line {
+  background: linear-gradient(90deg, transparent, var(--sidebar-primary), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  animation: wallet-scan-sweep 2.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes wallet-scan-sweep {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallet-scan-line { animation: none; opacity: 0; }
+}

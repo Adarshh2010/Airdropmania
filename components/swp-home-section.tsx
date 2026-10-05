@@ -120,7 +120,6 @@ function SwpProductWindow() {
               </h3>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sidebar-primary/10 px-2.5 py-1 text-xs font-bold text-sidebar-primary ring-1 ring-sidebar-primary/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
               Active
             </span>
           </div>
@@ -232,7 +231,6 @@ export function SwpHomeSection() {
             custom={0}
             className="inline-flex items-center gap-2 rounded-full border border-sidebar-primary/20 bg-sidebar-primary/8 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-sidebar-primary shadow-[0_12px_34px_-28px_rgba(12,94,55,0.36)]"
           >
-            <span className="h-2 w-2 rounded-full bg-sidebar-primary" />
             Smart Withdrawal Plan
           </motion.div>
           <motion.h2

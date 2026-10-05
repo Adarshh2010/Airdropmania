@@ -225,7 +225,6 @@ export default function DevelopersPage() {
                     <div className="mt-5 flex flex-wrap gap-2">
                       {networks.map((network) => (
                         <span key={network} className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-secondary/35 px-3 py-2 text-sm font-bold">
-                          <span className="h-2 w-2 rounded-full bg-sidebar-primary" />
                           {network}
                         </span>
                       ))}

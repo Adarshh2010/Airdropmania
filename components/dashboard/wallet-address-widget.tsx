@@ -267,9 +267,6 @@ export function WalletAddressWidget() {
                       </div>
                     </div>
 
-                    {active && (
-                      <div className="h-2 w-2 rounded-full bg-sidebar-primary shrink-0 shadow-[0_0_8px_var(--sidebar-primary)]" />
-                    )}
                   </button>
                 );
               })}

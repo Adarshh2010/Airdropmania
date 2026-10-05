@@ -3,13 +3,13 @@ import {
   Activity,
   ArrowRight,
   Banknote,
-  CheckCircle2,
+  ChevronRight,
   Code2,
   CreditCard,
   FileCode2,
   KeyRound,
   RadioTower,
-  ShieldCheck,
+  Lock,
   Webhook,
 } from "lucide-react";
 import { Navbar } from "@/components/navbar";
@@ -36,7 +36,7 @@ const apiSurface = [
   ["API Keys", "Generate, rotate, and revoke sandbox credentials safely.", KeyRound],
   ["Webhooks", "Signed status notifications for production integrations.", Webhook],
   ["Docs", "Use examples for Node.js, Python, Go, PHP, and cURL.", FileCode2],
-  ["Production Review", "Submit company and integration details before going live.", ShieldCheck],
+  ["Production Review", "Submit company and integration details before going live.", Lock],
 ] as const;
 
 const integrationSteps = [
@@ -65,7 +65,7 @@ const partnerChips = [
 
 const proofItems = [
   ["Hashed API keys", "Secrets are shown once and stored hashed.", KeyRound],
-  ["Stable errors", "Predictable API responses for integration handling.", ShieldCheck],
+  ["Stable errors", "Predictable API responses for integration handling.", Lock],
   ["Request IDs", "Every response carries traceable support context.", RadioTower],
   ["Server-side quotes", "INR quote calculations stay on AMOTCX systems.", Banknote],
 ] as const;
@@ -132,7 +132,7 @@ export default function DevelopersPage() {
             <div className="mt-7 flex flex-wrap gap-2">
               {heroTrust.map((item) => (
                 <span key={item} className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/72 px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground shadow-sm sm:px-3 sm:text-xs">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-sidebar-primary" />
+                  <ChevronRight className="h-3.5 w-3.5 text-sidebar-primary" />
                   {item}
                 </span>
               ))}

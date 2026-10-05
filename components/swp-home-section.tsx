@@ -10,7 +10,7 @@ import {
   IndianRupee,
   Landmark,
   RefreshCw,
-  ShieldCheck,
+  Lock,
   Wallet,
 } from "lucide-react";
 import { motion, useInView, useReducedMotion, type Variants } from "framer-motion";
@@ -96,7 +96,7 @@ function AnimatedNumber({
 
 const swpProof = [
   { label: "Set once", detail: "amount + day", Icon: CalendarDays },
-  { label: "Runs safely", detail: "only if funded", Icon: ShieldCheck },
+  { label: "Runs safely", detail: "only if funded", Icon: Lock },
   { label: "Track payout", detail: "visible status", Icon: Gauge },
 ] as const;
 
@@ -174,7 +174,7 @@ function SwpProductWindow() {
               </div>
             </div>
             <div className="rounded-2xl border border-sidebar-border/70 bg-background/70 p-3 dark:bg-white/[0.035]">
-              <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
+              <Lock className="h-4 w-4 text-sidebar-primary" />
               <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Balance rule
               </p>

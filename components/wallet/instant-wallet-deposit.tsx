@@ -754,7 +754,7 @@ export function InstantWalletDeposit({
       {currentStep === 1 && (
         <div className="flex flex-col items-center justify-center py-6 text-center">
           <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-primary/10 text-sidebar-primary ring-4 ring-sidebar-primary/5 dark:bg-white/[0.05] dark:text-emerald-400">
-            <Wallet className="h-7 w-7 animate-pulse" />
+            <Wallet className="h-7 w-7" />
           </div>
           <h3 className="text-lg font-bold text-foreground">
             {!connectedWallet.isConnected ? "Connect Wallet" : "Compatible Wallet Required"}
@@ -966,7 +966,7 @@ export function InstantWalletDeposit({
                     </span>
                   </div>
                   {state === "active" && (
-                    <span className="text-[9px] font-extrabold uppercase text-sidebar-primary tracking-wider animate-pulse">Checking</span>
+                    <span className="text-[9px] font-extrabold uppercase text-sidebar-primary tracking-wider">Checking…</span>
                   )}
                   {state === "complete" && (
                     <span className="text-[9px] font-extrabold uppercase text-emerald-500 tracking-wider">Done</span>
@@ -1024,7 +1024,7 @@ export function InstantWalletDeposit({
                 transition={{ duration: 0.35, ease: "easeOut", delay: 0.15 }}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M12 5v13M6 12l6 6 6-6"
+                d="M5 13l4 4L19 7"
               />
             </svg>
           </div>

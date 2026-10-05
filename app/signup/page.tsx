@@ -11,9 +11,19 @@ import {
 } from "framer-motion";
 import type { Variants } from "framer-motion";
 import {
-  Eye, EyeOff, ArrowLeft, ArrowRight,
-  BadgeCheck, Check, Sparkles, User, Mail,
-  Phone, Lock, ChevronRight, Gift,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Check,
+  Sparkles,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  ChevronRight,
+  Gift,
 } from "lucide-react";
 import { describeAuthError, signInWithGoogle, signUpWithEmail } from "@/lib/auth";
 import { resolvePostAuthRedirectClient } from "@/lib/auth/post-auth-redirect-client";
@@ -435,7 +445,7 @@ function SuccessScreen({ nextPath }: { nextPath: string }) {
         transition={{ delay: 0.4, duration: 0.35, ease }}
         className="font-serif text-2xl font-extrabold text-foreground tracking-[-0.04em]"
       >
-        You're in! 🎉
+        You're in.
       </motion.h2>
 
       <motion.p
@@ -936,9 +946,9 @@ export default function SignupPage() {
             className="mt-5 flex items-center justify-center gap-4 flex-wrap"
           >
             {[
-              { icon: BadgeCheck, text: "800+ clients" },
-              { icon: BadgeCheck, text: "₹4cr+ settled" },
-              { icon: BadgeCheck, text: "0 platform fee" },
+              { icon: Award, text: "800+ clients" },
+              { icon: Award, text: "₹4cr+ settled" },
+              { icon: Award, text: "0 platform fee" },
             ].map(({ icon: Icon, text }) => (
               <span key={text} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
                 <Icon className="w-3.5 h-3.5 text-[#5142f4] dark:text-[#8b7ff8]" />

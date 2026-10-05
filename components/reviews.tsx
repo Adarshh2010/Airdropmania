@@ -1,4 +1,4 @@
-import { BadgeCheck, Quote, Star } from "lucide-react";
+import { Award, Quote, Star } from "lucide-react";
 
 const reviews = [
   {
@@ -33,7 +33,7 @@ export function Reviews() {
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
           <div className="mb-3 inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-primary">
-            <BadgeCheck className="h-4 w-4 text-accent" />
+            <Award className="h-4 w-4 text-accent" />
             Verified customer experience
           </div>
           <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
@@ -52,7 +52,7 @@ export function Reviews() {
                   <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-background text-sm font-bold text-accent ring-1 ring-border/70">
                     {review.name.charAt(0)}
                     <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-white ring-2 ring-card">
-                      <BadgeCheck className="h-3 w-3" />
+                      <Award className="h-3 w-3" />
                     </span>
                   </div>
                   <div className="min-w-0">

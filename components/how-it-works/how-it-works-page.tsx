@@ -5,7 +5,7 @@ import {
   ArrowDown,
   BadgeIndianRupee,
   Banknote,
-  CheckCircle2,
+  ChevronRight,
   CircleDollarSign,
   CreditCard,
   Gift,
@@ -14,7 +14,7 @@ import {
   LockKeyhole,
   RefreshCw,
   Repeat2,
-  ShieldCheck,
+  Lock,
   Smartphone,
   Timer,
   UserCheck,
@@ -81,7 +81,7 @@ export function HowItWorksPage() {
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1.5 text-xs font-semibold text-sidebar-foreground/55">
-                <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary" />
+                <Lock className="h-3.5 w-3.5 text-sidebar-primary" />
                 <span><BrandWordmark /> Learning Center</span>
               </div>
               <h1 className="max-w-3xl font-display text-3xl font-semibold tracking-[-0.045em] text-sidebar-foreground sm:text-5xl">
@@ -123,7 +123,7 @@ export function HowItWorksPage() {
             <VisualRail
               items={[
                 { icon: <Wallet className="h-4 w-4" />, label: "USDT / USDC" },
-                { icon: <ShieldCheck className="h-4 w-4" />, label: "AMOTCX" },
+                { icon: <Lock className="h-4 w-4" />, label: "AMOTCX" },
                 { icon: <BadgeIndianRupee className="h-4 w-4" />, label: "INR" },
                 { icon: <Banknote className="h-4 w-4" />, label: "Bank Account" },
               ]}
@@ -185,13 +185,13 @@ export function HowItWorksPage() {
           </div>
         </GuideBlock>
 
-        <GuideBlock section={sections[5]} icon={<CheckCircle2 className="h-5 w-5" />}>
+        <GuideBlock section={sections[5]} icon={<ChevronRight className="h-5 w-5" />}>
           <VisualRail
             items={[
               { icon: <Timer className="h-4 w-4" />, label: "Awaiting Verification" },
               { icon: <UserCheck className="h-4 w-4" />, label: "Verified" },
               { icon: <RefreshCw className="h-4 w-4" />, label: "Processing" },
-              { icon: <CheckCircle2 className="h-4 w-4" />, label: "Completed" },
+              { icon: <ChevronRight className="h-4 w-4" />, label: "Completed" },
             ]}
           />
         </GuideBlock>
@@ -237,8 +237,8 @@ export function HowItWorksPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <FeatureCard icon={<LockKeyhole className="h-4 w-4" />} title="Account protection" text="Keep your login, email, and wallet access private." />
             <FeatureCard icon={<UserCheck className="h-4 w-4" />} title="Verification systems" text="Deposits and payout actions are recorded before movement." />
-            <FeatureCard icon={<ShieldCheck className="h-4 w-4" />} title="Fraud prevention" text="Suspicious or mismatched activity may be reviewed before processing." />
-            <FeatureCard icon={<CheckCircle2 className="h-4 w-4" />} title="Safe practices" text="Confirm network, amount, destination, and order status before acting." />
+            <FeatureCard icon={<Lock className="h-4 w-4" />} title="Fraud prevention" text="Suspicious or mismatched activity may be reviewed before processing." />
+            <FeatureCard icon={<ChevronRight className="h-4 w-4" />} title="Safe practices" text="Confirm network, amount, destination, and order status before acting." />
           </div>
         </GuideBlock>
       </main>

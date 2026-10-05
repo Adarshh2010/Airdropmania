@@ -14,10 +14,8 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeIndianRupee,
-  Check,
-  CheckCircle2,
   Landmark,
-  ShieldCheck,
+  Lock,
   Smartphone,
   Wallet,
   Zap,
@@ -185,7 +183,7 @@ function ProgressRail({ step }: { step: number }) {
                 animate={{ scale: active ? 1.08 : 1 }}
                 transition={{ type: "spring", stiffness: 450, damping: 22 }}
               >
-                {done ? <Check className="h-4 w-4" /> : idx}
+                {idx}
               </m.div>
               <span
                 className={`text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs ${
@@ -1138,9 +1136,9 @@ export function CheckoutFlow() {
                             )}
                           </div>
                           {selected && !disabled && (
-                            <div className="sm:hidden ml-auto">
-                              <Check className="h-5 w-5 text-sidebar-primary shrink-0" />
-                            </div>
+                            <span className="sm:hidden ml-auto shrink-0 rounded-full bg-sidebar-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                              Selected
+                            </span>
                           )}
                         </div>
 
@@ -1203,9 +1201,9 @@ export function CheckoutFlow() {
                             </button>
                           )}
                           {selected && !disabled && (
-                            <div className="hidden sm:block">
-                              <Check className="h-5 w-5 text-sidebar-primary" />
-                            </div>
+                            <span className="hidden sm:inline-flex shrink-0 rounded-full bg-sidebar-primary px-2.5 py-1 text-[11px] font-bold text-white">
+                              Selected
+                            </span>
                           )}
                         </div>
                       </m.div>
@@ -1256,7 +1254,7 @@ export function CheckoutFlow() {
                       </h2>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-sidebar-primary ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25 flex items-center gap-1">
-                      <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary animate-pulse" />
+                      <Lock className="h-3.5 w-3.5 text-sidebar-primary" />
                       Secured
                     </span>
                   </div>

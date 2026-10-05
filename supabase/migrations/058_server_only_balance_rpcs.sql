@@ -324,8 +324,10 @@ REVOKE ALL ON FUNCTION public.create_wallet_order_for_user(UUID, NUMERIC, NUMERI
 GRANT EXECUTE ON FUNCTION public.create_wallet_order_for_user(UUID, NUMERIC, NUMERIC, NUMERIC, TEXT, JSONB) TO service_role;
 
 -- Close the direct-call holes.
-REVOKE EXECUTE ON FUNCTION public.credit_wallet_deposit(TEXT, TEXT, TEXT, NUMERIC, JSONB) FROM authenticated;
-REVOKE EXECUTE ON FUNCTION public.create_wallet_order(NUMERIC, NUMERIC, NUMERIC, TEXT, JSONB) FROM authenticated;
+REVOKE ALL ON FUNCTION public.credit_wallet_deposit(TEXT, TEXT, TEXT, NUMERIC, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.create_wallet_order(NUMERIC, NUMERIC, NUMERIC, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.credit_wallet_deposit(TEXT, TEXT, TEXT, NUMERIC, JSONB) TO service_role;
+GRANT EXECUTE ON FUNCTION public.create_wallet_order(NUMERIC, NUMERIC, NUMERIC, TEXT, JSONB) TO service_role;
 
 -- Instant deposits: the first account to deposit from a sender wallet owns
 -- that wallet for instant deposits, so nobody can claim another user's

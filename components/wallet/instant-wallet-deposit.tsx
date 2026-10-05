@@ -128,6 +128,7 @@ function getWalletChainType(wallet: DynamicWallet | null | undefined, solanaPubl
 }
 
 function canRetryVerification(message: string) {
+  if (/^(invalid|wrong|already)/i.test(message)) return false;
   return /not found|no matching|confirm|pending|blockchain|transaction/i.test(message);
 }
 

@@ -15,6 +15,10 @@ export type DepositVerificationResult = {
   amount: number
   receiverWallet: string
   confirmations: number
+  /** Wallet the tokens came from (lowercase hex for EVM/Tron, base58 for Solana). */
+  sender: string
+  /** Block time in unix seconds, when the chain reports it. */
+  blockTime: number | null
   raw: Record<string, unknown>
 }
 
@@ -290,6 +294,17 @@ async function verifyEvmTransfer(input: VerificationInput) {
   )
   const latestBlock = hexToBigInt(latestBlockHex)
   const txBlock = hexToBigInt(receipt.blockNumber)
+  let blockTime: number | null = null
+  try {
+    const { result: block } = await jsonRpcFromAny<{ timestamp?: string } | null>(
+      uniqueValues([receiptUrl, ...rpcUrls]),
+      'eth_getBlockByNumber',
+      [receipt.blockNumber, false],
+    )
+    blockTime = block?.timestamp ? Number(hexToBigInt(block.timestamp)) : null
+  } catch {
+    blockTime = null
+  }
   const confirmations =
     latestBlock >= txBlock && txBlock > ZERO_BIGINT
       ? Number(latestBlock - txBlock + ONE_BIGINT)
@@ -302,6 +317,8 @@ async function verifyEvmTransfer(input: VerificationInput) {
     amount: parseUnits(hexToBigInt(transferLog.data), config.decimals),
     receiverWallet: input.receiverWallet,
     confirmations,
+    sender: addressFromTopic(transferLog.topics?.[1] ?? ''),
+    blockTime,
     raw: {
       receipt,
       asset: config.asset,
@@ -364,7 +381,10 @@ function decodeTronGridTransferAmount(logs: unknown, receiverWallet: string) {
     sawUsdtTransfer = true
     const toHex = tronAddressFromTopic(topics[2])
     if (toHex !== expectedReceiver) continue
-    return parseUnits(tronAmountFromData(log.data), 6)
+    return {
+      amount: parseUnits(tronAmountFromData(log.data), 6),
+      sender: tronAddressFromTopic(topics[1]),
+    }
   }
 
   if (sawUsdtTransfer) throw new Error('Wrong deposit address')
@@ -407,7 +427,7 @@ async function verifyTronTransfer(input: VerificationInput) {
       throw new Error('Transaction not confirmed')
     }
 
-    const amount = decodeTronGridTransferAmount(info.log, expectedReceiver)
+    const { amount, sender } = decodeTronGridTransferAmount(info.log, expectedReceiver)
     if (!amount || amount <= 0) {
       throw new Error('Wrong token')
     }
@@ -426,6 +446,8 @@ async function verifyTronTransfer(input: VerificationInput) {
       amount,
       receiverWallet: expectedReceiver,
       confirmations: Number(info.confirmations ?? 1),
+      sender,
+      blockTime: info.blockTimeStamp ? Math.floor(info.blockTimeStamp / 1000) : null,
       raw: info,
     } satisfies DepositVerificationResult
   } catch (error) {
@@ -468,6 +490,7 @@ type SolanaTokenAccountInfo = {
 
 type SolanaTransaction = {
   slot?: number
+  blockTime?: number | null
   transaction?: {
     message?: {
       accountKeys?: SolanaAccountKey[]
@@ -518,6 +541,19 @@ async function getSolanaAssociatedTokenAccount(ownerAddress: string, mintAddress
   return (
     await getAssociatedTokenAddress(new PublicKey(mintAddress), new PublicKey(ownerAddress))
   ).toBase58()
+}
+
+/** Owner of the USDT token account whose balance went down in this tx. */
+function solanaSender(transaction: SolanaTransaction, mint: string) {
+  const post = new Map<number, SolanaTokenBalance>()
+  for (const balance of transaction.meta?.postTokenBalances ?? []) post.set(balance.accountIndex, balance)
+  for (const pre of transaction.meta?.preTokenBalances ?? []) {
+    if (pre.mint !== mint) continue
+    const after = post.get(pre.accountIndex)
+    const afterAmount = after?.mint === mint ? solanaTokenAmount(after) : ZERO_BIGINT
+    if (solanaTokenAmount(pre) > afterAmount && pre.owner) return pre.owner
+  }
+  return ''
 }
 
 async function verifySolanaTransfer(input: VerificationInput) {
@@ -730,6 +766,8 @@ async function verifySolanaTransfer(input: VerificationInput) {
       amount,
       receiverWallet: expectedReceiver,
       confirmations,
+      sender: solanaSender(transaction, usdtMint),
+      blockTime: typeof transaction.blockTime === 'number' ? transaction.blockTime : null,
       raw: transaction as unknown as Record<string, unknown>,
     } satisfies DepositVerificationResult
   } catch (error) {

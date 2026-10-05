@@ -9,7 +9,11 @@ import {
   walletDepositAssetLabel,
 } from '@/lib/db/wallet'
 import { notifyDepositCreditedFromDatabase } from '@/lib/email/transactional'
-import { verifyWalletDeposit } from '@/lib/wallet/verify-deposit'
+import { createHash } from 'node:crypto'
+import bs58 from 'bs58'
+import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import { callBalanceRpc } from '@/lib/wallet/balance-rpc'
+import { verifyWalletDeposit, type DepositVerificationResult } from '@/lib/wallet/verify-deposit'
 import { applyWalletDepositEnvOverrides, parseWalletDepositConfig } from '@/lib/wallet/deposit-config'
 import {
   getClientIp,
@@ -40,6 +44,89 @@ async function getWalletAddress(
   }
 
   return address
+}
+
+/** Instant verification only accepts transfers made recently. */
+const INSTANT_DEPOSIT_MAX_AGE_SEC = 6 * 60 * 60
+
+function tronHexToBase58(hex: string) {
+  const payload = Buffer.from(hex.replace(/^0x/, ''), 'hex')
+  const checksum = createHash('sha256').update(createHash('sha256').update(payload).digest()).digest().subarray(0, 4)
+  return bs58.encode(Buffer.concat([payload, checksum]))
+}
+
+function senderIdentity(network: string, sender: string) {
+  if (network === 'sol') return { family: 'sol', key: sender, lookup: [sender], addressNetwork: 'sol' }
+  if (network === 'trc20') {
+    const hex = sender.toLowerCase()
+    return { family: 'tron', key: hex, lookup: [tronHexToBase58(hex)], addressNetwork: 'trc20' }
+  }
+  return { family: 'evm', key: sender.toLowerCase(), lookup: [sender.toLowerCase()], addressNetwork: 'evm' }
+}
+
+/**
+ * Fraud checks before an instant deposit is credited:
+ *  - the transfer must be recent (no claiming old treasury transfers),
+ *  - the sender must not be one of our own deposit addresses or the
+ *    treasury (sweeps move already-credited funds into the treasury),
+ *  - the sending wallet is bound to the first account that deposits from it,
+ *    so one user can never claim another user's transfer.
+ */
+async function assertInstantDepositAllowed(
+  adminSupabase: SupabaseClient,
+  userId: string,
+  network: string,
+  txHash: string,
+  verification: DepositVerificationResult,
+) {
+  if (verification.blockTime && Date.now() / 1000 - verification.blockTime > INSTANT_DEPOSIT_MAX_AGE_SEC) {
+    throw new Error('Invalid transaction: too old for instant verification. Please contact support.')
+  }
+
+  if (!verification.sender) {
+    throw new Error('Invalid transaction: the sending wallet could not be identified.')
+  }
+
+  const identity = senderIdentity(network, verification.sender)
+  const receiver = verification.receiverWallet.toLowerCase()
+  if (identity.key === receiver || identity.lookup.some((address) => address.toLowerCase() === receiver)) {
+    throw new Error('Invalid transaction: internal treasury transfer.')
+  }
+
+  const { data: internal, error: internalError } = await adminSupabase
+    .from('user_deposit_addresses')
+    .select('id')
+    .eq('network', identity.addressNetwork)
+    .in('address', identity.lookup)
+    .limit(1)
+  if (internalError) throw new Error('Could not verify transaction status.')
+  if (internal?.length) {
+    throw new Error('Invalid transaction: internal platform transfer.')
+  }
+
+  await adminSupabase
+    .from('instant_deposit_senders')
+    .upsert(
+      { chain_family: identity.family, sender: identity.key, user_id: userId, first_tx_hash: txHash },
+      { onConflict: 'chain_family,sender', ignoreDuplicates: true },
+    )
+  const { data: binding, error: bindingError } = await adminSupabase
+    .from('instant_deposit_senders')
+    .select('user_id')
+    .eq('chain_family', identity.family)
+    .eq('sender', identity.key)
+    .maybeSingle()
+
+  if (bindingError) {
+    // Table not created yet (migration 058 pending): sender binding is skipped.
+    if (!/instant_deposit_senders|does not exist|could not find the table/i.test(bindingError.message)) {
+      throw new Error('Could not verify transaction status.')
+    }
+    return
+  }
+  if (binding && binding.user_id !== userId) {
+    throw new Error('Invalid transaction: this sending wallet is linked to another AMOTCX account.')
+  }
 }
 
 function getBearerToken(request: Request) {
@@ -159,15 +246,29 @@ export async function POST(request: Request) {
       return jsonError(`No ${depositAsset} amount was detected in this transaction.`, 422)
     }
 
-    const { data, error } = await supabase.rpc('credit_wallet_deposit', {
-      input_asset: WALLET_ASSET,
-      input_network: network,
-      input_tx_hash: txHash,
-      input_amount: verification.amount,
-      input_verification: {
-        ...verification,
-        deposited_asset: depositAsset,
-        credited_asset: WALLET_ASSET,
+    const adminSupabase = createOptionalServiceClient()
+    if (!adminSupabase) {
+      console.error('[wallet:deposit] service role not configured')
+      return jsonError('Deposit verification failed.', 500)
+    }
+
+    await assertInstantDepositAllowed(adminSupabase, user.id, network, txHash, verification)
+
+    const { data, error } = await callBalanceRpc({
+      adminSupabase,
+      userSupabase: supabase,
+      userId: user.id,
+      name: 'credit_wallet_deposit',
+      args: {
+        input_asset: WALLET_ASSET,
+        input_network: network,
+        input_tx_hash: txHash,
+        input_amount: verification.amount,
+        input_verification: {
+          ...verification,
+          deposited_asset: depositAsset,
+          credited_asset: WALLET_ASSET,
+        },
       },
     })
 
@@ -181,7 +282,7 @@ export async function POST(request: Request) {
       })
       if (
         error.code === '23505' ||
-        /duplicate|deposit_requests_tx_hash_unique_idx|tx_hash/i.test(error.message)
+        /duplicate|deposit_requests_tx_hash_unique_idx|tx_hash|already processed/i.test(error.message)
       ) {
         return jsonError('Already credited', 409)
       }

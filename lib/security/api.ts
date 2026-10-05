@@ -36,6 +36,7 @@ const SAFE_CLIENT_ERRORS = [
   /^Could not create wallet order/i,
   /^Invalid payout method/i,
   /^Invalid payment details/i,
+  /^Rate (?:has changed|unavailable)/i,
 ]
 
 export function jsonError(message: string, status = 400) {

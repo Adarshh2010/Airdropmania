@@ -1,0 +1,257 @@
+/*
+ * AMOTCX home page design tokens.
+ * Scoped to .hp so the dashboard and other pages are untouched.
+ */
+
+.hp {
+  --hp-paper: #f6f5f1;
+  --hp-surface: #ffffff;
+  --hp-sunken: #efeee8;
+  --hp-ink: #0d1612;
+  --hp-ink-2: #3d4a43;
+  --hp-muted: #6b766f;
+  --hp-line: rgba(13, 22, 18, 0.09);
+  --hp-line-strong: rgba(13, 22, 18, 0.16);
+  --hp-brand: #0f5c3f;
+  --hp-brand-ink: #0a3d2a;
+  --hp-brand-soft: #e3f1e9;
+  --hp-on-brand: #ffffff;
+  --hp-accent: #c8902b;
+  --hp-dark: #0b1310;
+  --hp-dark-2: #121c18;
+  --hp-dark-line: rgba(255, 255, 255, 0.08);
+  --hp-shadow: 0 1px 0 rgba(13, 22, 18, 0.04), 0 18px 48px -28px rgba(13, 22, 18, 0.22);
+
+  background: var(--hp-paper);
+  color: var(--hp-ink);
+  font-family: var(--font-hp-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.dark .hp {
+  --hp-paper: #0a0f0d;
+  --hp-surface: #111815;
+  --hp-sunken: #0e1411;
+  --hp-ink: #edf2ef;
+  --hp-ink-2: #c3ccc7;
+  --hp-muted: #8b9690;
+  --hp-line: rgba(255, 255, 255, 0.08);
+  --hp-line-strong: rgba(255, 255, 255, 0.14);
+  --hp-brand: #3ecf96;
+  --hp-brand-ink: #b8f0d6;
+  --hp-brand-soft: rgba(62, 207, 150, 0.12);
+  --hp-on-brand: #04130c;
+  --hp-accent: #e2b45a;
+  --hp-dark: #060a08;
+  --hp-dark-2: #0d1511;
+  --hp-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 60px -30px rgba(0, 0, 0, 0.8);
+}
+
+.hp-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "ss01";
+  letter-spacing: -0.025em;
+}
+
+.hp-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Display type: tight, confident, never gradient-filled. */
+.hp-display {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.hp-title {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.hp-lede {
+  color: var(--hp-ink-2);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--hp-muted);
+}
+
+.hp-kicker::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.hp-container {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .hp-container {
+    padding-inline: 2rem;
+  }
+}
+
+.hp-rule {
+  border-color: var(--hp-line);
+}
+
+.hp-card {
+  background: var(--hp-surface);
+  border: 1px solid var(--hp-line);
+  box-shadow: var(--hp-shadow);
+}
+
+/* Buttons */
+.hp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.375rem;
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms, border-color 160ms, color 160ms;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hp-btn:active {
+  transform: scale(0.98);
+}
+
+.hp-btn-primary {
+  background: var(--hp-brand);
+  color: var(--hp-on-brand);
+}
+
+.hp-btn-primary:hover {
+  background: var(--hp-brand-ink);
+}
+
+.dark .hp-btn-primary:hover {
+  background: #5ddcab;
+}
+
+.hp-btn-ghost {
+  background: transparent;
+  color: var(--hp-ink);
+  border: 1px solid var(--hp-line-strong);
+}
+
+.hp-btn-ghost:hover {
+  background: var(--hp-surface);
+}
+
+.hp-btn .hp-arrow {
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hp-btn:hover .hp-arrow {
+  transform: translateX(3px);
+}
+
+/* Entrance: content is always rendered; this only adds a short settle-in. */
+@keyframes hp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hp-rise {
+  animation: hp-rise 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hp-rise-1 { animation-delay: 60ms; }
+.hp-rise-2 { animation-delay: 120ms; }
+.hp-rise-3 { animation-delay: 180ms; }
+.hp-rise-4 { animation-delay: 260ms; }
+
+@keyframes hp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.hp-float {
+  animation: hp-float 6s ease-in-out infinite;
+}
+
+@keyframes hp-flow {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+
+.hp-flow-line {
+  position: relative;
+  overflow: hidden;
+}
+
+.hp-flow-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--hp-brand), transparent);
+  animation: hp-flow 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes hp-ticker-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hp-ticker-in {
+  animation: hp-ticker-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-rise,
+  .hp-float,
+  .hp-ticker-in,
+  .hp-flow-line::after {
+    animation: none !important;
+  }
+}
+
+/* Thin, quiet scrollbars for horizontal rails on mobile. */
+.hp-rail {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hp-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.hp-focus:focus-visible,
+.hp a:focus-visible,
+.hp button:focus-visible,
+.hp input:focus-visible {
+  outline: 2px solid var(--hp-brand);
+  outline-offset: 2px;
+}

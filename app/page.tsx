@@ -1,40 +1,38 @@
-import { Navbar } from "@/components/navbar";
-import { Hero } from "@/components/hero";
-import { DeveloperBridge } from "@/components/public/editorial-home";
-import { Calculator } from "@/components/calculator";
-import { Reviews } from "@/components/reviews";
-// import { PaymentMethods } from "@/components/payment-methods";
-import { FAQ } from "@/components/faq";
-import { Footer } from "@/components/footer";
+import { Geist } from "next/font/google";
+import "@/components/home/home.css";
+import { HomeNav } from "@/components/home/home-nav";
+import {
+  HomeAudience,
+  HomeDestinations,
+  HomeDevelopers,
+  HomeFinalCta,
+  HomeHero,
+  HomeProof,
+  HomeReviews,
+  HomeSteps,
+} from "@/components/home/sections";
+import { HomeCalculator, HomeFaq, HomeSwp } from "@/components/home/interactive";
+import { HomeFooter } from "@/components/home/home-footer";
+
+// Self-hosted at build time by next/font: no runtime request to Google.
+const sans = Geist({ subsets: ["latin"], variable: "--font-hp-sans", display: "swap" });
 
 export default function HomePage() {
   return (
-    <main className="editorial-shell min-h-screen overflow-hidden">
-      <Navbar />
-
-      <section id="home" className="scroll-mt-24">
-        <Hero />
-      </section>
-
-      <section id="sell-usdt" className="mobile-scroll-reveal scroll-mt-24">
-        <Calculator />
-      </section>
-
-      <section id="support" className="mobile-scroll-reveal scroll-mt-24">
-        <Reviews />
-      </section>
-
-      <DeveloperBridge />
-
-      {/* <PaymentMethods /> */}
-
-      <section id="faq" className="mobile-scroll-reveal scroll-mt-24">
-        <FAQ />
-      </section>
-
-      <section id="contact" className="scroll-mt-24">
-        <Footer />
-      </section>
+    <main className={`hp ${sans.variable} min-h-screen overflow-x-clip`}>
+      <HomeNav />
+      <HomeHero />
+      <HomeProof />
+      <HomeSteps />
+      <HomeDestinations />
+      <HomeSwp />
+      <HomeAudience />
+      <HomeCalculator />
+      <HomeReviews />
+      <HomeDevelopers />
+      <HomeFaq />
+      <HomeFinalCta />
+      <HomeFooter />
     </main>
   );
 }

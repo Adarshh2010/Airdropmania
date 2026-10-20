@@ -470,11 +470,6 @@ export function HomeFinalCta() {
             aria-hidden
           />
           <div className="relative z-10">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[12px] font-semibold backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-white" />
-              <span>Direct Settlement · Instant Payout</span>
-            </div>
-
             <h2 className="hp-title mx-auto max-w-2xl text-[2.2rem] sm:text-[3.4rem]">
               Your next settlement starts with one order.
             </h2>

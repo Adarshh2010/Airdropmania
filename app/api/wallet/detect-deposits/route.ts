@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createOptionalServiceClient } from '@/lib/supabase/admin'
 import { scanForDeposits } from '@/lib/wallet/deposit-monitor'
-import { timingSafeEquals } from '@/lib/security/api'
 
 /**
  * POST /api/wallet/detect-deposits
@@ -11,24 +10,16 @@ import { timingSafeEquals } from '@/lib/security/api'
  *
  * Protected by CRON_SECRET — only callable by a trusted manual trigger.
  */
-export const maxDuration = 60
-
 export async function POST(request: Request) {
-  // Accept the secret as a Bearer token or ?secret= so any external cron
-  // service (Vercel Cron, cron-job.org, GitHub Actions, UptimeRobot…) can call it.
+  // Verify cron secret
   const authorization = request.headers.get('authorization') ?? ''
-  const provided = (
-    authorization.replace(/^Bearer\s+/i, '') || new URL(request.url).searchParams.get('secret') || ''
-  ).trim()
-  const secrets = [process.env.CRON_SECRET, process.env.DEPOSIT_MONITOR_CRON_SECRET]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value))
+  const cronSecret = process.env.CRON_SECRET || process.env.DEPOSIT_MONITOR_CRON_SECRET
 
-  if (!secrets.length) {
+  if (!cronSecret) {
     return NextResponse.json({ error: 'Cron secret not configured' }, { status: 500 })
   }
 
-  if (!provided || !secrets.some((secret) => timingSafeEquals(provided, secret))) {
+  if (authorization !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

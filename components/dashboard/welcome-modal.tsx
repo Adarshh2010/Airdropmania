@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Lock, Zap, Coins, X } from "lucide-react";
+import { ShieldCheck, Zap, Coins, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type WelcomeModalProps = {
@@ -99,7 +99,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
 
   const features = [
     {
-      icon: Lock,
+      icon: ShieldCheck,
       title: "Safe & Secure",
       description: "Institutional-grade P2P and secure wallet management.",
     },
@@ -160,7 +160,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
           {/* Minimalist Apple/Coinbase-style Feature Row */}
           <div className="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-2 sm:gap-x-5">
              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-sidebar-foreground/75 dark:text-white/70">
-                <Lock className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> Safe & Secure
+                <ShieldCheck className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> Safe & Secure
              </div>
              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-sidebar-foreground/75 dark:text-white/70">
                 <Zap className="h-3.5 w-3.5 text-sidebar-primary dark:text-emerald-400" /> Instant Settlement

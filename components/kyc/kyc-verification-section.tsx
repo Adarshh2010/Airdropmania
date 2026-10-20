@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Fingerprint, Shield, Upload } from "lucide-react";
+import { AlertCircle, Check, Shield, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   fetchKycProfile,
@@ -104,7 +104,7 @@ export function KycVerificationSection({
           KYC Verification
         </h2>
         <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 border border-emerald-100">
-          <Fingerprint className="w-6 h-6 text-emerald-600 flex-shrink-0" />
+          <Check className="w-6 h-6 text-emerald-600 flex-shrink-0" />
           <div className="flex-1">
             <p className="font-medium text-sidebar-foreground">KYC Completed</p>
             <p className="text-sm text-sidebar-foreground/60 mt-0.5">

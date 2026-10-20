@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Copy, ChevronDown, Loader2 } from "lucide-react";
+import { Check, Copy, ChevronDown, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import { fetchUserDepositAddresses } from "@/lib/db/wallet";
@@ -172,7 +172,7 @@ export function WalletAddressWidget() {
                       transition={{ duration: 0.15 }}
                       className="absolute text-emerald-500"
                     >
-                      <span className="text-[10px] font-bold">Copied</span>
+                      <Check className="h-3.5 w-3.5" />
                     </motion.div>
                   ) : (
                     <motion.div
@@ -267,6 +267,9 @@ export function WalletAddressWidget() {
                       </div>
                     </div>
 
+                    {active && (
+                      <div className="h-2 w-2 rounded-full bg-sidebar-primary shrink-0 shadow-[0_0_8px_var(--sidebar-primary)]" />
+                    )}
                   </button>
                 );
               })}

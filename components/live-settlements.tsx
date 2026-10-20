@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Landmark } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 
 const chains = ["TRC20", "BEP20", "ERC20", "SOL", "BASE"];
@@ -63,7 +63,7 @@ function SettlementRow({ settlement }: { settlement: Settlement }) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <Landmark className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+          <CheckCircle className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
           <span className="text-xs font-semibold text-foreground">
             {formatInr(settlement.amount)}
           </span>
@@ -119,6 +119,7 @@ export function LiveSettlements() {
   return (
     <div className="w-full max-w-md space-y-2.5">
       <div className="flex items-center gap-2 px-1">
+        <span className="w-2 h-2 rounded-full bg-emerald-500 opacity-90 animate-soft-pulse" />
         <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Live Settlements
         </span>

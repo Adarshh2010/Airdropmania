@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowDown, ChevronRight, Landmark } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
@@ -9,18 +9,70 @@ import { useRate } from "@/components/rate-provider";
  * Product illustration of the AMOTCX sell flow. Uses the live platform rate
  * so the numbers on screen are always the real current quote. The example
  * amount and payout destination are illustrative, not live user activity.
+ *
+ * Enhanced: smooth animated counter for the INR payout value when rate
+ * changes or on initial load, giving a premium "live ticker" feel.
  */
 
 const EXAMPLE_USDT = 1000;
 
 const stages = [
-  { label: "Deposit received", detail: "BEP20 · 3 confirmations" },
-  { label: "Rate locked", detail: "Quote held for 50s" },
-  { label: "INR on the way", detail: "IMPS to ••••4821" },
+  { label: "Deposit received", detail: "BEP20 · 3 confirmations", color: "var(--hp-brand)" },
+  { label: "Rate locked", detail: "Quote held for 50s", color: "var(--hp-brand)" },
+  { label: "INR on the way", detail: "IMPS to ••••4821", color: "var(--hp-brand)" },
 ];
 
 function inr(amount: number) {
   return amount.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+}
+
+/**
+ * Animated counter that smoothly rolls between values
+ * for a premium financial dashboard feel.
+ */
+function AnimatedINR({ value, loading }: { value: number; loading: boolean }) {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+  const frameRef = useRef(0);
+
+  useEffect(() => {
+    if (loading || !Number.isFinite(value)) return;
+    const from = prevRef.current;
+    const to = value;
+    prevRef.current = to;
+
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
+
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches) {
+      setDisplay(to);
+      return;
+    }
+
+    const duration = 800;
+    const start = performance.now();
+
+    const animate = (now: number) => {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = from + (to - from) * eased;
+      setDisplay(current);
+      if (progress < 1) {
+        frameRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    frameRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [value, loading]);
+
+  if (loading) return <span>—</span>;
+  return <span>₹{inr(Math.round(display))}</span>;
 }
 
 export function HeroPhone() {
@@ -77,7 +129,7 @@ export function HeroPhone() {
               <p className="text-[10px] font-medium text-[var(--hp-muted)]">You receive</p>
               <div className="mt-1 flex items-center justify-between">
                 <p className="hp-num text-[22px] font-semibold text-[var(--hp-ink)]">
-                  {loading ? "—" : `₹${inr(receive)}`}
+                  <AnimatedINR value={receive} loading={loading} />
                 </p>
                 <span className="rounded-full border border-[var(--hp-line)] px-2 py-1 text-[11px] font-semibold text-[var(--hp-ink)]">
                   INR
@@ -108,14 +160,17 @@ export function HeroPhone() {
               <ChevronRight className="h-4 w-4 text-[var(--hp-muted)]" />
             </div>
 
-            {/* Status */}
+            {/* Status — refined step ticker */}
             <div className="mt-3 rounded-2xl bg-[var(--hp-sunken)] p-3">
               <div className="flex gap-1">
                 {stages.map((item, index) => (
                   <span
                     key={item.label}
-                    className="h-1 flex-1 rounded-full transition-colors duration-500"
-                    style={{ background: index <= stage ? "var(--hp-brand)" : "var(--hp-line-strong)" }}
+                    className="h-1 flex-1 rounded-full transition-all duration-700 ease-out"
+                    style={{
+                      background: index <= stage ? "var(--hp-brand)" : "var(--hp-line-strong)",
+                      transform: index === stage ? "scaleY(1.4)" : "scaleY(1)",
+                    }}
                   />
                 ))}
               </div>

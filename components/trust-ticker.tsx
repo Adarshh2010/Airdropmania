@@ -7,7 +7,7 @@ import {
   Clock,
   Shield,
   Users,
-  Landmark,
+  CheckCircle,
   Headphones,
   BadgeIndianRupee,
 } from "lucide-react";
@@ -15,7 +15,7 @@ import {
 const trustItems = [
   { icon: TrendingUp, text: "3 years of OTC dealing experience", metric: "Experience" },
   { icon: Shield, text: "100% safe payment process", metric: "Safety" },
-  { icon: Landmark, text: "No bank-freeze worries", metric: "Trust" },
+  { icon: CheckCircle, text: "No bank-freeze worries", metric: "Trust" },
   { icon: BadgeIndianRupee, text: "Zero transaction fee from our side", metric: "Fees" },
   { icon: Clock, text: "Gas fee covered by us", metric: "Benefit" },
   { icon: Users, text: "Full refund support if inconvenience occurs", metric: "Refund" },

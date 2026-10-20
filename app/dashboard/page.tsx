@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   TrendingUp,
   Clock,
-  Landmark,
+  CheckCircle,
   ArrowRight,
   PlusCircle,
   Gift,
@@ -142,7 +142,7 @@ export default function DashboardPage() {
     return [
       { name: "Total INR Settled", value: computed.totalVolume, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp, cfg: statConfig[0] },
       { name: "Pending Payouts",   value: computed.pendingCount, isCurrency: false, decimals: 0, icon: Clock,      cfg: statConfig[1] },
-      { name: "Completed",       value: computed.completedCount, isCurrency: false, decimals: 0, icon: Landmark,  cfg: statConfig[2] },
+      { name: "Completed",       value: computed.completedCount, isCurrency: false, decimals: 0, icon: CheckCircle,  cfg: statConfig[2] },
       { name: "Live Rate",       value: rate, isCurrency: true, currencySymbol: "₹", decimals: 2, icon: TrendingUp,   cfg: statConfig[3] },
     ];
   }, [orders, rate]);
@@ -504,7 +504,7 @@ export default function DashboardPage() {
                         : { background: "oklch(0.97 0.04 25 / 0.5)",   border: "1px solid oklch(0.55 0.18 25 / 0.20)" }
                     }
                   >
-                    {txn.status === "completed" && <Landmark className="w-[14px] h-[14px] text-emerald-600" />}
+                    {txn.status === "completed" && <CheckCircle className="w-[14px] h-[14px] text-emerald-600" />}
                     {txn.status === "processing" && <Clock className="w-[14px] h-[14px] text-amber-600" />}
                     {txn.status === "awaiting"   && <Clock className="w-[14px] h-[14px] text-blue-500" />}
                     {txn.status === "failed"     && <Clock className="w-[14px] h-[14px] text-red-500" />}

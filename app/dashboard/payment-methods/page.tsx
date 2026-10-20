@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BadgeIndianRupee,
   Building,
-  Landmark,
+  Check,
   Edit2,
   Plus,
   QrCode,
@@ -42,6 +42,7 @@ type ModalType = "cdm" | "upi" | "bank";
 const premiumEase = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
 // 8 evenly-spaced radial particle directions
+const PARTICLE_ANGLES = Array.from({ length: 8 }, (_, i) => (360 / 8) * i);
 
 function SaveSuccessOverlay({ onDone }: { onDone: () => void }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -51,6 +52,7 @@ function SaveSuccessOverlay({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   // SVG checkmark path length (approx for a 52px circle with ≈26px check)
+  const checkLen = 36;
 
   return (
     <motion.div
@@ -61,13 +63,59 @@ function SaveSuccessOverlay({ onDone }: { onDone: () => void }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18, ease: premiumEase }}
     >
+      {/* Glow rings */}
+      {[0.55, 0.72, 0.9].map((scale, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full border border-emerald-500/30"
+          style={{ width: 120, height: 120 }}
+          initial={{ scale: 0.3, opacity: 0 }}
+          animate={{ scale, opacity: [0, 0.6, 0] }}
+          transition={{
+            duration: 1.1,
+            delay: i * 0.15,
+            ease: "easeOut",
+          }}
+        />
+      ))}
+
+      {/* Particle dots */}
+      {PARTICLE_ANGLES.map((angle, i) => {
+        const rad = (angle * Math.PI) / 180;
+        const tx = Math.cos(rad) * 68;
+        const ty = Math.sin(rad) * 68;
+        return (
+          <motion.span
+            key={angle}
+            className="absolute h-2 w-2 rounded-full bg-emerald-400"
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{ x: tx, y: ty, opacity: 0, scale: 0.4 }}
+            transition={{ duration: 0.62, delay: i * 0.018, ease: [0.22, 1, 0.36, 1] }}
+          />
+        );
+      })}
+
+      {/* Checkmark circle */}
       <motion.div
-        className="relative flex h-16 w-16 items-center justify-center rounded-[22px] bg-sidebar-primary text-white shadow-[0_18px_40px_-18px_rgba(12,94,55,0.55)]"
-        initial={{ scale: 0.6, opacity: 0, y: 8 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 360, damping: 26 }}
+        className="relative flex items-center justify-center rounded-full bg-emerald-500 shadow-[0_0_40px_10px_rgba(16,185,129,0.35)]"
+        style={{ width: 80, height: 80 }}
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 22, delay: 0.05 }}
       >
-        <Landmark className="h-7 w-7" />
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <motion.path
+            d="M9 20.5l8 8L32 13"
+            stroke="white"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={checkLen}
+            initial={{ strokeDashoffset: checkLen }}
+            animate={{ strokeDashoffset: 0 }}
+            transition={{ duration: 0.4, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </svg>
       </motion.div>
 
       {/* Saved text */}
@@ -77,8 +125,8 @@ function SaveSuccessOverlay({ onDone }: { onDone: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35, duration: 0.32, ease: premiumEase }}
       >
-        <p className="text-lg font-semibold tracking-[-0.01em] text-sidebar-foreground">Payout details saved</p>
-        <p className="text-sm text-sidebar-foreground/55 mt-1">Used for your next INR settlement</p>
+        <p className="text-lg font-semibold text-sidebar-foreground">Saved!</p>
+        <p className="text-sm text-sidebar-foreground/55 mt-1">Your changes are confirmed</p>
       </motion.div>
     </motion.div>
   );
@@ -703,6 +751,7 @@ export default function PaymentMethodsPage() {
                             exit={{ opacity: 0, y: -6 }}
                             transition={{ duration: 0.15 }}
                           >
+                            <Check className="w-4 h-4" />
                             Save
                           </motion.span>
                         )}

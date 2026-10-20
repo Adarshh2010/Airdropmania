@@ -21,7 +21,7 @@ import {
   LogOut,
   Menu,
   X,
-  Lock,
+  ShieldCheck,
   Repeat2,
   BookOpenText,
   Info,
@@ -35,7 +35,6 @@ import { useRate } from "@/components/rate-provider";
 import { MARKETING_BASE_URL } from "@/lib/domain";
 import { WelcomeModal } from "@/components/dashboard/welcome-modal";
 import { MobileBottomTabs } from "@/components/dashboard/mobile-bottom-tabs";
-import { useBackgroundDepositScan } from "@/lib/hooks/use-background-deposit-scan";
 
 const navItems = [
   { name: "Dashboard",       href: "/dashboard",        icon: LayoutDashboard, short: "Home"  },
@@ -133,6 +132,10 @@ function SidebarContent({
       <div className="mx-4 mb-3 overflow-hidden rounded-2xl border border-[var(--dashboard-border-soft)] bg-[var(--dashboard-shell-soft)] p-2.5 shadow-[0_16px_34px_-30px_rgba(18,25,32,0.34)]">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dashboard-chip-bg)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--sidebar-foreground)]/50 ring-1 ring-[var(--dashboard-chip-border)]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50 animate-soft-pulse" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]" />
+            </span>
             Active
           </span>
           <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-sidebar-primary/70">
@@ -289,7 +292,7 @@ function SidebarContent({
               border: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            <Lock className="h-3 w-3 flex-shrink-0 text-sidebar-primary" />
+            <ShieldCheck className="h-3 w-3 flex-shrink-0 text-sidebar-primary" />
             <span className="truncate tracking-[-0.01em]">Secure session</span>
           </div>
           <ThemeToggle />
@@ -456,8 +459,6 @@ export default function DashboardLayout({
   const router = useRouter();
   const currentPath = pathname ?? "/dashboard";
   const prevPath = useRef(currentPath);
-
-  useBackgroundDepositScan();
 
   useEffect(() => {
     if (prevPath.current !== currentPath) {

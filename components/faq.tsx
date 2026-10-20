@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, CircleHelp, Lock } from "lucide-react";
+import { ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 const faqs = [
@@ -87,7 +87,7 @@ export function FAQ() {
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent ring-1 ring-accent/15">
-                      <Lock className="h-4 w-4" />
+                      <ShieldCheck className="h-4 w-4" />
                     </span>
                     <span className="font-semibold leading-snug text-foreground">
                       {faq.question}

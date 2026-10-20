@@ -25,9 +25,7 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
   },
 })
 
-// EVM and Tron chains are scanned for every user in one batched eth_getLogs
-// call per chain from a stored block cursor, so a short interval is cheap.
-const POLL_INTERVAL_MS = Number(process.env.DEPOSIT_MONITOR_INTERVAL_MS ?? 4_000)
+const POLL_INTERVAL_MS = Number(process.env.DEPOSIT_MONITOR_INTERVAL_MS ?? 15_000)
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 process.on('uncaughtException', (error) => {
@@ -43,18 +41,18 @@ async function main() {
   })
 
   while (true) {
-    const startedAt = Date.now()
     try {
       const result = await scanForDeposits(supabase)
-      if (result.depositsFound || result.errors.length) {
-        console.info('[deposit-monitor] scan complete', {
-          durationMs: Date.now() - startedAt,
-          scanned: result.scanned,
-          depositsFound: result.depositsFound,
-          scannedNetworks: result.scannedNetworks,
-          errors: result.errors,
-        })
-      }
+      console.info('[deposit-monitor] scan complete', {
+        scanned: result.scanned,
+        depositsFound: result.depositsFound,
+        scannedNetworks: result.scannedNetworks,
+        errors: result.errors,
+        networkErrors: result.networkErrors.map((item) => ({
+          network: item.network,
+          error: item.error,
+        })),
+      })
     } catch (error) {
       console.error('[deposit-monitor] scan failed', {
         error: error instanceof Error ? error.message : 'Unknown error',

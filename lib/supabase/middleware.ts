@@ -60,11 +60,7 @@ function isProtectedAppPath(pathname: string) {
   )
 }
 
-// Machine-to-machine endpoints that authenticate with their own shared secret.
-const SECRET_AUTH_API_PATHS = new Set(['/api/wallet/detect-deposits', '/api/wallet/deposit-webhook'])
-
 function isProtectedApiPath(pathname: string) {
-  if (SECRET_AUTH_API_PATHS.has(pathname)) return false
   return (
     pathname.startsWith('/api/admin/') ||
     pathname.startsWith('/api/wallet/') ||

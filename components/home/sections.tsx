@@ -59,7 +59,7 @@ export function HomeHero() {
             ))}
           </ul>
 
-          <div className="hp-rise hp-rise-4 mt-10 border-t border-[var(--hp-line)] pt-5">
+          <div className="hp-rise hp-rise-4 mt-10 pt-5">
             <p className="text-[12px] font-medium text-[var(--hp-muted)]">Settle from any of 5 networks</p>
             <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
               {networks.map((network) => (
@@ -97,17 +97,14 @@ const proof = [
 
 export function HomeProof() {
   return (
-    <section aria-label="AMOTCX in numbers" className="border-y border-[var(--hp-line)] bg-[var(--hp-surface)]">
-      <dl className="hp-container grid grid-cols-2 lg:grid-cols-4">
+    <section aria-label="AMOTCX in numbers" className="bg-[var(--hp-surface)]">
+      <dl className="hp-container grid grid-cols-2 gap-px lg:grid-cols-4">
         {proof.map((item, index) => (
           <div
             key={item.label}
             className={[
-              "py-7 sm:py-9",
+              "hp-reveal py-7 sm:py-9",
               index % 2 === 1 ? "pl-5 sm:pl-8" : "pr-5 sm:pr-8",
-              index % 2 === 1 ? "border-l border-[var(--hp-line)]" : "",
-              index >= 2 ? "border-t border-[var(--hp-line)] lg:border-t-0" : "",
-              index >= 1 ? "lg:border-l lg:pl-8" : "",
               "lg:pr-8",
             ].join(" ")}
           >
@@ -156,7 +153,7 @@ export function HomeSteps() {
   return (
     <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
       <div className="hp-container">
-        <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
+        <div className="hp-reveal grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
           <div>
             <p className="hp-kicker">How it works</p>
             <h2 className="hp-title mt-4 text-[2.2rem] text-[var(--hp-ink)] sm:text-[3.2rem]">
@@ -168,16 +165,16 @@ export function HomeSteps() {
           </p>
         </div>
 
-        <ol className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-[var(--hp-line)] bg-[var(--hp-line)] sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
-            <li key={step.title} className="flex flex-col bg-[var(--hp-surface)] p-6 sm:p-7">
+            <li key={step.title} className="hp-reveal-scale flex flex-col rounded-3xl bg-[var(--hp-surface)] p-6 shadow-[var(--hp-shadow)] ring-1 ring-[var(--hp-line)] sm:p-7">
               <div className="flex items-center justify-between">
                 <span className="hp-num text-[13px] font-semibold text-[var(--hp-brand)]">0{index + 1}</span>
                 <span className="text-[12px] text-[var(--hp-muted)]">{step.tag}</span>
               </div>
               <h3 className="mt-5 text-[20px] sm:mt-8 font-semibold tracking-[-0.025em] text-[var(--hp-ink)]">{step.title}</h3>
               <p className="mt-2.5 flex-1 text-[14.5px] leading-[1.6] text-[var(--hp-ink-2)]">{step.desc}</p>
-              <p className="hp-num mt-6 border-t border-[var(--hp-line)] pt-4 text-[12px] text-[var(--hp-muted)]">
+              <p className="hp-num mt-6 pt-4 text-[12px] text-[var(--hp-muted)]">
                 {step.meta}
               </p>
             </li>
@@ -210,14 +207,14 @@ export function HomeDestinations() {
     <section id="features" className="scroll-mt-20 pb-20 sm:pb-28">
       <div className="hp-container grid gap-6 lg:grid-cols-2">
         {/* Destinations */}
-        <div className="hp-card flex flex-col rounded-3xl p-6 sm:p-9">
+        <div className="hp-reveal-scale hp-card flex flex-col rounded-3xl p-6 sm:p-9">
           <p className="hp-kicker">Payout destinations</p>
           <h2 className="hp-title mt-4 text-[1.9rem] text-[var(--hp-ink)] sm:text-[2.5rem]">
             Choose where your INR lands.
           </h2>
-          <ul className="mt-8 divide-y divide-[var(--hp-line)] border-y border-[var(--hp-line)]">
+          <ul className="mt-8 space-y-2">
             {destinations.map((item) => (
-              <li key={item.rail} className="flex items-center justify-between gap-4 py-4">
+              <li key={item.rail} className="flex items-center justify-between gap-4 rounded-2xl bg-[var(--hp-sunken)] px-4 py-3.5">
                 <div>
                   <p className="text-[16px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)]">{item.rail}</p>
                   <p className="mt-0.5 text-[13px] text-[var(--hp-muted)]">{item.note}</p>
@@ -234,41 +231,88 @@ export function HomeDestinations() {
         </div>
 
         {/* Trust */}
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-[var(--hp-dark-line)] bg-[var(--hp-dark)] p-6 text-white sm:p-9">
-          <p className="hp-kicker !text-white/55">Trust layer</p>
+        <div className="hp-reveal-scale flex flex-col overflow-hidden rounded-3xl bg-[var(--hp-dark)] p-6 text-white ring-1 ring-[var(--hp-dark-line)] sm:p-9">
+          <p className="hp-kicker !text-white/45">Trust layer</p>
           <h2 className="hp-title mt-4 text-[1.9rem] sm:text-[2.5rem]">Every transfer, checked and visible.</h2>
-          <p className="mt-4 max-w-md text-[15px] leading-[1.65] text-white/65">
+          <p className="mt-4 max-w-md text-[15px] leading-[1.65] text-white/55">
             We check the asset, confirm your deposit, verify the payout channel and keep support in the loop, all in one trail you can follow.
           </p>
 
-          {/* Route */}
-          <div className="mt-8 rounded-2xl border border-[var(--hp-dark-line)] bg-[var(--hp-dark-2)] p-5">
-            <div className="flex items-center justify-between text-[12px] text-white/55">
-              <span>Route engine</span>
-              <span>Crypto in. INR out.</span>
+          {/* Route engine - live animated token flow */}
+          <div className="mt-8 overflow-hidden rounded-2xl bg-[var(--hp-dark-2)] p-5 ring-1 ring-white/[0.08]">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/50">
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--hp-brand)]" />
+                Route engine
+              </span>
+              <span className="text-[var(--hp-brand)]">Live flow</span>
             </div>
-            <div className="mt-5 grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-3">
-              <RouteNode label="USDT" />
-              <span className="hp-flow-line h-px bg-white/15" />
-              <RouteNode label="Verify" strong />
-              <span className="hp-flow-line h-px bg-white/15" />
-              <RouteNode label="INR" />
+
+            <div className="relative mt-6 flex items-center justify-between px-2">
+              {/* Connecting laser rail with traveling beam */}
+              <div className="absolute inset-x-8 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden bg-white/10">
+                <span className="hp-beam" />
+                <span className="hp-beam hp-beam-delayed" />
+              </div>
+
+              {/* Node 1: USDT */}
+              <div className="relative z-10 flex flex-col items-center gap-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-md shadow-lg sm:h-14 sm:w-14">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--hp-brand)] text-[12px] font-black text-white sm:h-8 sm:w-8">
+                    ₮
+                  </span>
+                </div>
+                <div className="text-center">
+                  <p className="text-[12px] font-bold text-white">USDT</p>
+                  <p className="text-[10px] text-white/45">5 Chains</p>
+                </div>
+              </div>
+
+              {/* Node 2: AMOTCX Verify Hub */}
+              <div className="relative z-10 flex flex-col items-center gap-2">
+                <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[var(--hp-brand)]/40 bg-[var(--hp-dark)] shadow-[0_0_24px_rgba(42,157,110,0.25)] ring-4 ring-[var(--hp-brand)]/15 sm:h-16 sm:w-16">
+                  <span className="hp-pulse-ring pointer-events-none absolute inset-0 rounded-full bg-[var(--hp-brand)]/20" />
+                  <span className="text-[11px] font-black tracking-wider text-white sm:text-[12px]">AMOTCX</span>
+                </div>
+                <div className="text-center">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--hp-brand)]">Verify</p>
+                  <p className="text-[10px] text-white/45">Node check</p>
+                </div>
+              </div>
+
+              {/* Node 3: INR Payout */}
+              <div className="relative z-10 flex flex-col items-center gap-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-md shadow-lg sm:h-14 sm:w-14">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[12px] font-black text-[#0d1612] sm:h-8 sm:w-8">
+                    ₹
+                  </span>
+                </div>
+                <div className="text-center">
+                  <p className="text-[12px] font-bold text-white">INR</p>
+                  <p className="text-[10px] text-white/45">IMPS · UPI</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-2 text-[11px] text-white/60">
+              <span>Status: <strong className="font-semibold text-white">Auto-verified</strong></span>
+              <span className="text-[var(--hp-brand)] font-medium">0.00% slippage</span>
             </div>
           </div>
 
-          <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--hp-dark-line)] bg-[var(--hp-dark-line)] sm:grid-cols-4">
+          <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {trustMetrics.map((item) => (
-              <div key={item.label} className="bg-[var(--hp-dark)] p-4">
+              <div key={item.label} className="rounded-xl bg-white/[0.04] p-4">
                 <dd className="hp-num text-[1.75rem] font-semibold leading-none">{item.value}</dd>
-                <dt className="mt-2 text-[12px] text-white/55">{item.label}</dt>
+                <dt className="mt-2 text-[12px] text-white/45">{item.label}</dt>
               </div>
             ))}
           </dl>
 
-          <ul className="mt-6 space-y-2 text-[14px] text-white/75">
+          <ul className="mt-6 space-y-2 text-[14px] text-white/65">
             {["Rate shown before every order", "Wallet balance always visible", "Support sees the same trail you do"].map((item) => (
               <li key={item} className="flex items-center gap-2.5">
-                <span className="h-px w-3 bg-[#3ecf96]" aria-hidden />
+                <span className="h-px w-3 bg-[var(--hp-brand)]" aria-hidden />
                 {item}
               </li>
             ))}
@@ -279,18 +323,6 @@ export function HomeDestinations() {
   );
 }
 
-function RouteNode({ label, strong }: { label: string; strong?: boolean }) {
-  return (
-    <span
-      className={[
-        "flex h-11 min-w-11 items-center justify-center rounded-xl px-3 text-[12px] font-semibold",
-        strong ? "bg-[#3ecf96] text-[#04130c]" : "border border-white/15 text-white/85",
-      ].join(" ")}
-    >
-      {label}
-    </span>
-  );
-}
 
 /* ───────────────────────── Audience ───────────────────────── */
 
@@ -298,9 +330,9 @@ const audience = ["Crypto traders", "Airdrop hunters", "Freelancers", "Business 
 
 export function HomeAudience() {
   return (
-    <section className="border-y border-[var(--hp-line)] py-20 sm:py-28">
+    <section className="py-20 sm:py-28">
       <div className="hp-container grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-        <div>
+        <div className="hp-reveal">
           <p className="hp-kicker">Built for real users</p>
           <h2 className="hp-title mt-4 text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
             Made for the people moving crypto into INR.
@@ -314,7 +346,7 @@ export function HomeAudience() {
           {audience.map((item, index) => (
             <li
               key={item}
-              className="group flex items-baseline justify-between gap-4 border-b border-[var(--hp-line)] py-4 first:border-t sm:py-5"
+              className="hp-reveal group flex items-baseline justify-between gap-4 py-4 first:pt-0 sm:py-5"
             >
               <span className="text-[1.6rem] font-semibold tracking-[-0.035em] text-[var(--hp-ink)] transition-colors group-hover:text-[var(--hp-brand)] sm:text-[2.1rem]">
                 {item}
@@ -361,7 +393,7 @@ export function HomeReviews() {
   return (
     <section id="support" className="scroll-mt-20 py-20 sm:py-28">
       <div className="hp-container">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="hp-reveal flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="hp-kicker">What clients say</p>
             <h2 className="hp-title mt-4 text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">Trusted by repeat clients.</h2>
@@ -373,15 +405,15 @@ export function HomeReviews() {
           {reviews.map((review) => (
             <li
               key={review.name}
-              className="hp-card flex w-[82%] shrink-0 snap-start flex-col rounded-3xl p-6 sm:w-auto"
+              className="hp-reveal-scale hp-card flex w-[82%] shrink-0 snap-start flex-col rounded-3xl p-6 sm:w-auto"
             >
               <p className="text-[13px] font-semibold tracking-[0.12em] text-[var(--hp-accent)]" aria-label="5 out of 5">
                 ★★★★★
               </p>
               <blockquote className="mt-4 flex-1 text-[17px] font-medium leading-[1.5] tracking-[-0.015em] text-[var(--hp-ink)]">
-                “{review.text}”
+                &ldquo;{review.text}&rdquo;
               </blockquote>
-              <div className="mt-6 flex items-center justify-between border-t border-[var(--hp-line)] pt-4">
+              <div className="mt-6 flex items-center justify-between pt-4">
                 <div>
                   <p className="text-[14px] font-semibold text-[var(--hp-ink)]">{review.name}</p>
                   <p className="text-[12px] text-[var(--hp-muted)]">{review.location}</p>
@@ -402,7 +434,7 @@ export function HomeDevelopers() {
   return (
     <section className="pb-20 sm:pb-28">
       <div className="hp-container">
-        <div className="flex flex-col gap-6 rounded-3xl border border-[var(--hp-line)] bg-[var(--hp-sunken)] p-6 sm:p-9 lg:flex-row lg:items-center lg:justify-between">
+        <div className="hp-reveal-scale flex flex-col gap-6 rounded-3xl bg-[var(--hp-sunken)] p-6 ring-1 ring-[var(--hp-line)] sm:p-9 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
             <p className="hp-kicker">For product teams</p>
             <h2 className="mt-3 text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.03em] text-[var(--hp-ink)] sm:text-[1.9rem]">
@@ -422,30 +454,51 @@ export function HomeDevelopers() {
   );
 }
 
-/* ───────────────────────── Final call to action ───────────────────────── */
+/* ───────────────────────── Final call to action — Kiro-style scroll zoom ───────────────────────── */
 
 export function HomeFinalCta() {
   return (
     <section className="pb-20 sm:pb-28">
       <div className="hp-container">
-        <div className="relative overflow-hidden rounded-[32px] bg-[var(--hp-brand)] px-6 py-14 text-center text-[var(--hp-on-brand)] sm:px-10 sm:py-20">
-          <h2 className="hp-title mx-auto max-w-2xl text-[2.2rem] sm:text-[3.4rem]">
-            Your next settlement starts with one order.
-          </h2>
-          <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.6] opacity-80">
-            See the live rate, deposit on any of 5 networks, and receive INR to UPI, bank or CDM.
-          </p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href={APP_ROUTES.register}
-              className="hp-btn w-full bg-[var(--hp-on-brand)] text-[var(--hp-brand)] hover:opacity-90 sm:w-auto"
-            >
-              Start settlement
-              <ArrowRight className="hp-arrow h-4 w-4" />
-            </Link>
-            <Link href="/#sell-usdt" className="hp-btn w-full border border-current/25 sm:w-auto">
-              Check today&apos;s rate
-            </Link>
+        <div className="hp-cta-zoom relative overflow-hidden rounded-[32px] bg-[var(--hp-brand)] px-6 py-14 text-center text-[var(--hp-on-brand)] sm:px-10 sm:py-20">
+          {/* Multi-layer ambient glow */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              background: "radial-gradient(circle at 25% 20%, rgba(255,255,255,0.22), transparent 50%), radial-gradient(circle at 75% 80%, rgba(255,255,255,0.15), transparent 50%)",
+            }}
+            aria-hidden
+          />
+          <div className="relative z-10">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[12px] font-semibold backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              <span>Direct Settlement · Instant Payout</span>
+            </div>
+
+            <h2 className="hp-title mx-auto max-w-2xl text-[2.2rem] sm:text-[3.4rem]">
+              Your next settlement starts with one order.
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.6] opacity-85">
+              See the live rate upfront, deposit on any of 5 networks, and receive INR to UPI, bank or CDM.
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href={APP_ROUTES.register}
+                className="hp-btn w-full bg-[var(--hp-on-brand)] text-[var(--hp-brand)] shadow-lg hover:opacity-95 sm:w-auto"
+              >
+                Start settlement
+                <ArrowRight className="hp-arrow h-4 w-4" />
+              </Link>
+              <Link href="/#sell-usdt" className="hp-btn w-full border border-white/30 text-white hover:bg-white/10 sm:w-auto">
+                Check today&apos;s rate
+              </Link>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] font-medium opacity-85">
+              <span>✓ 100% Refund guarantee</span>
+              <span>✓ Verified bank & UPI payouts</span>
+              <span>✓ Priority Telegram support</span>
+            </div>
           </div>
         </div>
       </div>

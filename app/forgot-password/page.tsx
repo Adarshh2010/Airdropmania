@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, Award, Check, Mail, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, Mail, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { sendPasswordResetEmail } from "@/lib/auth";
@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
 
             <div className="mb-7">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-                <Lock className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5" />
                 Secure account recovery
               </div>
               <h1 className="font-serif text-[1.85rem] font-extrabold leading-[1.1] tracking-[-0.045em] text-foreground">
@@ -168,7 +168,7 @@ export default function ForgotPasswordPage() {
         <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
           {["Encrypted reset link", "No account disclosure", "Reset password"].map((text) => (
             <span key={text} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Award className="h-3.5 w-3.5 text-[#5142f4] dark:text-[#8b7ff8]" />
+              <BadgeCheck className="h-3.5 w-3.5 text-[#5142f4] dark:text-[#8b7ff8]" />
               {text}
             </span>
           ))}

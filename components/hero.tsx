@@ -7,12 +7,14 @@ import { motion, useInView, useReducedMotion, type Variants } from "framer-motio
 import {
   ArrowRight,
   Headphones,
-  ChevronRight,
-  Award,
+  CheckCircle,
+  CheckCircle2,
+  BadgeCheck,
   Building2,
   Smartphone,
   BadgeIndianRupee,
   Shield,
+  ChevronRight,
   FileTextIcon,
   Wallet2,
   BadgeIndianRupeeIcon,
@@ -141,7 +143,7 @@ const Button = ({
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <div className="inline-flex items-center gap-2.5 rounded-full bg-white/90 px-4 py-2.5 shadow-[0_16px_45px_-30px_rgba(20,35,45,0.45)] ring-1 ring-border/70 mb-5 sm:mb-6">
-      <Award className="w-4 h-4 shrink-0 text-accent" />
+      <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
       <span className="text-sm text-muted-foreground font-semibold leading-snug">
         {children}
       </span>
@@ -372,7 +374,7 @@ function HeroSection() {
         <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-7 lg:gap-14 items-center">
           <div className="text-center lg:text-left">
             <div className="inline-flex max-w-full items-center justify-center gap-2.5 rounded-full bg-white/90 px-4 py-2.5 shadow-[0_16px_45px_-30px_rgba(20,35,45,0.45)] ring-1 ring-border/70 mb-5 sm:mb-6">
-              <Award className="w-4 h-4 shrink-0 text-accent" />
+              <BadgeCheck className="w-4 h-4 shrink-0 text-accent" />
               <span className="text-sm text-muted-foreground font-semibold leading-snug">
                 Secure stablecoin settlement platform
               </span>
@@ -400,7 +402,7 @@ function HeroSection() {
                   key={item}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-sm text-muted-foreground ring-1 ring-border/70 shadow-sm"
                 >
-                  <ChevronRight className="w-3.5 h-3.5 text-accent" />
+                  <CheckCircle className="w-3.5 h-3.5 text-accent" />
                   {item}
                 </span>
               ))}
@@ -439,7 +441,7 @@ function HeroSection() {
                   key={item}
                   className="rounded-xl bg-white/80 dark:bg-[#111820]/80 p-2.5 text-left border border-border dark:border-white/10 shadow-sm backdrop-blur-sm"
                 >
-                  <ChevronRight className="mb-1.5 h-3.5 w-3.5 text-accent" />
+                  <CheckCircle className="mb-1.5 h-3.5 w-3.5 text-accent" />
                   <p className="text-[11px] font-bold leading-tight text-foreground">
                     {item}
                   </p>
@@ -626,7 +628,7 @@ function InfraVisual() {
                 "Support context",
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/78 px-3 py-2 shadow-sm dark:border-white/10 dark:bg-white/[0.05]">
-                  <ChevronRight className="h-4 w-4 shrink-0 text-accent" />
+                  <CheckCircle className="h-4 w-4 shrink-0 text-accent" />
                   <p className="text-xs font-bold text-foreground">{item}</p>
                 </div>
               ))}
@@ -688,7 +690,7 @@ function InfraVisual() {
                   custom={6}
                   className="mt-4 flex items-center gap-2 rounded-xl bg-sidebar-primary/10 px-4 py-3"
                 >
-                  <Award className="w-4 h-4 text-sidebar-primary shrink-0" />
+                  <BadgeCheck className="w-4 h-4 text-sidebar-primary shrink-0" />
                   <p className="text-xs font-semibold text-sidebar-primary">
                     Payout status stays visible
                   </p>
@@ -963,7 +965,7 @@ function TrustPillars() {
           <motion.div variants={fadeUp} custom={0.16} className="mt-5 grid gap-2">
             {["Live rate before order", "Wallet funding visible", "Support-ready context"].map((item) => (
               <div key={item} className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <ChevronRight className="h-4 w-4 text-sidebar-primary" />
+                <CheckCircle className="h-4 w-4 text-sidebar-primary" />
                 {item}
               </div>
             ))}

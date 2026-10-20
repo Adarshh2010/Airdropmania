@@ -103,6 +103,9 @@ export function AnimatedNetworkMap() {
           <p className="mt-1 text-base font-extrabold tracking-[-0.03em] sm:text-lg">Wallet to INR payout</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 ring-1 ring-emerald-300/18 sm:px-3 sm:text-xs">
+          <span className="relative flex h-2 w-2">
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+          </span>
           Sandbox
         </span>
       </div>
@@ -206,8 +209,12 @@ export function ApiCodePanel({ title = 'quote.ts', code }: ApiCodePanelProps) {
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-[1rem] border border-white/10 bg-[#071019] text-white shadow-[0_34px_110px_-74px_rgba(0,0,0,0.9)] sm:rounded-[1.35rem]">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
-        <span className="font-mono text-[10px] font-semibold text-white/55 sm:text-xs">{title}</span>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/30">TypeScript</span>
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-red-400 sm:h-3 sm:w-3" />
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400 sm:h-3 sm:w-3" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 sm:h-3 sm:w-3" />
+        </div>
+        <span className="text-[10px] font-semibold text-white/45 sm:text-xs">{title}</span>
       </div>
       <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words p-3 text-[10px] leading-5 text-slate-200 sm:whitespace-pre sm:p-4 sm:text-sm sm:leading-7">
         <code>{code}</code>

@@ -8,13 +8,13 @@ import { formatInrCompact, orderToUiTransaction } from "@/lib/db/format";
 import type { UiTransaction } from "@/lib/db/types";
 import {
   AlertCircle,
+  CheckCircle,
   ChevronDown,
   Clock,
   ExternalLink,
   Filter,
   Search,
-  IndianRupee,
-  Landmark,
+  ShieldCheck,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -44,13 +44,13 @@ const statusConfig = {
     bg: "bg-blue-500/10",
   },
   inr_sent: {
-    icon: IndianRupee,
+    icon: ShieldCheck,
     label: "INR Sent",
     color: "text-emerald-700",
     bg: "bg-emerald-500/10",
   },
   completed: {
-    icon: Landmark,
+    icon: CheckCircle,
     label: "Completed",
     color: "text-emerald-700",
     bg: "bg-emerald-500/10",
@@ -318,7 +318,7 @@ export default function TransactionsPage() {
                                       : "bg-white text-sidebar-foreground/35 shadow-sm dark:bg-white/[0.04]"
                                   }`}
                                 >
-                                  {index + 1}
+                                  {isDone ? <CheckCircle className="h-4 w-4" /> : index + 1}
                                 </div>
                                 <div className="sm:mt-2">
                                   <p

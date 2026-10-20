@@ -12,6 +12,7 @@ import {
   Phone,
   Bell,
   Lock,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -253,7 +254,10 @@ export default function ProfilePage() {
               {isSaving ? (
                 <div className="w-4 h-4 border-2 border-sidebar-primary-foreground/30 border-t-sidebar-primary-foreground rounded-full animate-spin" />
               ) : (
-                "Save Changes"
+                <>
+                  <Check className="w-4 h-4" />
+                  Save Changes
+                </>
               )}
             </Button>
           </div>

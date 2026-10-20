@@ -7,11 +7,13 @@ import Link from "next/link";
 import {
   ArrowDownCircle,
   ArrowRight,
+  BadgeCheck,
+  Check,
+  CheckCircle2,
   Copy,
-  Gift,
   History,
   RefreshCw,
-  SlidersHorizontal,
+  ShieldCheck,
   Wallet,
   AlertCircle,
 } from "lucide-react";
@@ -20,8 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardAlert, DashboardEmptyState } from "@/components/dashboard/premium-states";
 import { useRate } from "@/components/rate-provider";
-import { createClient } from "@/lib/supabase/client";
-import { hasSupabasePublicEnv } from "@/lib/supabase/env";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
   fetchWalletOverview,
@@ -30,8 +30,6 @@ import {
   formatWalletUsdt,
   clearWalletOverviewCache,
   refreshWalletBalances,
-  WALLET_SCAN_EVENT,
-  type RefreshResult,
   walletDepositAssetLabel,
   walletDepositRouteLabel,
   walletTransactionLabel,
@@ -155,11 +153,6 @@ const networks: NetworkCard[] = [
 
 /* ─── Helpers ─────────────────────────────────────────────────────── */
 
-/** How often the open Direct Address view checks the chain for new deposits. */
-const DIRECT_POLL_MS = 4_000;
-const ADDRESS_RETRY_MS = 2_500;
-const ADDRESS_MAX_RETRIES = 6;
-
 const emptyOverview: WalletOverview = {
   balance: 0,
   transactions: [],
@@ -211,13 +204,13 @@ function activityTone(type: string, metadata?: Record<string, unknown>) {
   if (type === "admin_adjustment") {
     if (metadata?.source === "referral_claim") {
       return {
-        icon: Gift,
+        icon: BadgeCheck,
         label: "Referral Reward",
         className: "bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
       };
     }
     return {
-      icon: SlidersHorizontal,
+      icon: BadgeCheck,
       label: "Adjustment",
       className: "bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
     };
@@ -247,11 +240,7 @@ export function WalletPage() {
   const [activeView, setActiveView] = useState<WalletView>("deposit");
   const [viewDir, setViewDir] = useState(0);
   const [depositMode, setDepositMode] = useState<"instant" | "direct">("instant");
-  const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [addressRetries, setAddressRetries] = useState(0);
   const copyTimeoutRef = useRef<number | null>(null);
-  const balanceRef = useRef(0);
   const initialScanStartedRef = useRef(false);
   const refreshInFlightRef = useRef(false);
   const networkScrollRef = useRef<HTMLDivElement | null>(null);
@@ -262,26 +251,14 @@ export function WalletPage() {
   );
   const manualDepositDisabled = false;
 
-  // Direct deposits are only auto-credited on the user's own HD-derived
-  // address, so never fall back to the shared treasury address here.
-  const activeAddress = network ? userAddresses?.[network]?.address ?? "" : "";
-  const addressUnavailable = Boolean(network) && !activeAddress && !loading && addressRetries >= ADDRESS_MAX_RETRIES;
+  // Use user's HD-derived address if available, fall back to platform config
+  const activeAddress = network
+    ? userAddresses?.[network]?.address ?? depositConfig?.[network]?.address ?? ""
+    : "";
 
   const inrEquivalent = overview.balance * rate;
+  const isUserAddress = Boolean(network && userAddresses?.[network]);
   const scanning = refreshing;
-  const checkedAgoSec = lastCheckedAt ? Math.max(0, Math.round((now - lastCheckedAt) / 1000)) : null;
-
-  useEffect(() => {
-    balanceRef.current = overview.balance;
-  }, [overview.balance]);
-
-  const announceCredit = useCallback((previous: number, next: number) => {
-    const delta = next - previous;
-    if (delta <= 0.0000001) return;
-    setScanNotice(null);
-    setError(null);
-    setMessage(`Deposit received — ${formatWalletUsdt(delta)} USDT added to your balance.`);
-  }, []);
 
   /* ── Data loading ─────────────────────────────────────────────── */
 
@@ -316,11 +293,7 @@ export function WalletPage() {
     }
   }, []);
 
-  const triggerRefresh = useCallback(async (options?: {
-    background?: boolean;
-    networks?: WalletDepositNetwork[];
-    minIntervalMs?: number;
-  }) => {
+  const triggerRefresh = useCallback(async (options?: { background?: boolean }) => {
     if (refreshInFlightRef.current) return;
     refreshInFlightRef.current = true;
     setRefreshing(true);
@@ -331,12 +304,7 @@ export function WalletPage() {
     }
     const scanStartedAt = performance.now();
     try {
-      const previousBalance = balanceRef.current;
-      const result = await refreshWalletBalances({
-        networks: options?.networks,
-        minIntervalMs: options?.minIntervalMs,
-      });
-      setLastCheckedAt(Date.now());
+      const result = await refreshWalletBalances();
       console.info("[wallet-page] blockchain scan complete", {
         background: Boolean(options?.background),
         scanDurationMs: Math.round(performance.now() - scanStartedAt),
@@ -348,22 +316,22 @@ export function WalletPage() {
         })),
       });
 
-      const balanceChanged = Math.abs(result.balance - previousBalance) > 0.0000001;
-      if (result.depositsFound > 0 || balanceChanged || !options?.background) {
-        balanceRef.current = result.balance;
+      if (result.depositsFound > 0 || !options?.background) {
         setOverview((prev) => ({ ...prev, balance: result.balance }));
         const wallet = await fetchWalletOverview({ force: true });
         setOverview(wallet);
       }
 
-      if (result.depositsFound > 0 || result.balance > previousBalance) {
-        announceCredit(previousBalance, result.balance);
+      if (result.depositsFound > 0) {
+        setMessage(
+          `${result.depositsFound} new deposit${result.depositsFound > 1 ? "s" : ""} detected and credited.`,
+        );
       }
 
       if (result.errors && result.errors.length > 0) {
         console.warn("Wallet network scan warnings:", result.errors);
         if (!options?.background && result.depositsFound === 0) {
-          setScanNotice("A network is responding slowly. We keep checking automatically.");
+          setScanNotice("Network confirmation is taking a little longer. Use refresh again in a moment.");
         }
       }
     } catch (err) {
@@ -375,7 +343,7 @@ export function WalletPage() {
       refreshInFlightRef.current = false;
       setRefreshing(false);
     }
-  }, [announceCredit]);
+  }, []);
 
   useEffect(() => {
     if (initialScanStartedRef.current) return;
@@ -383,7 +351,7 @@ export function WalletPage() {
     let cancelled = false;
     const startedAt = performance.now();
     void load({ force: true, reason: "initial-wallet-load", startedAt }).then((loaded) => {
-      if (!cancelled && loaded) void triggerRefresh({ background: true, minIntervalMs: 5_000 });
+      if (!cancelled && loaded) void triggerRefresh({ background: true });
     });
 
     return () => {
@@ -391,109 +359,16 @@ export function WalletPage() {
     };
   }, [load, triggerRefresh]);
 
-  // While the Direct Address view is open, check the selected chain every 4s
-  // (tab visible only), on top of the site-wide 15s check of all chains.
-  const directWatching = activeView === "deposit" && depositMode === "direct" && Boolean(network);
+  // Polling for direct deposits every 15 seconds
   useEffect(() => {
-    if (!directWatching || !network) return;
-    let stopped = false;
-    let timer: number | null = null;
-    const networks = [network];
-
-    const tick = async () => {
-      if (stopped) return;
-      if (document.visibilityState === "visible") {
-        await triggerRefresh({ background: true, networks, minIntervalMs: DIRECT_POLL_MS - 1_000 });
-      }
-      if (!stopped) timer = window.setTimeout(tick, DIRECT_POLL_MS);
-    };
-
-    const onFocus = () => {
-      if (document.visibilityState === "visible") void triggerRefresh({ background: true, networks });
-    };
-
-    void tick();
-    document.addEventListener("visibilitychange", onFocus);
-    window.addEventListener("focus", onFocus);
-    return () => {
-      stopped = true;
-      if (timer) window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onFocus);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [directWatching, network, triggerRefresh]);
-
-  // Scans started by the site-wide poller update this page too.
-  useEffect(() => {
-    const onScan = (event: Event) => {
-      const result = (event as CustomEvent<RefreshResult>).detail;
-      if (!result) return;
-      setLastCheckedAt(Date.now());
-      const previous = balanceRef.current;
-      if (Math.abs(result.balance - previous) < 0.0000001) return;
-      balanceRef.current = result.balance;
-      setOverview((prev) => ({ ...prev, balance: result.balance }));
-      announceCredit(previous, result.balance);
-      void fetchWalletOverview({ force: true }).then(setOverview).catch(() => undefined);
-    };
-    window.addEventListener(WALLET_SCAN_EVENT, onScan);
-    return () => window.removeEventListener(WALLET_SCAN_EVENT, onScan);
-  }, [announceCredit]);
-
-  // Tick the "checked Xs ago" label.
-  useEffect(() => {
-    if (!directWatching) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [directWatching]);
-
-  // Retry address generation if it was not ready on first load.
-  useEffect(() => {
-    if (!network || activeAddress || loading || addressRetries >= ADDRESS_MAX_RETRIES) return;
-    const id = window.setTimeout(async () => {
-      const addresses = await fetchUserDepositAddresses({ force: true }).catch(() => null);
-      if (addresses) setUserAddresses(addresses);
-      setAddressRetries((count) => count + 1);
-    }, ADDRESS_RETRY_MS);
-    return () => window.clearTimeout(id);
-  }, [network, activeAddress, loading, addressRetries]);
-
-  // Realtime: credits made by the background worker, webhooks or another tab
-  // update this page the moment the balance row changes.
-  useEffect(() => {
-    if (!hasSupabasePublicEnv()) return;
-    const supabase = createClient();
-    let cancelled = false;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    void supabase.auth.getUser().then(({ data }) => {
-      const userId = data.user?.id;
-      if (cancelled || !userId) return;
-      channel = supabase
-        .channel(`wallet-balance-${userId}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "wallet_balances", filter: `user_id=eq.${userId}` },
-          (payload: { new: Record<string, unknown> }) => {
-            const next = Number(payload.new?.available_balance);
-            if (!Number.isFinite(next)) return;
-            const previous = balanceRef.current;
-            if (Math.abs(next - previous) < 0.0000001) return;
-            balanceRef.current = next;
-            setOverview((prev) => ({ ...prev, balance: next }));
-            announceCredit(previous, next);
-            clearWalletOverviewCache();
-            void fetchWalletOverview({ force: true }).then(setOverview).catch(() => undefined);
-          },
-        )
-        .subscribe();
-    });
-
-    return () => {
-      cancelled = true;
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [announceCredit]);
+    if (activeView !== "deposit" || depositMode !== "direct") return;
+    
+    const intervalId = window.setInterval(() => {
+      void triggerRefresh({ background: true });
+    }, 15000);
+    
+    return () => window.clearInterval(intervalId);
+  }, [activeView, depositMode, triggerRefresh]);
 
   useEffect(() => {
     return () => {
@@ -840,9 +715,14 @@ export function WalletPage() {
                             transition={{ duration: 0.15 }}
                             className="space-y-4"
                           >
-                            <p className="px-1 text-xs leading-relaxed text-sidebar-foreground/55">
-                              Connect MetaMask, Trust Wallet, Coinbase Wallet or Phantom and send in one step. The amount is verified on-chain and added to your balance.
-                            </p>
+                            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.04] p-4 text-xs text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-300/[0.08] dark:text-emerald-200">
+                              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                              <div>
+                                <p className="opacity-90 leading-relaxed">
+                                  Connect your browser wallet (MetaMask, Coinbase Wallet, etc.) to deposit USDT directly to your AMOTCX account.
+                                </p>
+                              </div>
+                            </div>
 
                             <InstantWalletDeposit
                               network={network}
@@ -867,139 +747,122 @@ export function WalletPage() {
                             className="flex flex-col items-center gap-5 lg:flex-row lg:items-start"
                           >
                             {/* QR Code */}
-                            <div className="relative shrink-0 rounded-[26px] bg-white p-3 shadow-[0_1px_0_rgba(15,23,42,0.04),0_18px_44px_-24px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.06] dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] dark:ring-white/10">
-                              {activeAddress ? (
+                            <div className="relative shrink-0 rounded-[30px] bg-white p-2 shadow-[0_22px_55px_rgba(15,23,42,0.18)] ring-1 ring-black/5 dark:bg-white dark:shadow-[0_24px_70px_rgba(0,0,0,0.42)] dark:ring-white/12">
+                              <div className="rounded-[24px] bg-white p-3 ring-1 ring-slate-900/5">
                                 <QrAddress
                                   address={activeAddress}
-                                  size={176}
+                                  size={180}
                                   logo={activeNetwork.logo}
                                   className="rounded-2xl"
                                 />
-                              ) : (
-                                <Skeleton className="h-[176px] w-[176px] rounded-2xl" />
-                              )}
+                              </div>
+                              <div className="pointer-events-none absolute inset-2 rounded-[24px] ring-1 ring-white/80" />
                             </div>
 
                             {/* Address + Info */}
-                            <div className="w-full min-w-0 space-y-3.5">
-                              {/* Address display */}
-                              <div>
-                                <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                                  <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
-                                    Your deposit address
-                                  </p>
-                                  <p className="text-[10px] font-semibold text-sidebar-foreground/40">
-                                    {walletDepositRouteLabel(network)}
+                            <div className="w-full min-w-0 space-y-4">
+                              {/* Unique address badge (Changed text to "Your AMOTCX wallet address") */}
+                              {isUserAddress && (
+                                <div className="flex items-start gap-2.5 rounded-2xl bg-emerald-500/[0.04] p-3 border border-emerald-500/10">
+                                  <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                                  <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                                    Your AMOTCX wallet address — deposits are credited automatically
                                   </p>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={copyAddress}
-                                  disabled={!activeAddress}
-                                  className="group block w-full rounded-2xl border border-neutral-200/70 bg-neutral-50/80 px-4 py-3.5 text-left transition-colors hover:border-neutral-300/80 dark:border-white/[0.06] dark:bg-white/[0.025] dark:hover:border-white/15"
-                                >
-                                  {activeAddress ? (
-                                    <p className="break-all font-mono text-[13px] font-medium leading-relaxed tracking-[0.01em] text-sidebar-foreground/85 sm:text-sm">
-                                      <span className="text-sidebar-foreground">{activeAddress.slice(0, 6)}</span>
-                                      {activeAddress.slice(6, -6)}
-                                      <span className="text-sidebar-foreground">{activeAddress.slice(-6)}</span>
-                                    </p>
-                                  ) : addressUnavailable ? (
-                                    <p className="text-sm font-medium text-rose-700 dark:text-rose-300">
-                                      Your address could not be loaded. Please reload the page.
-                                    </p>
-                                  ) : (
-                                    <Skeleton className="h-5 w-full max-w-[22rem] rounded-lg" />
-                                  )}
-                                </button>
-                                <p className="mt-1.5 text-[11px] leading-relaxed text-sidebar-foreground/45">
-                                  Personal to your account. Deposits here are credited to your balance automatically.
+                              )}
+
+                              {/* Address display */}
+                              <div>
+                                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
+                                  Deposit Address
                                 </p>
+                                <div className="rounded-2xl bg-neutral-50 dark:bg-white/[0.02] p-4 border border-neutral-200/10 dark:border-white/[0.01]">
+                                  <p className="break-all font-mono text-[13px] font-medium leading-relaxed text-sidebar-foreground/85 sm:text-sm">
+                                    {activeAddress || "Loading…"}
+                                  </p>
+                                </div>
                               </div>
 
                               {/* Copy button — large, full-width on mobile */}
                               <m.button
-                                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
                                 type="button"
                                 onClick={copyAddress}
                                 disabled={!activeAddress}
                                 className={cn(
-                                  "premium-tap flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold transition-colors duration-200 disabled:opacity-40",
+                                  "premium-tap flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold transition-all duration-200 disabled:opacity-40",
                                   copied
-                                    ? "bg-sidebar-foreground text-background"
-                                    : "bg-sidebar-primary text-white hover:bg-sidebar-primary/90 dark:bg-emerald-400 dark:text-[#06111b] dark:hover:bg-emerald-300",
+                                    ? "bg-emerald-600 text-white shadow-sm"
+                                    : "bg-sidebar-primary/[0.08] text-sidebar-primary ring-1 ring-sidebar-primary/15 hover:bg-sidebar-primary/[0.12] dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20",
                                 )}
                               >
-                                <Copy className="h-4 w-4" />
                                 <AnimatePresence mode="wait" initial={false}>
-                                  <m.span
-                                    key={copied ? "copied" : "copy"}
-                                    initial={{ y: 6, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1 }}
-                                    exit={{ y: -6, opacity: 0 }}
-                                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                                  >
-                                    {copied ? "Address copied" : "Copy address"}
-                                  </m.span>
+                                  {copied ? (
+                                    <m.span
+                                      key="copied"
+                                      initial={{ scale: 0.5, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.5, opacity: 0 }}
+                                      transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <Check className="h-4.5 w-4.5" />
+                                      Copied!
+                                    </m.span>
+                                  ) : (
+                                    <m.span
+                                      key="copy"
+                                      initial={{ scale: 0.8, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.8, opacity: 0 }}
+                                      transition={{ duration: 0.15 }}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <Copy className="h-4.5 w-4.5" />
+                                      {activeAddress ? `Copy ${activeAddress.slice(0, 6)}...${activeAddress.slice(-4)}` : "Copy Address"}
+                                    </m.span>
+                                  )}
                                 </AnimatePresence>
                               </m.button>
 
                               {/* Warning */}
-                              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] px-3.5 py-3 text-xs text-amber-950 dark:border-amber-300/15 dark:bg-amber-300/[0.06] dark:text-amber-100">
-                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
+                              <div className="flex items-start gap-2.5 rounded-2xl bg-rose-500/[0.06] p-3 text-xs text-rose-950 border border-rose-500/15 dark:text-rose-100">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
                                 <p className="leading-relaxed">
-                                  Send only <strong>{activeNetwork.asset}</strong> on <strong>{walletDepositRouteLabel(network)}</strong>. Other tokens or networks cannot be recovered.
+                                  Send only <strong>{activeNetwork.asset}</strong> on <strong>{walletDepositRouteLabel(network)}</strong>. Sending other tokens may result in permanent loss.
                                 </p>
                               </div>
 
-                              {/* Live status */}
-                              <div className="relative overflow-hidden rounded-2xl border border-neutral-200/70 bg-white px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.02]">
-                                <div className="flex items-center justify-between gap-3">
-                                  <div className="flex min-w-0 items-center gap-2.5">
-                                    <RefreshCw
-                                      className={cn(
-                                        "h-3.5 w-3.5 shrink-0 text-sidebar-primary transition-transform dark:text-emerald-300",
-                                        scanning && "animate-spin",
-                                      )}
-                                    />
-                                    <p className="truncate text-xs font-semibold text-sidebar-foreground/80">
-                                      Watching for incoming {activeNetwork.asset}
-                                    </p>
-                                  </div>
-                                  <p className="financial-nums shrink-0 text-[11px] font-medium text-sidebar-foreground/45">
-                                    {scanning
-                                      ? "Checking…"
-                                      : checkedAgoSec === null
-                                        ? "Starting…"
-                                        : checkedAgoSec < 2
-                                          ? "Just checked"
-                                          : `Checked ${checkedAgoSec}s ago`}
-                                  </p>
-                                </div>
-                                <p className="mt-1 pl-6 text-[11px] leading-relaxed text-sidebar-foreground/45">
-                                  Usually credited within seconds of network confirmation ({activeNetwork.speed}). If you leave, it is credited the next time you open AMOTCX.
+                              {/* Scan status */}
+                              <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-500/[0.04] p-3 border border-emerald-500/10">
+                                <span className="relative flex h-2 w-2 shrink-0">
+                                  {scanning && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />}
+                                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                                </span>
+                                <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                                  {scanning ? "Checking blockchain deposits — you can keep using the wallet" : "Deposits are checked on page load and refresh"}
                                 </p>
-                                {!prefersReducedMotion && (
-                                  <span aria-hidden className="wallet-scan-line pointer-events-none absolute inset-x-0 bottom-0 h-px" />
-                                )}
                               </div>
 
                               {/* How it works — compact */}
-                              <ol className="grid grid-cols-3 gap-2 rounded-2xl border border-neutral-200/60 bg-neutral-50/70 p-3 dark:border-white/[0.05] dark:bg-white/[0.015]">
+                              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-neutral-50 dark:bg-white/[0.01] p-3 border border-neutral-200/10 dark:border-white/[0.01]">
                                 {[
-                                  { title: "Send", sub: "To your address" },
-                                  { title: "Confirm", sub: "On-chain check" },
-                                  { title: "Credited", sub: "Balance updates" },
-                                ].map((step, index) => (
-                                  <li key={step.title} className="text-center">
-                                    <span className="financial-nums mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-white text-[11px] font-bold text-sidebar-foreground/70 ring-1 ring-neutral-200 dark:bg-white/[0.06] dark:text-white/75 dark:ring-white/10">
-                                      {index + 1}
-                                    </span>
-                                    <p className="mt-1.5 text-[11px] font-semibold text-sidebar-foreground/75">{step.title}</p>
-                                    <p className="hidden text-[10px] text-sidebar-foreground/40 sm:block">{step.sub}</p>
-                                  </li>
-                                ))}
-                              </ol>
+                                  { icon: ArrowDownCircle, title: "Send", sub: "To your address" },
+                                  { icon: RefreshCw, title: "Detect", sub: "Auto-verified" },
+                                  { icon: CheckCircle2, title: "Done", sub: "Balance updated" },
+                                ].map((step) => {
+                                  const StepIcon = step.icon;
+                                  return (
+                                    <div key={step.title} className="text-center">
+                                      <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary dark:bg-emerald-400/15 dark:text-emerald-300">
+                                        <StepIcon className="h-3.5 w-3.5" />
+                                      </span>
+                                      <p className="mt-1 text-[11px] font-semibold text-sidebar-foreground/75">{step.title}</p>
+                                      <p className="text-[10px] text-sidebar-foreground/40 hidden sm:block">{step.sub}</p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                           </m.div>
                         )}
@@ -1142,7 +1005,7 @@ export function WalletPage() {
                     </div>
                   ) : (
                     <DashboardEmptyState
-                      icon={History}
+                      icon={ShieldCheck}
                       title="No activity yet"
                       description="Your deposits and transactions will appear here."
                     />

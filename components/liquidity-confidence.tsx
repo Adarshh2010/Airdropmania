@@ -1,10 +1,10 @@
-import { Award, Building2, Lock, Zap } from "lucide-react";
+import { BadgeCheck, Building2, ShieldCheck, Zap } from "lucide-react";
 
 const items = [
   { label: "OTC liquidity desk", icon: Building2 },
-  { label: "Multi-network settlement", icon: Lock },
+  { label: "Multi-network settlement", icon: ShieldCheck },
   { label: "Fast OTC execution", icon: Zap },
-  { label: "High-volume review supported", icon: Award },
+  { label: "High-volume review supported", icon: BadgeCheck },
 ];
 
 export function LiquidityConfidence({ compact = false }: { compact?: boolean }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 const loadingMessages = [
   "Verifying credentials...",
@@ -37,7 +37,7 @@ export function AuthLoadingOverlay({ show }: { show: boolean }) {
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
           <div className="relative flex h-10 w-10 items-center justify-center">
             <span className="absolute inset-0 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-            <Lock className="h-5 w-5" />
+            <ShieldCheck className="h-5 w-5" />
           </div>
         </div>
         <p className="font-serif text-2xl font-semibold text-foreground">

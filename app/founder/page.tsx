@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  ChevronRight,
+  CheckCircle2,
   Globe2,
   Linkedin,
   MessageCircle,
   PenLine,
-  Lock,
+  ShieldCheck,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 
@@ -162,7 +162,7 @@ export default function FounderPage() {
                   <span className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-emerald-200/70">
                     Founder / AMOTCX
                   </span>
-                  <Lock className="h-5 w-5 text-emerald-200" />
+                  <ShieldCheck className="h-5 w-5 text-emerald-200" />
                 </div>
                 <div className="mx-auto flex h-36 w-36 items-center justify-center border border-white/16 bg-white/[0.06] font-display text-6xl font-semibold tracking-[-0.065em] text-white sm:h-44 sm:w-44 sm:text-7xl">
                   AU
@@ -244,7 +244,7 @@ export default function FounderPage() {
                   key={area}
                   className="flex items-center gap-3 rounded-2xl border border-[var(--dashboard-border-soft)] bg-[var(--dashboard-chip-bg)] px-4 py-3"
                 >
-                  <ChevronRight className="h-4 w-4 shrink-0 text-sidebar-primary" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-sidebar-primary" />
                   <span className="text-sm font-semibold text-foreground/85">
                     {area}
                   </span>

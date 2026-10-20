@@ -29,7 +29,7 @@ export function HomeSwp() {
   return (
     <section id="swp" className="scroll-mt-20 py-20 sm:py-28">
       <div className="hp-container grid items-center gap-12 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
-        <div>
+        <div className="hp-reveal">
           <p className="hp-kicker">Smart Withdrawal Plan</p>
           <h2 className="hp-title mt-4 text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
             Monthly INR payouts without repeating the same steps.
@@ -38,9 +38,9 @@ export function HomeSwp() {
             Set the amount, day and destination once. Each month AMOTCX pays out automatically, only if your wallet has the balance.
           </p>
 
-          <dl className="mt-8 grid grid-cols-3 border-y border-[var(--hp-line)]">
-            {swpProof.map((item, index) => (
-              <div key={item.label} className={cn("py-4", index > 0 && "border-l border-[var(--hp-line)] pl-4")}>
+          <dl className="mt-8 grid grid-cols-3 gap-2">
+            {swpProof.map((item) => (
+              <div key={item.label} className="rounded-xl bg-[var(--hp-sunken)] px-3 py-3">
                 <dt className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)]">{item.label}</dt>
                 <dd className="mt-1 text-[13px] text-[var(--hp-muted)]">{item.detail}</dd>
               </div>
@@ -59,7 +59,7 @@ export function HomeSwp() {
         </div>
 
         {/* Plan card */}
-        <div className="hp-card mx-auto w-full max-w-md rounded-[28px] p-5 sm:p-7">
+        <div className="hp-reveal-scale hp-card mx-auto w-full max-w-md rounded-[28px] p-5 sm:p-7">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-[12px] text-[var(--hp-muted)]">Smart Withdrawal Plan</p>
@@ -107,13 +107,13 @@ export function HomeSwp() {
             </div>
           </div>
 
-          <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-[var(--hp-line)] bg-[var(--hp-line)] text-center">
+          <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
             {[
               { label: "Day", value: "05" },
               { label: "Next", value: "5d" },
               { label: "Rule", value: "If funded" },
             ].map((item) => (
-              <div key={item.label} className="bg-[var(--hp-surface)] px-2 py-3">
+              <div key={item.label} className="rounded-xl bg-[var(--hp-sunken)] px-2 py-3">
                 <dt className="text-[11px] text-[var(--hp-muted)]">{item.label}</dt>
                 <dd className="hp-num mt-1 text-[15px] font-semibold text-[var(--hp-ink)]">{item.value}</dd>
               </div>
@@ -185,14 +185,14 @@ export function HomeCalculator() {
     "hp-num w-full min-w-0 bg-transparent text-[1.9rem] font-semibold text-[var(--hp-ink)] outline-none placeholder:text-[var(--hp-muted)] sm:text-[2.2rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
   return (
-    <section id="sell-usdt" className="scroll-mt-20 border-y border-[var(--hp-line)] bg-[var(--hp-surface)] py-20 sm:py-28">
+    <section id="sell-usdt" className="scroll-mt-20 bg-[var(--hp-surface)] py-20 sm:py-28">
       <div className="hp-container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-        <div className="min-w-0">
+        <div className="hp-reveal min-w-0">
           <p className="hp-kicker">Preview before you transfer</p>
           <h2 className="hp-title mt-4 text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">Live Rate Calculator</h2>
           <p className="hp-lede mt-5 max-w-sm text-[16px]">See exactly what you&apos;ll receive before you sell.</p>
 
-          <div className="mt-8 inline-flex items-baseline gap-3 rounded-2xl border border-[var(--hp-line)] bg-[var(--hp-paper)] px-5 py-4">
+          <div className="mt-8 inline-flex items-baseline gap-3 rounded-2xl bg-[var(--hp-sunken)] px-5 py-4 ring-1 ring-[var(--hp-line)]">
             <span className="text-[13px] text-[var(--hp-muted)]">Live rate</span>
             <span className="hp-num text-[1.4rem] font-semibold text-[var(--hp-ink)]">
               {loading ? "—" : `1 ${asset} = ₹${rate.toFixed(2)}`}
@@ -201,7 +201,7 @@ export function HomeCalculator() {
           <p className="mt-4 text-[13px] text-[var(--hp-muted)]">0 platform fee on every network.</p>
         </div>
 
-        <div className="min-w-0 rounded-[28px] border border-[var(--hp-line)] bg-[var(--hp-paper)] p-4 sm:p-6">
+        <div className="hp-reveal-scale min-w-0 rounded-[28px] bg-[var(--hp-sunken)] p-4 ring-1 ring-[var(--hp-line)] sm:p-6">
           {/* Network */}
           <p className="px-1 text-[13px] font-medium text-[var(--hp-muted)]">Network</p>
           <div className="hp-rail -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0" role="radiogroup" aria-label="Network">
@@ -232,7 +232,7 @@ export function HomeCalculator() {
           </div>
 
           {/* Amounts */}
-          <div className="mt-5 rounded-2xl border border-[var(--hp-line)] bg-[var(--hp-surface)] p-4 sm:p-5">
+          <div className="mt-5 rounded-2xl bg-[var(--hp-surface)] p-4 ring-1 ring-[var(--hp-line)] sm:p-5">
             <label htmlFor={usdtId} className="text-[13px] text-[var(--hp-muted)]">You sell</label>
             <div className="mt-1 flex items-center gap-3">
               <input
@@ -249,11 +249,11 @@ export function HomeCalculator() {
             </div>
           </div>
           <div className="relative z-10 -my-3 flex justify-center">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--hp-line)] bg-[var(--hp-paper)] text-[var(--hp-muted)]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--hp-surface)] text-[var(--hp-muted)] ring-1 ring-[var(--hp-line)]">
               <ArrowDownUp className="h-4 w-4" />
             </span>
           </div>
-          <div className="rounded-2xl border border-[var(--hp-line)] bg-[var(--hp-surface)] p-4 sm:p-5">
+          <div className="rounded-2xl bg-[var(--hp-surface)] p-4 ring-1 ring-[var(--hp-line)] sm:p-5">
             <label htmlFor={inrId} className="text-[13px] text-[var(--hp-muted)]">You receive</label>
             <div className="mt-1 flex items-center gap-3">
               <span className="hp-num text-[1.9rem] font-semibold text-[var(--hp-muted)] sm:text-[2.2rem]">₹</span>
@@ -337,7 +337,7 @@ export function HomeFaq() {
   return (
     <section id="faq" className="scroll-mt-20 py-20 sm:py-28">
       <div className="hp-container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div>
+        <div className="hp-reveal">
           <p className="hp-kicker">Quick answers</p>
           <h2 className="hp-title mt-4 text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">Questions, answered.</h2>
           <p className="hp-lede mt-5 max-w-sm text-[16px]">
@@ -345,13 +345,13 @@ export function HomeFaq() {
           </p>
         </div>
 
-        <div>
-          <ul className="border-t border-[var(--hp-line)]">
+        <div className="hp-reveal">
+          <ul>
             {visible.map((item, index) => {
               const isOpen = open === index;
               const panelId = `hp-faq-${index}`;
               return (
-                <li key={item.question} className="border-b border-[var(--hp-line)]">
+                <li key={item.question} className="border-b border-[var(--hp-line)] first:border-t first:border-t-[var(--hp-line)]">
                   <button
                     type="button"
                     aria-expanded={isOpen}

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Award,
+  Check,
+  CheckCircle2,
   CircleDollarSign,
   Clipboard,
   Clock3,
@@ -13,8 +14,8 @@ import {
   History,
   Loader2,
   Network,
+  ShieldCheck,
   Users,
-  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -149,7 +150,7 @@ export function ReferralModule() {
           : (data?.activeReferrals ?? 0) >= 1
             ? "Tier 1"
             : "Not active",
-      icon: Award,
+      icon: ShieldCheck,
     },
   ];
 
@@ -225,7 +226,7 @@ export function ReferralModule() {
                 </span>
               ) : claimStatus === "credited" ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Wallet className="h-4 w-4" />
+                  <Check className="h-4 w-4" />
                   Credited to wallet
                 </span>
               ) : canClaim ? (
@@ -311,6 +312,7 @@ export function ReferralModule() {
                           transition={{ type: "spring", stiffness: 500, damping: 20 }}
                           className="flex items-center gap-1.5"
                         >
+                          <Check className="h-3.5 w-3.5" />
                           Copied
                         </motion.span>
                       ) : (
@@ -388,7 +390,7 @@ export function ReferralModule() {
                 </span>
               ) : claimStatus === "credited" ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Wallet className="h-4 w-4" />
+                  <Check className="h-4 w-4" />
                   Credited to wallet
                 </span>
               ) : canClaim ? (
@@ -516,7 +518,7 @@ export function ReferralModule() {
               </div>
             ) : (
               <DashboardEmptyState
-                icon={Gift}
+                icon={CheckCircle2}
                 title="No reward claims yet"
                 description="Wallet reward credits appear here after claiming."
               />

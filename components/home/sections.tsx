@@ -97,25 +97,23 @@ const proof = [
 
 export function HomeProof() {
   return (
-    <section aria-label="AMOTCX in numbers" className="bg-[var(--hp-surface)]">
-      <dl className="hp-container grid grid-cols-2 gap-px lg:grid-cols-4">
-        {proof.map((item, index) => (
-          <div
-            key={item.label}
-            className={[
-              "hp-reveal py-7 sm:py-9",
-              index % 2 === 1 ? "pl-5 sm:pl-8" : "pr-5 sm:pr-8",
-              "lg:pr-8",
-            ].join(" ")}
-          >
-            <dt className="text-[13px] font-medium text-[var(--hp-muted)]">{item.label}</dt>
-            <dd className="hp-num mt-2 text-[2rem] font-semibold leading-none text-[var(--hp-ink)] sm:text-[2.6rem]">
-              {item.value}
-            </dd>
-            <dd className="mt-2 text-[13px] text-[var(--hp-muted)]">{item.detail}</dd>
-          </div>
-        ))}
-      </dl>
+    <section aria-label="AMOTCX in numbers" className="py-6 sm:py-10">
+      <div className="hp-container">
+        <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {proof.map((item) => (
+            <div
+              key={item.label}
+              className="hp-reveal rounded-2xl bg-[var(--hp-surface)] p-5 shadow-[var(--hp-shadow)] ring-1 ring-[var(--hp-line)] transition-all duration-300 hover:-translate-y-0.5 sm:p-7"
+            >
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--hp-muted)] sm:text-[12px]">{item.label}</dt>
+              <dd className="hp-num mt-3 text-[2rem] font-semibold leading-none text-[var(--hp-ink)] sm:text-[2.6rem]">
+                {item.value}
+              </dd>
+              <dd className="mt-2 text-[12px] text-[var(--hp-muted)] sm:text-[13px]">{item.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   );
 }
@@ -167,12 +165,12 @@ export function HomeSteps() {
 
         <ol className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
-            <li key={step.title} className="hp-reveal-scale flex flex-col rounded-3xl bg-[var(--hp-surface)] p-6 shadow-[var(--hp-shadow)] ring-1 ring-[var(--hp-line)] sm:p-7">
+            <li key={step.title} className="hp-reveal-scale flex flex-col rounded-3xl bg-[var(--hp-surface)] p-6 shadow-[var(--hp-shadow)] ring-1 ring-[var(--hp-line)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-7">
               <div className="flex items-center justify-between">
                 <span className="hp-num text-[13px] font-semibold text-[var(--hp-brand)]">0{index + 1}</span>
                 <span className="text-[12px] text-[var(--hp-muted)]">{step.tag}</span>
               </div>
-              <h3 className="mt-5 text-[20px] sm:mt-8 font-semibold tracking-[-0.025em] text-[var(--hp-ink)]">{step.title}</h3>
+              <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.025em] text-[var(--hp-ink)] sm:mt-8">{step.title}</h3>
               <p className="mt-2.5 flex-1 text-[14.5px] leading-[1.6] text-[var(--hp-ink-2)]">{step.desc}</p>
               <p className="hp-num mt-6 pt-4 text-[12px] text-[var(--hp-muted)]">
                 {step.meta}
@@ -405,7 +403,7 @@ export function HomeReviews() {
           {reviews.map((review) => (
             <li
               key={review.name}
-              className="hp-reveal-scale hp-card flex w-[82%] shrink-0 snap-start flex-col rounded-3xl p-6 sm:w-auto"
+              className="hp-reveal-scale hp-card flex w-[82%] shrink-0 snap-start flex-col rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:w-auto"
             >
               <p className="text-[13px] font-semibold tracking-[0.12em] text-[var(--hp-accent)]" aria-label="5 out of 5">
                 ★★★★★

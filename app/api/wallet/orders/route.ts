@@ -1,5 +1,8 @@
 import { after, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createOptionalServiceClient } from '@/lib/supabase/admin'
+import { parseRateSettings, resolveRateFromSettings } from '@/lib/db/settings'
+import { callBalanceRpc } from '@/lib/wallet/balance-rpc'
 import type { OrderRow, PaymentSnapshot } from '@/lib/db/types'
 import { notifyWalletOrderCreated } from '@/lib/email/transactional'
 import {
@@ -109,6 +112,25 @@ function walletOrderErrorMessage(error: unknown) {
   return safeErrorMessage(error, fallback)
 }
 
+/** A quoted rate may be at most this much above the live rate (rate-lock window). */
+const RATE_TOLERANCE = 0.005
+
+async function readLiveRate() {
+  const db = createOptionalServiceClient()
+  if (!db) throw new Error('Rate unavailable')
+  const { data, error } = await db
+    .from('platform_settings')
+    .select('value')
+    .eq('key', 'exchange_rate')
+    .maybeSingle()
+  if (error) throw new Error('Rate unavailable')
+  return resolveRateFromSettings(parseRateSettings(data?.value))
+}
+
+function roundInr(value: number) {
+  return Math.round(value * 100) / 100
+}
+
 export async function POST(request: Request) {
   const originError = requireSameOrigin(request)
   if (originError) return originError
@@ -155,12 +177,25 @@ export async function POST(request: Request) {
     if (!Number.isFinite(inrAmount) || inrAmount <= 0 || !Number.isFinite(rate) || rate <= 0) {
       throw new Error('Enter a valid order amount.')
     }
-    if (paymentMode === 'upi' && inrAmount < UPI_MIN_INR) {
+
+    // Never trust the browser's rate or INR amount: the rate must match the
+    // live platform rate (small tolerance for the 50s rate lock) and the INR
+    // payout is recomputed from it on the server.
+    const liveRate = await readLiveRate()
+    if (!Number.isFinite(liveRate) || liveRate <= 0) throw new Error('Rate unavailable')
+    if (rate > liveRate * (1 + RATE_TOLERANCE)) {
+      throw new Error('Rate has changed. Please review the updated amount.')
+    }
+    const serverInr = roundInr(usdtAmount * rate)
+    if (Math.abs(serverInr - inrAmount) > Math.max(1, serverInr * 0.002)) {
+      throw new Error('Enter a valid order amount.')
+    }
+    if (paymentMode === 'upi' && serverInr < UPI_MIN_INR) {
       throw new Error('Minimum UPI order is ₹3,000.')
     }
     if (
       (paymentMode === 'cdm' || paymentMode === 'bank') &&
-      inrAmount < STANDARD_PAYOUT_MIN_INR
+      serverInr < STANDARD_PAYOUT_MIN_INR
     ) {
       throw new Error('Minimum ₹10,000 required.')
     }
@@ -193,7 +228,7 @@ export async function POST(request: Request) {
       ? KYC_VERIFIED_DAILY_INR_LIMIT
       : KYC_UNVERIFIED_DAILY_INR_LIMIT
 
-    if (usedToday + inrAmount > limit) {
+    if (usedToday + serverInr > limit) {
       const remaining = Math.max(0, limit - usedToday)
       throw new Error(
         kycApproved
@@ -202,12 +237,18 @@ export async function POST(request: Request) {
       )
     }
 
-    const { data: order, error } = await supabase.rpc('create_wallet_order', {
-      input_usdt_amount: usdtAmount,
-      input_inr_amount: inrAmount,
-      input_rate: rate,
-      input_payment_mode: paymentMode,
-      input_payment_snapshot: paymentSnapshot,
+    const { data: order, error } = await callBalanceRpc<OrderRow>({
+      adminSupabase: createOptionalServiceClient(),
+      userSupabase: supabase,
+      userId: user.id,
+      name: 'create_wallet_order',
+      args: {
+        input_usdt_amount: usdtAmount,
+        input_inr_amount: serverInr,
+        input_rate: rate,
+        input_payment_mode: paymentMode,
+        input_payment_snapshot: paymentSnapshot,
+      },
     })
 
     if (error) {

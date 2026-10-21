@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertCircle, CheckCircle2, X, LucideIcon } from "lucide-react";
+import { AlertCircle, Send, X, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function DashboardEmptyState({
@@ -42,7 +42,7 @@ export function DashboardAlert({
   description?: string;
   onDismiss?: () => void;
 }) {
-  const Icon = tone === "success" ? CheckCircle2 : AlertCircle;
+
   return (
     <div
       role="alert"
@@ -52,7 +52,11 @@ export function DashboardAlert({
       } flex items-start justify-between gap-3`}
     >
       <div className="flex gap-2.5">
-        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+        {tone === "success" ? (
+          <span aria-hidden className="mt-0.5 w-[3px] shrink-0 self-stretch rounded-full bg-current opacity-40" />
+        ) : (
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        )}
         <div className="min-w-0">
           <p className="text-sm font-semibold">{title}</p>
           {description && <p className="mt-0.5 text-sm leading-6 opacity-80">{description}</p>}
@@ -86,7 +90,7 @@ export function DashboardSuccessPanel({
   return (
     <div className="dashboard-success-panel">
       <span className="dashboard-success-icon">
-        <CheckCircle2 className="h-7 w-7" />
+        <Send className="h-6 w-6" />
       </span>
       <p className="mt-4 text-lg font-semibold tracking-[-0.02em] text-sidebar-foreground">
         {title}

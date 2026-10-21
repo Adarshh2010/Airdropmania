@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Headphones } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, Blocks, Eye, Headphones, type LucideIcon } from "lucide-react";
+import { ExpandOnScroll } from "@/components/home/motion";
 import { APP_ROUTES } from "@/lib/domain";
 import { TELEGRAM_SUPPORT_URL } from "@/lib/support-links";
 import { HeroPhone } from "@/components/home/hero-phone";
@@ -15,7 +16,12 @@ const networks = [
   { label: "Base", image: "/chains/base.svg" },
 ];
 
-const proofPoints = ["Rate shown before you pay", "Deposits checked on-chain", "Track every payout", "Real people on support"];
+const proofPoints: Array<{ label: string; Icon: LucideIcon }> = [
+  { label: "Rate shown before you pay", Icon: Eye },
+  { label: "Deposits checked on-chain", Icon: Blocks },
+  { label: "Track every payout", Icon: Activity },
+  { label: "Real people on support", Icon: Headphones },
+];
 
 export function HomeHero() {
   return (
@@ -51,10 +57,10 @@ export function HomeHero() {
           </div>
 
           <ul className="hp-rise hp-rise-4 mt-8 grid grid-cols-2 gap-x-6 gap-y-2.5 text-[14px] text-[var(--hp-ink-2)] sm:flex sm:flex-wrap sm:gap-x-6">
-            {proofPoints.map((item) => (
-              <li key={item} className="flex items-center gap-2">
-                <span className="h-px w-3 bg-[var(--hp-brand)]" aria-hidden />
-                {item}
+            {proofPoints.map(({ label, Icon }) => (
+              <li key={label} className="flex items-center gap-2">
+                <Icon className="h-4 w-4 shrink-0 text-[var(--hp-brand)]" aria-hidden />
+                {label}
               </li>
             ))}
           </ul>
@@ -74,7 +80,7 @@ export function HomeHero() {
 
         <div className="hp-rise hp-rise-2 relative">
           <div
-            className="pointer-events-none absolute inset-x-6 top-10 bottom-0 rounded-[48px] bg-[var(--hp-brand-soft)] sm:inset-x-10"
+            className="pointer-events-none absolute inset-x-6 top-10 bottom-0 rounded-[48px] bg-[var(--hp-brand-soft)] dark:bg-[var(--hp-sunken)] sm:inset-x-10"
             aria-hidden
           />
           <div className="relative py-6">
@@ -236,67 +242,8 @@ export function HomeDestinations() {
             We check the asset, confirm your deposit, verify the payout channel and keep support in the loop, all in one trail you can follow.
           </p>
 
-          {/* Route engine - live animated token flow */}
-          <div className="mt-8 overflow-hidden rounded-2xl bg-[var(--hp-dark-2)] p-5 ring-1 ring-white/[0.08]">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/50">
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--hp-brand)]" />
-                Route engine
-              </span>
-              <span className="text-[var(--hp-brand)]">Live flow</span>
-            </div>
-
-            <div className="relative mt-6 flex items-center justify-between px-2">
-              {/* Connecting laser rail with traveling beam */}
-              <div className="absolute inset-x-8 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden bg-white/10">
-                <span className="hp-beam" />
-                <span className="hp-beam hp-beam-delayed" />
-              </div>
-
-              {/* Node 1: USDT */}
-              <div className="relative z-10 flex flex-col items-center gap-2">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-md shadow-lg sm:h-14 sm:w-14">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--hp-brand)] text-[12px] font-black text-white sm:h-8 sm:w-8">
-                    ₮
-                  </span>
-                </div>
-                <div className="text-center">
-                  <p className="text-[12px] font-bold text-white">USDT</p>
-                  <p className="text-[10px] text-white/45">5 Chains</p>
-                </div>
-              </div>
-
-              {/* Node 2: AMOTCX Verify Hub */}
-              <div className="relative z-10 flex flex-col items-center gap-2">
-                <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[var(--hp-brand)]/40 bg-[var(--hp-dark)] shadow-[0_0_24px_rgba(42,157,110,0.25)] ring-4 ring-[var(--hp-brand)]/15 sm:h-16 sm:w-16">
-                  <span className="hp-pulse-ring pointer-events-none absolute inset-0 rounded-full bg-[var(--hp-brand)]/20" />
-                  <span className="text-[11px] font-black tracking-wider text-white sm:text-[12px]">AMOTCX</span>
-                </div>
-                <div className="text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--hp-brand)]">Verify</p>
-                  <p className="text-[10px] text-white/45">Node check</p>
-                </div>
-              </div>
-
-              {/* Node 3: INR Payout */}
-              <div className="relative z-10 flex flex-col items-center gap-2">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-md shadow-lg sm:h-14 sm:w-14">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[12px] font-black text-[#0d1612] sm:h-8 sm:w-8">
-                    ₹
-                  </span>
-                </div>
-                <div className="text-center">
-                  <p className="text-[12px] font-bold text-white">INR</p>
-                  <p className="text-[10px] text-white/45">IMPS · UPI</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 flex items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-2 text-[11px] text-white/60">
-              <span>Status: <strong className="font-semibold text-white">Auto-verified</strong></span>
-              <span className="text-[var(--hp-brand)] font-medium">0.00% slippage</span>
-            </div>
-          </div>
+          {/* USDT → AMOTCX → INR token flow */}
+          <TokenFlow />
 
           <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {trustMetrics.map((item) => (
@@ -308,10 +255,14 @@ export function HomeDestinations() {
           </dl>
 
           <ul className="mt-6 space-y-2 text-[14px] text-white/65">
-            {["Rate shown before every order", "Wallet balance always visible", "Support sees the same trail you do"].map((item) => (
-              <li key={item} className="flex items-center gap-2.5">
-                <span className="h-px w-3 bg-[var(--hp-brand)]" aria-hidden />
-                {item}
+            {[
+              { label: "Rate shown before every order", Icon: Eye },
+              { label: "Wallet balance always visible", Icon: Activity },
+              { label: "Support sees the same trail you do", Icon: Headphones },
+            ].map(({ label, Icon }) => (
+              <li key={label} className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 shrink-0 text-[#3ecf96]" aria-hidden />
+                {label}
               </li>
             ))}
           </ul>
@@ -321,6 +272,61 @@ export function HomeDestinations() {
   );
 }
 
+
+function FlowNode({ symbol, label, detail, light }: { symbol: string; label: string; detail: string; light?: boolean }) {
+  return (
+    <div className="flex w-16 shrink-0 flex-col items-center gap-2 text-center sm:w-20">
+      <span
+        className={[
+          "flex h-11 w-11 items-center justify-center rounded-2xl text-[15px] font-bold sm:h-12 sm:w-12",
+          light ? "bg-white text-[#0b1310]" : "bg-[#3ecf96] text-[#04130c]",
+        ].join(" ")}
+      >
+        {symbol}
+      </span>
+      <span>
+        <span className="block text-[12px] font-semibold text-white">{label}</span>
+        <span className="block text-[10.5px] text-white/45">{detail}</span>
+      </span>
+    </div>
+  );
+}
+
+function TokenFlow() {
+  return (
+    <div className="mt-8 rounded-2xl bg-[var(--hp-dark-2)] p-5 ring-1 ring-white/[0.07]" aria-label="USDT is verified by AMOTCX and paid out as INR">
+      <div className="flex items-center justify-between text-[12px] text-white/50">
+        <span>Crypto in</span>
+        <span>INR out</span>
+      </div>
+      <div className="mt-5 flex items-start" aria-hidden>
+        <FlowNode symbol="₮" label="USDT" detail="5 networks" />
+        <div className="hp-track hp-track-in mx-1 mt-[22px] flex-1 sm:mt-6">
+          <span className="hp-track-fill" />
+          <span className="hp-coin">₮</span>
+        </div>
+        <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center sm:w-24">
+          <span className="hp-hub-ring flex h-11 items-center justify-center rounded-2xl border px-3 text-[11px] font-bold tracking-[0.04em] text-white sm:h-12 sm:text-[12px]">
+            AMOTCX
+          </span>
+          <span>
+            <span className="block text-[12px] font-semibold text-[#3ecf96]">Verify</span>
+            <span className="block text-[10.5px] text-white/45">On-chain check</span>
+          </span>
+        </div>
+        <div className="hp-track hp-track-out mx-1 mt-[22px] flex-1 sm:mt-6">
+          <span className="hp-track-fill" />
+          <span className="hp-coin">₹</span>
+        </div>
+        <FlowNode symbol="₹" label="INR" detail="UPI · IMPS" light />
+      </div>
+      <div className="mt-5 flex items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-[12px] text-white/60">
+        <span>Deposit, verify, pay out</span>
+        <span className="font-medium text-[#3ecf96]">0.00% slippage</span>
+      </div>
+    </div>
+  );
+}
 
 /* ───────────────────────── Audience ───────────────────────── */
 
@@ -457,44 +463,27 @@ export function HomeDevelopers() {
 export function HomeFinalCta() {
   return (
     <section className="pb-20 sm:pb-28">
-      <div className="hp-container">
-        <div className="hp-cta-zoom relative overflow-hidden rounded-[32px] bg-[var(--hp-brand)] px-6 py-14 text-center text-[var(--hp-on-brand)] sm:px-10 sm:py-20">
-          {/* Multi-layer ambient glow */}
-          <div
-            className="pointer-events-none absolute inset-0 opacity-30"
-            style={{
-              background: "radial-gradient(circle at 25% 20%, rgba(255,255,255,0.22), transparent 50%), radial-gradient(circle at 75% 80%, rgba(255,255,255,0.15), transparent 50%)",
-            }}
-            aria-hidden
-          />
-          <div className="relative z-10">
-            <h2 className="hp-title mx-auto max-w-2xl text-[2.2rem] sm:text-[3.4rem]">
+      <ExpandOnScroll>
+        <div className="hp-cta-box relative mx-auto max-w-[80rem] overflow-hidden px-6 py-16 text-center sm:px-10 sm:py-24">
+          <div className="hp-cta-inner relative">
+            <h2 className="hp-title mx-auto max-w-2xl text-[2.25rem] sm:text-[3.6rem]">
               Your next settlement starts with one order.
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.6] opacity-85">
+            <p className="mx-auto mt-5 max-w-md text-[16px] leading-[1.6] opacity-80">
               See the live rate upfront, deposit on any of 5 networks, and receive INR to UPI, bank or CDM.
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link
-                href={APP_ROUTES.register}
-                className="hp-btn w-full bg-[var(--hp-on-brand)] text-[var(--hp-brand)] shadow-lg hover:opacity-95 sm:w-auto"
-              >
+            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href={APP_ROUTES.register} className="hp-btn hp-cta-primary w-full hover:opacity-95 sm:w-auto">
                 Start settlement
                 <ArrowRight className="hp-arrow h-4 w-4" />
               </Link>
-              <Link href="/#sell-usdt" className="hp-btn w-full border border-white/30 text-white hover:bg-white/10 sm:w-auto">
+              <Link href="/#sell-usdt" className="hp-btn hp-cta-secondary w-full sm:w-auto">
                 Check today&apos;s rate
               </Link>
             </div>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] font-medium opacity-85">
-              <span>✓ 100% Refund guarantee</span>
-              <span>✓ Verified bank & UPI payouts</span>
-              <span>✓ Priority Telegram support</span>
-            </div>
           </div>
         </div>
-      </div>
+      </ExpandOnScroll>
     </section>
   );
 }

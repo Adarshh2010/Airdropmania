@@ -190,7 +190,12 @@ export async function submitWalletDeposit(input: {
     | null
 
   if (!response.ok || !data?.deposit) {
-    throw new Error(data?.error ?? 'Deposit verification failed.')
+    // Gateway timeouts, rate limits and empty bodies are transient: surface
+    // them as pending so the caller keeps polling instead of giving up.
+    if (response.status === 429 || response.status >= 500 || !data?.error) {
+      throw new Error('Transaction is pending confirmation.')
+    }
+    throw new Error(data.error)
   }
 
   return {
@@ -247,25 +252,75 @@ export type RefreshResult = {
   }>
 }
 
-export async function refreshWalletBalances(): Promise<RefreshResult> {
-  clearWalletOverviewCache()
-  const response = await fetch('/api/wallet/refresh-balances', {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-  })
-  const data = (await response.json().catch(() => null)) as RefreshResult & { error?: string } | null
-  if (!response.ok) {
-    throw new Error(data?.error ?? 'Failed to refresh balances.')
-  }
-  return {
-    scanned: data?.scanned ?? 0,
-    depositsFound: data?.depositsFound ?? 0,
-    balance: data?.balance ?? 0,
-    scanDurationMs: data?.scanDurationMs,
-    errors: data?.errors ?? [],
-    scannedNetworks: data?.scannedNetworks ?? [],
-    networkErrors: data?.networkErrors ?? [],
+/** Fired on window after every completed deposit scan, wherever it started. */
+export const WALLET_SCAN_EVENT = 'amotcx:wallet-scan'
+
+const scanInflight = new Map<string, Promise<RefreshResult>>()
+const lastScanAt = new Map<string, number>()
+const lastScanResult = new Map<string, RefreshResult>()
+
+/** Milliseconds since the last completed all-network deposit scan (Infinity if none yet). */
+export function msSinceLastDepositScan() {
+  const at = lastScanAt.get('all')
+  return at ? Date.now() - at : Number.POSITIVE_INFINITY
+}
+
+/**
+ * Ask the server to check the chain for new deposits to this user's
+ * addresses. Concurrent calls share one request, and `minIntervalMs` reuses
+ * a recent result instead of calling again, so the layout poller, the wallet
+ * page and the refresh button never stack up duplicate scans.
+ */
+export async function refreshWalletBalances(options?: {
+  networks?: WalletDepositNetwork[]
+  minIntervalMs?: number
+}): Promise<RefreshResult> {
+  const networks = Array.from(new Set(options?.networks ?? [])).sort()
+  const key = networks.length ? networks.join(',') : 'all'
+
+  const inflight = scanInflight.get(key) ?? (key !== 'all' ? scanInflight.get('all') : undefined)
+  if (inflight) return inflight
+
+  const minInterval = options?.minIntervalMs ?? 0
+  const previous = lastScanResult.get(key)
+  const previousAt = lastScanAt.get(key) ?? 0
+  if (previous && minInterval > 0 && Date.now() - previousAt < minInterval) return previous
+
+  const request = (async () => {
+    clearWalletOverviewCache()
+    const response = await fetch('/api/wallet/refresh-balances', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ networks }),
+    })
+    const data = (await response.json().catch(() => null)) as RefreshResult & { error?: string } | null
+    if (!response.ok) {
+      throw new Error(data?.error ?? 'Failed to refresh balances.')
+    }
+    const result: RefreshResult = {
+      scanned: data?.scanned ?? 0,
+      depositsFound: data?.depositsFound ?? 0,
+      balance: data?.balance ?? 0,
+      scanDurationMs: data?.scanDurationMs,
+      errors: data?.errors ?? [],
+      scannedNetworks: data?.scannedNetworks ?? [],
+      networkErrors: data?.networkErrors ?? [],
+    }
+    lastScanAt.set(key, Date.now())
+    lastScanResult.set(key, result)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent<RefreshResult>(WALLET_SCAN_EVENT, { detail: result }))
+    }
+    return result
+  })()
+
+  scanInflight.set(key, request)
+  try {
+    return await request
+  } finally {
+    scanInflight.delete(key)
   }
 }
 

@@ -120,11 +120,11 @@ export function HomeSwp() {
             ))}
           </dl>
 
-          <div className="mt-4 flex items-center gap-3 text-[12px] text-[var(--hp-muted)]">
-            <span>Wallet</span>
-            <span className="hp-flow-line h-px flex-1 bg-[var(--hp-line-strong)]" />
-            <span>Bank</span>
-          </div>
+          <p className="mt-4 flex items-center justify-center gap-2 text-[12px] text-[var(--hp-muted)]">
+            AMOTCX wallet
+            <ArrowRight className="h-3.5 w-3.5 text-[var(--hp-brand)]" aria-hidden />
+            Your bank, on day 05
+          </p>
         </div>
       </div>
     </section>
@@ -346,20 +346,20 @@ export function HomeFaq() {
         </div>
 
         <div className="hp-reveal">
-          <ul>
+          <ul className="space-y-2">
             {visible.map((item, index) => {
               const isOpen = open === index;
               const panelId = `hp-faq-${index}`;
               return (
-                <li key={item.question} className="border-b border-[var(--hp-line)] first:border-t first:border-t-[var(--hp-line)]">
+                <li key={item.question} className={cn("rounded-2xl px-4 transition-colors sm:px-5", isOpen ? "bg-[var(--hp-surface)] ring-1 ring-[var(--hp-line)]" : "bg-[var(--hp-sunken)]")}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpen(isOpen ? null : index)}
-                    className="flex w-full items-center justify-between gap-6 py-5 text-left"
+                    className="flex w-full items-center justify-between gap-5 py-4 text-left sm:py-5"
                   >
-                    <span className="text-[17px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)] sm:text-[18px]">
+                    <span className="text-[16px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)] sm:text-[17px]">
                       {item.question}
                     </span>
                     <span
@@ -380,7 +380,7 @@ export function HomeFaq() {
                       isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
                     )}
                   >
-                    <p className="overflow-hidden pr-12 text-[15px] leading-[1.65] text-[var(--hp-ink-2)]">
+                    <p className="overflow-hidden pr-10 text-[15px] leading-[1.65] text-[var(--hp-ink-2)]">
                       <span className="block pb-5">{item.answer}</span>
                     </p>
                   </div>

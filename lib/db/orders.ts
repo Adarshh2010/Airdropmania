@@ -80,66 +80,6 @@ export async function fetchUserOrders(userId: string, options?: { limit?: number
   return (data ?? []) as OrderRow[]
 }
 
-export async function createOrder(input: {
-  userId: string
-  usdtAmount: number
-  inrAmount: number
-  rate: number
-  paymentMode: string
-  network: string
-  transactionHash: string
-  screenshotUrl?: string
-  kycStatus?: KycStatus
-  expiresAt?: string
-  paymentSnapshot?: PaymentSnapshot
-}) {
-  const transactionHash = normalizeTransactionHash(input.transactionHash)
-  if (input.paymentMode === 'upi' && input.inrAmount < UPI_MIN_INR) {
-    throw new Error('Minimum UPI order is ₹3,000.')
-  }
-  if (
-    (input.paymentMode === 'cdm' || input.paymentMode === 'bank') &&
-    input.inrAmount < STANDARD_PAYOUT_MIN_INR
-  ) {
-    throw new Error('Minimum ₹10,000 required.')
-  }
-
-  const profile =
-    input.kycStatus !== undefined
-      ? { kyc_status: input.kycStatus }
-      : await fetchProfile(input.userId).catch(() => null)
-
-  await assertWithinDailyInrLimit(
-    input.userId,
-    input.inrAmount,
-    profile?.kyc_status ?? 'none',
-  )
-
-  const supabase = createClient()
-
-  const { data, error } = await supabase
-    .from('orders')
-    .insert({
-      user_id: input.userId,
-      usdt_amount: input.usdtAmount,
-      inr_amount: input.inrAmount,
-      rate: input.rate,
-      payment_mode: input.paymentMode,
-      network: input.network,
-      transaction_hash: transactionHash,
-      screenshot_url: input.screenshotUrl ?? null,
-      expires_at:
-        input.expiresAt ?? new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-      payment_snapshot: input.paymentSnapshot ?? null,
-      status: 'awaiting_verification',
-    })
-    .select('*')
-    .single()
-
-  if (error) throw error
-  return data as OrderRow
-}
-
 export function computeDashboardStats(
   orders: OrderRow[],
   currentRate: number,

@@ -13,6 +13,7 @@ import {
 } from "@/components/home/sections";
 import { HomeCalculator, HomeFaq, HomeSwp } from "@/components/home/interactive";
 import { HomeFooter } from "@/components/home/home-footer";
+import { ScrollReveal } from "@/components/home/motion";
 
 // Self-hosted at build time by next/font: no runtime request to Google.
 const sans = Geist({ subsets: ["latin"], variable: "--font-hp-sans", display: "swap" });
@@ -20,6 +21,7 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-hp-sans", display: "s
 export default function HomePage() {
   return (
     <main className={`hp ${sans.variable} min-h-screen overflow-x-clip`}>
+      <ScrollReveal />
       <HomeNav />
       <HomeHero />
       <HomeProof />

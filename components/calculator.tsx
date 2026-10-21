@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Activity, ArrowDown, ShieldCheck } from "lucide-react";
+import { Activity, ArrowDown, Lock } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,7 @@ export function Calculator() {
         <div className="mb-8 grid gap-4 text-left lg:grid-cols-[0.7fr_1fr] lg:items-end">
           <div>
           <div className="mb-3 inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-primary">
-            <ShieldCheck className="h-4 w-4 text-accent" />
+            <Lock className="h-4 w-4 text-accent" />
             Preview before you transfer
           </div>
           <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">

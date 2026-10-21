@@ -7,13 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Check,
-  CheckCircle2,
+  ChevronRight,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
   ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { BrandWordmark } from "@/components/brand-wordmark";
@@ -353,7 +352,7 @@ export default function UpdatePasswordPage() {
                   className="text-center"
                 >
                   <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/25">
-                    <CheckCircle2 className="h-8 w-8" />
+                    <ChevronRight className="h-8 w-8" />
                   </div>
                   <h1 className="font-serif text-[1.85rem] font-extrabold leading-[1.1] tracking-[-0.045em] text-foreground">
                     Password Updated Successfully
@@ -448,7 +447,7 @@ export default function UpdatePasswordPage() {
                         className="flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl bg-[#5142f4] text-sm font-semibold text-white shadow-[0_8px_32px_-8px_rgba(81,66,244,0.6)] transition-all hover:bg-[#4435e8] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {submitting ? "Updating..." : "Update Password"}
-                        {!submitting && <ShieldCheck className="h-4 w-4" />}
+                        {!submitting && <Lock className="h-4 w-4" />}
                       </button>
                     </form>
                   )}

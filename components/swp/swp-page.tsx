@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   CalendarClock,
-  CheckCircle2,
   Clock3,
   Edit3,
   Loader2,
@@ -14,9 +13,8 @@ import {
   Play,
   RefreshCw,
   Repeat2,
-  ShieldCheck,
+  Lock,
   X,
-  Check,
   AlertCircle,
   Wallet,
   Trash2,
@@ -1007,7 +1005,7 @@ function EmptyHero({ onCreateClick }: { onCreateClick: () => void }) {
 
       <SwpCompactNote
         className="mt-5"
-        icon={<ShieldCheck className="h-4 w-4" />}
+        icon={<Lock className="h-4 w-4" />}
         title="Protected monthly setup"
         text="Consent is required before activation. Funds stay in your wallet and payouts run only when balance is sufficient."
       />
@@ -1355,10 +1353,7 @@ function PlanFormModal({
                     !done && !current ? "text-sidebar-foreground/30 cursor-default" : "",
                   )}
                 >
-                  {done
-                    ? <Check className="h-3 w-3" />
-                    : <span className="text-[10px] opacity-60">{i + 1}</span>
-                  }
+                  <span className={cn("text-[10px]", done ? "font-bold" : "opacity-60")}>{i + 1}</span>
                   <span className="hidden xs:inline sm:inline">{s.label}</span>
                 </button>
               );
@@ -1442,7 +1437,7 @@ function PlanFormModal({
               >
                 {saving
                   ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <>{editing ? "Save changes" : "Confirm SWP"} <Check className="h-4 w-4" /></>
+                  : <>{editing ? "Save changes" : "Confirm SWP"} <ArrowRight className="h-4 w-4" /></>
                 }
               </button>
             )}
@@ -1684,7 +1679,7 @@ function StepDestination({
                     ? "border-sidebar-primary bg-sidebar-primary"
                     : "border-[var(--dashboard-panel-border)] bg-transparent",
                 )}>
-                  {sel && <Check className="h-3 w-3 text-white" />}
+                  {sel && <span className="h-2 w-2 rounded-[3px] bg-white" />}
                 </div>
               </button>
             </li>
@@ -1741,7 +1736,7 @@ function StepReview({
       </div>
 
       <div className="flex items-start gap-2.5 rounded-[12px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3.5 py-3">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sidebar-primary" />
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-sidebar-primary" />
         <p className="text-xs text-sidebar-foreground/55">
           Funds remain in your AMOTCX wallet until execution. Orders are created only when sufficient balance is available.
         </p>
@@ -1857,7 +1852,7 @@ function SuccessModal({ plan, onClose }: { plan: SwpPlan; onClose: () => void })
             className="mx-auto flex h-16 w-16 items-center justify-center rounded-full"
             style={{ background: "rgba(16,185,129,0.12)", border: "1.5px solid rgba(16,185,129,0.25)" }}
           >
-            <CheckCircle2 className="h-8 w-8" style={{ color: "#059669" }} />
+            <CalendarClock className="h-8 w-8" style={{ color: "#059669" }} />
           </motion.div>
           <h2 className="mt-4 text-xl font-bold tracking-[-0.03em] text-sidebar-foreground">
             SWP is active

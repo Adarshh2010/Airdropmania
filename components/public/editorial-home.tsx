@@ -14,7 +14,7 @@ import {
   Landmark,
   RadioTower,
   ScanLine,
-  ShieldCheck,
+  Lock,
   Smartphone,
   WalletCards,
 } from "lucide-react";
@@ -184,7 +184,7 @@ export function SettlementStory() {
 
 const capabilities = [
   ["Rate clarity", "Review the current conversion rate before creating an order.", Clock3],
-  ["Network verification", "Keep the selected asset, network, and transfer reference together.", ShieldCheck],
+  ["Network verification", "Keep the selected asset, network, and transfer reference together.", Lock],
   ["Payout tracking", "Follow operational status instead of relying on disconnected messages.", RadioTower],
   ["Human support", "Reach the support team when a transfer requires manual review.", Headphones],
 ] as const;

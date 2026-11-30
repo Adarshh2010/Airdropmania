@@ -28,7 +28,7 @@ export function HomeHero() {
     <section id="home" className="relative overflow-hidden pb-16 pt-28 sm:pb-24 sm:pt-36 lg:pb-28">
       <div className="hp-container grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
         <div>
-          <p className="hp-kicker hp-rise">Secure stablecoin settlement platform</p>
+          <p className="hp-kicker hp-rise">USDT &amp; USDC off-ramp to INR</p>
 
           <h1 className="hp-display hp-rise hp-rise-1 mt-5 text-[2.9rem] text-[var(--hp-ink)] sm:text-[4.25rem] lg:text-[5.1rem]">
             Move USDT to Fiat

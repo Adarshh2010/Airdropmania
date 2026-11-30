@@ -28,12 +28,10 @@ export function HomeHero() {
     <section id="home" className="relative overflow-hidden pb-16 pt-28 sm:pb-24 sm:pt-36 lg:pb-28">
       <div className="hp-container grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
         <div>
-          <p className="hp-kicker hp-rise">USDT &amp; USDC off-ramp to INR</p>
-
-          <h1 className="hp-display hp-rise hp-rise-1 mt-5 text-[2.9rem] text-[var(--hp-ink)] sm:text-[4.25rem] lg:text-[5.1rem]">
-            Move USDT to Fiat
+          <h1 className="hp-display hp-rise text-[2.9rem] text-[var(--hp-ink)] sm:text-[4.25rem] lg:text-[5.1rem]">
+            USDT &amp; USDC
             <br />
-            <span className="text-[var(--hp-brand)]">with confidence.</span>
+            <span className="text-[var(--hp-brand)]">off-ramp to INR.</span>
           </h1>
 
           <p className="hp-lede hp-rise hp-rise-2 mt-6 max-w-[34rem] text-[17px] sm:text-[19px]">

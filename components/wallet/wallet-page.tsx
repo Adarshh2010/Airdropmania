@@ -10,6 +10,7 @@ import {
   ArrowDownCircle,
   ArrowRight,
   Copy,
+  Download,
   Gift,
   History,
   RefreshCw,
@@ -45,7 +46,7 @@ import {
 import type { WalletDepositConfig } from "@/lib/wallet/deposit-config";
 import { formatDateTime, truncateHash } from "@/lib/db/format";
 import { cn } from "@/lib/utils";
-import { QrAddress } from "@/components/wallet/qr-address";
+import { QrAddress, downloadQrPng } from "@/components/wallet/qr-address";
 
 /* ─── Types ──────────────────────────────────────────────────────────── */
 
@@ -850,12 +851,30 @@ export function WalletPage() {
                               {activeAddress ? (
                                 <QrAddress
                                   address={activeAddress}
-                                  size={176}
+                                  size={196}
                                   logo={activeNetwork.logo}
                                   className="rounded-2xl"
                                 />
                               ) : (
-                                <Skeleton className="h-[176px] w-[176px] rounded-2xl" />
+                                <Skeleton className="h-[196px] w-[196px] rounded-2xl" />
+                              )}
+                              {activeAddress && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void downloadQrPng({
+                                      address: activeAddress,
+                                      logo: activeNetwork.logo,
+                                      title: `${walletDepositRouteLabel(network)} deposit`,
+                                      fileName: `amotcx-${network}-deposit-qr.png`,
+                                    }).catch(() => setError("Could not save the QR image. Copy the address instead."))
+                                  }
+                                  aria-label="Download QR code"
+                                  title="Download QR code"
+                                  className="absolute -bottom-3 -right-3 flex h-10 w-10 items-center justify-center rounded-full bg-sidebar-primary text-white shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)] ring-4 ring-[var(--dashboard-panel-bg)] transition-transform hover:scale-105 active:scale-95"
+                                >
+                                  <Download className="h-[18px] w-[18px]" />
+                                </button>
                               )}
                             </div>
 

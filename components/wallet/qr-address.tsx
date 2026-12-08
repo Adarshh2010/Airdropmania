@@ -126,8 +126,9 @@ export async function downloadQrPng({
   const quiet = 4;
   const qrPx = (modules + quiet * 2) * scale;
   const pad = 64;
+  const header = 150;
   const width = qrPx + pad * 2;
-  const height = qrPx + pad * 2 + 170;
+  const height = header + qrPx + pad + 250;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -138,11 +139,39 @@ export async function downloadQrPng({
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
 
+  // Brand header: app icon + AMOTCX, centred.
+  ctx.font = "700 56px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const brand = "AMOTCX";
+  const iconSize = 76;
+  const gap = 20;
+  const brandWidth = iconSize + gap + ctx.measureText(brand).width;
+  const bx = Math.round((width - brandWidth) / 2);
+  const by = 56;
+  try {
+    const icon = await loadImage("/apple-icon.png");
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx, by, iconSize, iconSize, 18);
+    ctx.clip();
+    ctx.drawImage(icon, bx, by, iconSize, iconSize);
+    ctx.restore();
+  } catch {
+    ctx.fillStyle = "#0E4F3B";
+    ctx.beginPath();
+    ctx.roundRect(bx, by, iconSize, iconSize, 18);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#0b0f0d";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(brand, bx + iconSize + gap, by + iconSize / 2 + 2);
+  ctx.textBaseline = "alphabetic";
+
   ctx.fillStyle = "#0b0f0d";
   for (let r = 0; r < modules; r++) {
     for (let c = 0; c < modules; c++) {
       if (qr.modules.get(r, c)) {
-        ctx.fillRect(pad + (c + quiet) * scale, pad + (r + quiet) * scale, scale, scale);
+        ctx.fillRect(pad + (c + quiet) * scale, header + (r + quiet) * scale, scale, scale);
       }
     }
   }
@@ -152,7 +181,7 @@ export async function downloadQrPng({
       const img = await loadImage(logo);
       const box = Math.round(qrPx * 0.2);
       const x = Math.round((width - box) / 2);
-      const y = Math.round(pad + (qrPx - box) / 2);
+      const y = Math.round(header + (qrPx - box) / 2);
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(x + box / 2, y + box / 2, box / 2 + 10, 0, Math.PI * 2);
@@ -163,7 +192,7 @@ export async function downloadQrPng({
     }
   }
 
-  const textY = pad + qrPx + 40;
+  const textY = header + qrPx + 20;
   ctx.textAlign = "center";
   ctx.fillStyle = "#0b0f0d";
   ctx.font = "600 44px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
@@ -173,6 +202,11 @@ export async function downloadQrPng({
   const half = Math.ceil(address.length / 2);
   const lines = address.length > 34 ? [address.slice(0, half), address.slice(half)] : [address];
   lines.forEach((line, i) => ctx.fillText(line, width / 2, textY + 76 + i * 40));
+
+  // Footer: site name.
+  ctx.fillStyle = "#0E4F3B";
+  ctx.font = "600 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  ctx.fillText("amotcx.com", width / 2, height - 56);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("Could not create image");

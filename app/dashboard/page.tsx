@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { readPanelCache, writePanelCache } from "@/lib/panel-cache";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -15,6 +16,7 @@ import { useDashboardUser } from "@/lib/hooks/use-dashboard-user";
 import { fetchUserOrders, computeDashboardStats } from "@/lib/db/order-queries";
 import { fetchWalletOverview, peekWalletOverview, WALLET_SCAN_EVENT } from "@/lib/db/wallet";
 import { DEPOSIT_CREDITED_EVENT } from "@/components/dashboard/deposit-celebration";
+import { WALLET_BALANCE_EVENT } from "@/components/dashboard/wallet-realtime";
 import {
   daysUntilSwp,
   fetchSwpPlans,
@@ -56,7 +58,7 @@ export default function DashboardPage() {
   const [loading, setLoading]   = useState(true);
   const [kycStatus, setKycStatus] = useState<KycStatus>("none");
   const [walletBalance, setWalletBalance] = useState(() => peekWalletOverview()?.balance ?? 0);
-  const [hasSnapshot] = useState(() => Boolean(peekWalletOverview()));
+  const [hasSnapshot, setHasSnapshot] = useState(() => Boolean(peekWalletOverview()));
   const [swpPlan, setSwpPlan] = useState<SwpPlan | null>(null);
 
   useEffect(() => {
@@ -70,13 +72,18 @@ export default function DashboardPage() {
           fetchSwpPlans(user.id).catch(() => []),
         ]);
         if (!cancelled) {
+          const plan =
+            swpPlans.find((p) => p.status === "active") ??
+            swpPlans.find((p) => p.status === "paused") ??
+            null;
           setOrders(orderRows);
           setWalletBalance(wallet.balance);
-          setSwpPlan(
-            swpPlans.find((plan) => plan.status === "active") ??
-              swpPlans.find((plan) => plan.status === "paused") ??
-              null,
-          );
+          setSwpPlan(plan);
+          writePanelCache(user.id, {
+            balance: wallet.balance,
+            orders: orderRows.slice(0, 100),
+            swpPlan: plan,
+          });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -85,6 +92,21 @@ export default function DashboardPage() {
     load();
     return () => { cancelled = true; };
   }, [user.id]);
+
+  // Returning user: paint last known numbers immediately, refresh behind.
+  useLayoutEffect(() => {
+    const cached = readPanelCache();
+    if (!cached) return;
+    if (Array.isArray(cached.orders)) {
+      setOrders(cached.orders as OrderRow[]);
+      setLoading(false);
+    }
+    if (typeof cached.balance === "number" && !peekWalletOverview()) {
+      setWalletBalance(cached.balance);
+      setHasSnapshot(true);
+    }
+    if (cached.swpPlan !== undefined) setSwpPlan((cached.swpPlan as SwpPlan | null) ?? null);
+  }, []);
 
   // Keep the balance alive: deposits found by the background scan or
   // announced by the wallet page update this screen without a reload.
@@ -95,7 +117,9 @@ export default function DashboardPage() {
     };
     window.addEventListener(WALLET_SCAN_EVENT, onScan);
     window.addEventListener(DEPOSIT_CREDITED_EVENT, onScan);
+    window.addEventListener(WALLET_BALANCE_EVENT, onScan);
     return () => {
+      window.removeEventListener(WALLET_BALANCE_EVENT, onScan);
       window.removeEventListener(WALLET_SCAN_EVENT, onScan);
       window.removeEventListener(DEPOSIT_CREDITED_EVENT, onScan);
     };

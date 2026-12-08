@@ -1,7 +1,8 @@
 "use client";
 
 import { announceDepositCredited } from "@/components/dashboard/deposit-celebration";
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
+import { getCookieSessionUserId, readPanelCache, writePanelCache } from "@/lib/panel-cache";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -108,7 +109,7 @@ const networks: NetworkCard[] = [
     label: "TRC20",
     asset: "USDT",
     fee: "~$1",
-    speed: "~30s",
+    speed: "under 30s",
     logo: "/chains/trc.png",
     iconClassName: "bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-200 dark:ring-rose-400/20",
     supportsInstant: false,
@@ -118,7 +119,7 @@ const networks: NetworkCard[] = [
     label: "BEP20",
     asset: "USDT",
     fee: "~$0.1",
-    speed: "~5s",
+    speed: "under 15s",
     logo: "/chains/bnb.png",
     iconClassName: "bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20",
     supportsInstant: true,
@@ -128,7 +129,7 @@ const networks: NetworkCard[] = [
     label: "ERC20",
     asset: "USDT",
     fee: "~$5",
-    speed: "~15s",
+    speed: "about 1 min",
     logo: "/chains/eth.svg",
     iconClassName: "bg-slate-50 text-slate-700 ring-slate-100 dark:bg-white/10 dark:text-slate-100 dark:ring-white/10",
     supportsInstant: true,
@@ -138,7 +139,7 @@ const networks: NetworkCard[] = [
     label: "Solana",
     asset: "USDT",
     fee: "~$0.01",
-    speed: "~2s",
+    speed: "under 10s",
     logo: "/chains/sol.svg",
     iconClassName: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-400/10 dark:text-cyan-100 dark:ring-cyan-400/20",
     supportsInstant: true,
@@ -148,7 +149,7 @@ const networks: NetworkCard[] = [
     label: "Base",
     asset: "USDC",
     fee: "~$0.01",
-    speed: "~2s",
+    speed: "under 15s",
     logo: "/chains/base.svg",
     iconClassName: "bg-[#0052ff]/10 text-[#0052ff] ring-[#0052ff]/15 dark:bg-[#0052ff]/18 dark:text-blue-100 dark:ring-[#0052ff]/30",
     supportsInstant: true,
@@ -237,7 +238,7 @@ export function WalletPage() {
   const { rate, loading: rateLoading } = useRate();
   const prefersReducedMotion = useReducedMotion();
   const [overview, setOverview] = useState<WalletOverview>(() => peekWalletOverview() ?? emptyOverview);
-  const [hasSnapshot] = useState(() => Boolean(peekWalletOverview()));
+  const [hasSnapshot, setHasSnapshot] = useState(() => Boolean(peekWalletOverview()));
   const [depositConfig, setDepositConfig] = useState<WalletDepositConfig | null>(null);
   const [userAddresses, setUserAddresses] = useState<UserDepositAddresses | null>(null);
   const [network, setNetwork] = useState<WalletDepositNetwork | null>(null);
@@ -279,6 +280,15 @@ export function WalletPage() {
     balanceRef.current = overview.balance;
   }, [overview.balance]);
 
+  // Returning user: show the last known balance before the first paint.
+  useLayoutEffect(() => {
+    if (peekWalletOverview()) return;
+    const cached = readPanelCache();
+    if (typeof cached?.balance !== "number") return;
+    setOverview((prev) => ({ ...prev, balance: cached.balance as number }));
+    setHasSnapshot(true);
+  }, []);
+
   const announceCredit = useCallback((previous: number, next: number) => {
     const delta = next - previous;
     if (delta <= 0.0000001 || !balanceLoadedRef.current) return;
@@ -306,6 +316,8 @@ export function WalletPage() {
       setOverview(wallet);
       balanceRef.current = wallet.balance;
       balanceLoadedRef.current = true;
+      const cacheUserId = getCookieSessionUserId();
+      if (cacheUserId) writePanelCache(cacheUserId, { balance: wallet.balance });
       if (addresses) setUserAddresses(addresses);
       window.requestAnimationFrame(() => {
         console.info("[wallet-page] database render complete", {
@@ -370,9 +382,8 @@ export function WalletPage() {
 
       if (result.errors && result.errors.length > 0) {
         console.warn("Wallet network scan warnings:", result.errors);
-        if (!options?.background && result.depositsFound === 0) {
-          setScanNotice("A network is responding slowly. We keep checking automatically.");
-        }
+        // A provider hiccup on one chain is retried automatically on the next
+        // check (and covered by fallback RPCs), so it is not news to the user.
       }
     } catch (err) {
       console.error("Refresh balances failed:", err);
@@ -955,7 +966,7 @@ export function WalletPage() {
                                   </p>
                                 </div>
                                 <p className="mt-1 pl-6 text-[11px] leading-relaxed text-sidebar-foreground/45">
-                                  Usually credited within seconds of network confirmation ({activeNetwork.speed}). If you leave, it is credited the next time you open AMOTCX.
+                                  Usually credited in {activeNetwork.speed}. If you leave, it is credited the next time you open AMOTCX.
                                 </p>
                                 {!prefersReducedMotion && (
                                   <span aria-hidden className="wallet-scan-line pointer-events-none absolute inset-x-0 bottom-0 h-px" />

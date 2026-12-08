@@ -1,6 +1,7 @@
 "use client";
 
 import { DepositCelebration } from "@/components/dashboard/deposit-celebration";
+import { WalletRealtime } from "@/components/dashboard/wallet-realtime";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -494,6 +495,7 @@ export default function DashboardLayout({
       </main>
 
       <DepositCelebration />
+      <WalletRealtime />
 
       {/* Mobile Bottom Navigation */}
       <MobileBottomTabs

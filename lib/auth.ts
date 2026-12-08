@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { appUrl } from '@/lib/domain'
 import { forgetWalletOverview } from '@/lib/db/wallet'
+import { clearPanelCache } from '@/lib/panel-cache'
 
 export function describeAuthError(error: unknown) {
   const message =
@@ -66,6 +67,7 @@ export async function signUpWithEmail(
 export async function signOut() {
   const supabase = createClient()
   forgetWalletOverview()
+  clearPanelCache()
   return supabase.auth.signOut()
 }
 
@@ -89,5 +91,6 @@ export async function updateCurrentUserPassword(password: string) {
 export async function signOutEverywhere() {
   const supabase = createClient()
   forgetWalletOverview()
+  clearPanelCache()
   return supabase.auth.signOut({ scope: 'global' })
 }

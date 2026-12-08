@@ -249,6 +249,21 @@ export function CheckoutFlow() {
   const [direction, setDirection] = useState(1);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [walletBalance, setWalletBalance] = useState(0);
+
+  // Live balance: deposits or other changes elsewhere update the amount the
+  // user can sell right away.
+  useEffect(() => {
+    const onBalance = (event: Event) => {
+      const balance = Number((event as CustomEvent<{ balance?: number }>).detail?.balance);
+      if (Number.isFinite(balance)) setWalletBalance(balance);
+    };
+    window.addEventListener("amotcx:wallet-balance", onBalance);
+    window.addEventListener("amotcx:wallet-scan", onBalance);
+    return () => {
+      window.removeEventListener("amotcx:wallet-balance", onBalance);
+      window.removeEventListener("amotcx:wallet-scan", onBalance);
+    };
+  }, []);
   const [walletLoading, setWalletLoading] = useState(true);
   const selectedChain = "wallet";
   const [selectedPayout, setSelectedPayout] = useState<PayoutMethodType>("cdm");

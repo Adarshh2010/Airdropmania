@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, Search, Shield } from 'lucide-react'
 import { PageHeader } from '@/components/admin/page-header'
+import { WalletAdjustPanel } from '@/components/admin/wallet-adjust-panel'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { fetchAdminUsers } from '@/lib/db/admin'
@@ -15,6 +16,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [adjustEmail, setAdjustEmail] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -50,6 +52,8 @@ export default function AdminUsersPage() {
         description="All registered profiles. Admins are highlighted."
       />
 
+      <WalletAdjustPanel pickedEmail={adjustEmail} />
+
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sidebar-foreground/40" />
@@ -79,7 +83,7 @@ export default function AdminUsersPage() {
 
       <div className="overflow-hidden rounded-2xl border border-sidebar-border/80 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
               <tr className="border-b border-sidebar-border/80 bg-[#f7faf7] text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/45">
                 <th className="px-4 py-3">User</th>
@@ -87,19 +91,20 @@ export default function AdminUsersPage() {
                 <th className="px-4 py-3">Phone</th>
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Joined</th>
+                <th className="px-4 py-3 text-right">Wallet</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center">
+                  <td colSpan={6} className="px-4 py-16 text-center">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin text-sidebar-primary" />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-4 py-16 text-center text-sidebar-foreground/50"
                   >
                     No users found
@@ -148,6 +153,20 @@ export default function AdminUsersPage() {
                         month: 'short',
                         year: 'numeric',
                       })}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          // Re-trigger even when the same user is picked twice.
+                          setAdjustEmail(null)
+                          window.setTimeout(() => setAdjustEmail(user.email), 0)
+                        }}
+                        className="h-8 rounded-lg text-[12.5px]"
+                      >
+                        Adjust funds
+                      </Button>
                     </td>
                   </tr>
                 ))

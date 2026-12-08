@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -121,6 +122,12 @@ export function RateProvider({ children }: { children: React.ReactNode }) {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // A rate cached from the last visit is good enough to show right away;
+  // the live value replaces it as soon as it arrives.
+  useLayoutEffect(() => {
+    if (readCachedRate()) setLoading(false);
+  }, []);
   const settingsRef = useRef(settings);
   const broadcastRef = useRef<BroadcastChannel | null>(null);
   const bootstrappedRef = useRef(false);

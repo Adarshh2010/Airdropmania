@@ -302,9 +302,13 @@ export async function middleware(request: NextRequest) {
     },
   })
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // getClaims() refreshes the session cookie when needed and verifies the
+  // access token's signature locally against the project's published ES256
+  // keys, so a slow or failed call to Supabase Auth can no longer bounce a
+  // signed-in user to the login page. API routes still call getUser().
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const claimsSubject = claimsData?.claims?.sub
+  const user = typeof claimsSubject === 'string' && claimsSubject ? { id: claimsSubject } : null
 
   if (user && (isDashboard || isAdmin || isProtectedApi)) {
     const cookieFingerprint = normalizeSessionFingerprint(
@@ -353,11 +357,26 @@ export async function middleware(request: NextRequest) {
           sessionFingerprint = legacySessionFingerprint
           isCurrentSession = true
           sessionError = null
+        } else if (legacyResult.error && !sessionError) {
+          // No definite answer for the legacy fingerprint: do not sign out.
+          sessionError = legacyResult.error
         }
       }
     }
 
-    if (sessionError || !isCurrentSession) {
+    // Sign out only on a definite answer that this session was replaced by a
+    // newer sign-in. A database error or timeout is not that answer: let the
+    // request through (API routes still verify the user) and check again on
+    // the next request instead of logging the user out.
+    const definitelyReplaced = !sessionError && Boolean(sessionFingerprint) && !isCurrentSession
+    if (sessionError) {
+      console.warn('[session-guard] check failed; keeping session', {
+        path: pathname,
+        error: sessionError.message,
+      })
+    }
+
+    if (definitelyReplaced) {
       if (sessionFingerprint) {
         await supabase.rpc('record_auth_session_rejected', {
           input_session_fingerprint: sessionFingerprint,
@@ -392,17 +411,19 @@ export async function middleware(request: NextRequest) {
       return redirect
     }
 
-    if (!cookieFingerprint && sessionFingerprint) {
+    // Keep the guard cookie alive for as long as the login is (sliding
+    // 400 days, the browser maximum), renewed whenever the session is checked.
+    if (sessionFingerprint && !sessionError && (!cookieFingerprint || !recentlyValidated)) {
       supabaseResponse.cookies.set(SESSION_FINGERPRINT_COOKIE, sessionFingerprint, {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
         path: '/',
-        maxAge: 60 * 60 * 24 * 30,
+        maxAge: 60 * 60 * 24 * 400,
       })
     }
 
-    if (sessionFingerprint && !recentlyValidated) {
+    if (sessionFingerprint && !recentlyValidated && !sessionError) {
       setValidatedSessionCookie(supabaseResponse, sessionFingerprint)
     }
   }

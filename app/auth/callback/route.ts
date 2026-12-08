@@ -156,7 +156,7 @@ export async function GET(request: NextRequest) {
     sameSite: 'lax',
     secure,
     path: '/',
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: 60 * 60 * 24 * 400,
   })
   response.cookies.set(SESSION_VALIDATED_COOKIE, sessionFingerprint, {
     httpOnly: true,

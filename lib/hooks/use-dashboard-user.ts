@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -17,6 +18,7 @@ import {
 } from '@/lib/db/profiles'
 import type { Profile } from '@/lib/db/types'
 import { getInitials } from '@/lib/db/format'
+import { clearPanelCache, readPanelCache, writePanelCache } from '@/lib/panel-cache'
 
 export type DashboardUser = {
   id: string
@@ -54,9 +56,13 @@ function useDashboardUserLoader(): DashboardUser {
 
     const request = (async () => {
       const supabase = createClient()
+      // Read the signed-in user from the local session (no network round
+      // trip). The server verifies the session on every API call and RLS
+      // protects every table, so this is only used to drive the UI.
       const {
-        data: { user },
-      } = await supabase.auth.getUser()
+        data: { session },
+      } = await supabase.auth.getSession()
+      const user = session?.user ?? null
 
       if (!user) {
         if (mountedRef.current) {
@@ -126,6 +132,9 @@ function useDashboardUserLoader(): DashboardUser {
           refresh: initialDashboardUser.refresh,
         })
       }
+      writePanelCache(user.id, {
+        user: { email, name, phone, initials: getInitials(name, email), profile },
+      })
     })()
 
     loadingRef.current = request
@@ -135,6 +144,26 @@ function useDashboardUserLoader(): DashboardUser {
     return request
   }, [])
 
+  // Returning user: show the last known profile before the first paint.
+  useLayoutEffect(() => {
+    const cached = readPanelCache()
+    if (!cached?.user) return
+    setState((prev) =>
+      prev.id
+        ? prev
+        : {
+            ...prev,
+            id: cached.userId,
+            email: cached.user!.email,
+            name: cached.user!.name,
+            phone: cached.user!.phone,
+            initials: cached.user!.initials,
+            profile: (cached.user!.profile as Profile | null) ?? null,
+            loading: false,
+          },
+    )
+  }, [])
+
   useEffect(() => {
     mountedRef.current = true
     void load()
@@ -142,7 +171,8 @@ function useDashboardUserLoader(): DashboardUser {
     const supabase = createClient()
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') clearPanelCache()
       load()
     })
 

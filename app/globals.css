@@ -812,6 +812,11 @@ html.dark {
   max-width: 80rem;
 }
 
+/* Focused flows (deposit): one comfortable column, never stretched. */
+.dashboard-page-inner-focus {
+  max-width: 42rem;
+}
+
 .dashboard-page-stack {
   display: grid;
   gap: 1rem;

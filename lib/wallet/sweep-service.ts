@@ -8,12 +8,26 @@ import { fetchWalletDepositConfig } from '@/lib/db/settings'
 import { OFFICIAL_WALLET_DEPOSIT_CONFIG } from '@/lib/wallet/deposit-config'
 import { deriveAddress, deriveEvmPrivateKey, deriveTronPrivateKey, deriveSolanaKeypair, type HdNetwork } from './hd-wallet'
 
+// The treasury config is the same for every wallet in a sweep listing; read
+// it once per 30 seconds instead of once per wallet.
+let walletsConfigCache: { at: number; value: Promise<Awaited<ReturnType<typeof fetchWalletDepositConfig>> | typeof OFFICIAL_WALLET_DEPOSIT_CONFIG> } | null = null
+
 async function getWalletsConfigSafe() {
-  try {
-    return await fetchWalletDepositConfig()
-  } catch {
-    return OFFICIAL_WALLET_DEPOSIT_CONFIG
-  }
+  if (walletsConfigCache && Date.now() - walletsConfigCache.at < 30_000) return walletsConfigCache.value
+  const value = fetchWalletDepositConfig().catch(() => OFFICIAL_WALLET_DEPOSIT_CONFIG)
+  walletsConfigCache = { at: Date.now(), value }
+  return value
+}
+
+// Gas price is per chain, not per wallet: share it for 15 seconds.
+const gasPriceCache = new Map<string, { at: number; value: Promise<bigint> }>()
+
+function sharedGasPrice(network: string, read: () => Promise<bigint>) {
+  const hit = gasPriceCache.get(network)
+  if (hit && Date.now() - hit.at < 15_000) return hit.value
+  const value = read().catch(() => BigInt(3000000000))
+  gasPriceCache.set(network, { at: Date.now(), value })
+  return value
 }
 
 // ---------------------------------------------------------------------------
@@ -231,8 +245,10 @@ export class SweepService {
     }
 
     if (network === 'trc20') {
-      const balance = await getTronUsdtBalance(walletAddress)
-      const nativeBalance = await getTronTrxBalance(walletAddress)
+      const [balance, nativeBalance] = await Promise.all([
+        getTronUsdtBalance(walletAddress),
+        getTronTrxBalance(walletAddress),
+      ])
       
       // Typical TRC20 USDT transfer consumes about 32 TRX (if recipient has USDT) or 65 TRX
       // We will set a safe estimation of 40 TRX for the display
@@ -253,8 +269,10 @@ export class SweepService {
     } else if (network === 'sol') {
       const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'
       const mintAddress = process.env.SOLANA_USDT_MINT || 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
-      const balance = await getSolanaUsdtBalance(rpcUrl, walletAddress, mintAddress)
-      const nativeBalance = await getSolanaSolBalance(rpcUrl, walletAddress)
+      const [balance, nativeBalance] = await Promise.all([
+        getSolanaUsdtBalance(rpcUrl, walletAddress, mintAddress),
+        getSolanaSolBalance(rpcUrl, walletAddress),
+      ])
       
       // Safe SOL fee estimation is 0.00001 SOL
       const gasFeeEstimate = 0.00001
@@ -312,12 +330,8 @@ export class SweepService {
       }
 
       // Estimate Gas Price
-      let gasPrice = BigInt(3000000000) // 3 gwei fallback
-      try {
-        gasPrice = await publicClient.getGasPrice()
-      } catch {
-        // use fallback
-      }
+      // 3 gwei fallback inside sharedGasPrice.
+      const gasPrice = await sharedGasPrice(network, () => publicClient.getGasPrice())
 
       const totalGasCostRaw = gasEstimate * gasPrice
       const gasFeeEstimate = Number(formatUnits(totalGasCostRaw, 18))

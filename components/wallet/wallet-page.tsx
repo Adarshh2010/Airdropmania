@@ -557,7 +557,7 @@ export function WalletPage() {
   return (
     <LazyMotion features={domAnimation}>
       <div className="dashboard-page">
-        <div className="dashboard-page-inner dashboard-page-inner-wide space-y-3.5 sm:space-y-5">
+        <div className="dashboard-page-inner dashboard-page-inner-focus space-y-3.5 sm:space-y-4">
 
           {/* ── Balance ─────────────────────────────────────────── */}
           <m.section
@@ -673,7 +673,7 @@ export function WalletPage() {
                     <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent dark:from-[var(--dashboard-panel-bg)] pointer-events-none z-20 sm:hidden rounded-r-2xl" />
                     <div
                       ref={networkScrollRef}
-                      className="flex gap-2 overflow-x-auto pb-1.5 pr-6 no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:pr-0 sm:!scroll-snap-type-none"
+                      className="flex gap-2 overflow-x-auto pb-1.5 pr-6 pt-3 no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:pr-0 sm:!scroll-snap-type-none"
                       style={{ WebkitOverflowScrolling: "touch" }}
                     >
                       {networks.map((item) => {
@@ -756,19 +756,19 @@ export function WalletPage() {
                             Deposit {activeNetwork.asset}
                           </h2>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-100/60 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                          <Image src={activeNetwork.logo} alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" />
-                          {walletDepositRouteLabel(network)}
+                        <span className="inline-flex items-center gap-1.5 text-[13px] text-sidebar-foreground/55">
+                          <Image src={activeNetwork.logo} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
+                          {activeNetwork.label}
                         </span>
                       </div>
 
                       {/* Deposit Option Selector (HIGHLIGHTED / DEFAULTS TO INSTANT) */}
                       {activeNetwork.supportsInstant && (
-                        <div className="relative mb-5 flex rounded-2xl border border-neutral-200/60 bg-neutral-50 p-1 dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)]">
+                        <div className="relative mb-5 flex rounded-2xl bg-[var(--dashboard-chip-bg)] p-1">
                           {(
                             [
-                              { id: "instant" as const, label: "Instant Deposit", desc: "Connect wallet & transfer directly" },
-                              { id: "direct" as const, label: "Direct Address", desc: "Send to deposit address manually" },
+                              { id: "instant" as const, label: "Instant from wallet" },
+                              { id: "direct" as const, label: "Send to address" },
                             ] as const
                           ).map((mode) => {
                             const active = depositMode === mode.id;
@@ -783,7 +783,7 @@ export function WalletPage() {
                                   if (!disabled) setDepositMode(mode.id);
                                 }}
                                 className={cn(
-                                  "relative flex-1 flex flex-col py-2 px-3 items-center justify-center rounded-xl transition-colors duration-200 z-10 min-h-[48px] disabled:cursor-not-allowed",
+                                  "relative z-10 flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-3 transition-colors duration-200 disabled:cursor-not-allowed",
                                   disabled
                                     ? "text-sidebar-foreground/30 dark:text-white/30"
                                     : active
@@ -798,20 +798,14 @@ export function WalletPage() {
                                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                                   />
                                 )}
-                                {mode.id === "instant" && (
-                                  <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[12px] font-medium text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.75)] dark:bg-emerald-300 dark:text-[#06111b]">
-                                    Recommended
-                                  </span>
-                                )}
                                 {disabled && (
                                   <span className="absolute -top-2.5 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
                                     Maintenance
                                   </span>
                                 )}
-                                <span className="flex items-center gap-1.5 text-xs font-bold">
+                                <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
                                   {mode.label}
                                 </span>
-                                <span className="text-[9px] opacity-60 hidden sm:inline mt-0.5">{mode.desc}</span>
                               </button>
                             );
                           })}
@@ -829,10 +823,6 @@ export function WalletPage() {
                             transition={{ duration: 0.15 }}
                             className="space-y-4"
                           >
-                            <p className="px-1 text-xs leading-relaxed text-sidebar-foreground/55">
-                              Connect MetaMask, Trust Wallet, Coinbase Wallet or Phantom and send in one step. The amount is verified on-chain and added to your balance.
-                            </p>
-
                             <InstantWalletDeposit
                               network={network}
                               onVerified={async (amount, _balance, _txHash) => {
@@ -853,7 +843,7 @@ export function WalletPage() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -6 }}
                             transition={{ duration: 0.15 }}
-                            className="flex flex-col items-center gap-5 lg:flex-row lg:items-start"
+                            className="flex flex-col items-center gap-5"
                           >
                             {/* QR Code */}
                             <div className="relative shrink-0 rounded-2xl bg-white p-3 shadow-[0_1px_0_rgba(15,23,42,0.04),0_18px_44px_-24px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.06] dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] dark:ring-white/10">
@@ -874,11 +864,8 @@ export function WalletPage() {
                               {/* Address display */}
                               <div>
                                 <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                                  <p className="text-[12px] font-medium text-sidebar-foreground/40">
-                                    Your deposit address
-                                  </p>
-                                  <p className="text-[10px] font-semibold text-sidebar-foreground/40">
-                                    {walletDepositRouteLabel(network)}
+                                  <p className="text-[13px] font-medium text-sidebar-foreground/55">
+                                    Your {activeNetwork.label} address
                                   </p>
                                 </div>
                                 <button

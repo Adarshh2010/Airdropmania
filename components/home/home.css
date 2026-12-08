@@ -423,3 +423,44 @@
 @media (prefers-reduced-motion: reduce) {
   .hp-cta-shell { --p: 1 !important; }
 }
+
+/* ── Story page additions ──────────────────────────────────────────────── */
+
+/* Section eyebrow labels are dropped: title + one line is enough. */
+.hp .hp-kicker {
+  display: none;
+}
+
+.hp-marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.hp-marquee-track {
+  animation: hp-marquee 38s linear infinite;
+}
+
+.hp-marquee:hover .hp-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes hp-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.hp-ping {
+  animation: hp-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes hp-ping {
+  0% { transform: scale(1); opacity: 0.55; }
+  80%, 100% { transform: scale(1.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-marquee-track,
+  .hp-ping {
+    animation: none;
+  }
+}

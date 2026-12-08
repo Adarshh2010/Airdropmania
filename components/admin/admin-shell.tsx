@@ -20,6 +20,7 @@ import {
   Repeat2,
   Code2,
   Activity,
+  PlusCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/lib/auth'
@@ -35,6 +36,7 @@ const navItems = [
   { name: 'Completed Orders', href: '/admin/completed', icon: CheckCircle },
   { name: 'Rejected Orders', href: '/admin/rejected', icon: XCircle },
   { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'Add / Deduct Funds', href: '/admin/balances', icon: PlusCircle },
   { name: 'KYC Review', href: '/admin/kyc', icon: FileCheck },
   { name: 'Referrals', href: '/admin/referrals', icon: Gift },
   { name: 'Wallets', href: '/admin/wallet', icon: Wallet },

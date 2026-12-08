@@ -67,6 +67,39 @@ export async function GET() {
       return jsonError(`Failed to fetch deposit addresses: ${addrError.message}`, 500)
     }
 
+    // Latest sweep and last deposit for every wallet in two queries, instead
+    // of two queries per wallet per network.
+    const addressList = Array.from(new Set((addresses || []).map((row) => row.address)))
+    const addressIds = (addresses || []).map((row) => row.id)
+    const [sweepsRes, depositsRes] = await Promise.all([
+      addressList.length
+        ? adminSupabase
+            .from('treasury_sweeps')
+            .select('wallet_address, network, status, tx_hash, error_message, updated_at, created_at')
+            .in('wallet_address', addressList)
+            .order('created_at', { ascending: false })
+            .limit(10000)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+      addressIds.length
+        ? adminSupabase
+            .from('detected_deposits')
+            .select('user_deposit_address_id, network, amount, credited_at, detected_at')
+            .in('user_deposit_address_id', addressIds)
+            .order('detected_at', { ascending: false })
+            .limit(10000)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+    ])
+    const latestSweepByKey = new Map<string, { status: string; tx_hash: string | null; error_message: string | null; updated_at: string | null }>()
+    for (const row of (sweepsRes.data ?? []) as Array<Record<string, any>>) {
+      const key = `${row.wallet_address}|${row.network}`
+      if (!latestSweepByKey.has(key)) latestSweepByKey.set(key, row as any)
+    }
+    const lastDepositByKey = new Map<string, { amount: number; credited_at: string | null }>()
+    for (const row of (depositsRes.data ?? []) as Array<Record<string, any>>) {
+      const key = `${row.user_deposit_address_id}|${row.network}`
+      if (!lastDepositByKey.has(key)) lastDepositByKey.set(key, row as any)
+    }
+
     const tasks: Array<() => Promise<any>> = []
 
     for (const row of addresses || []) {
@@ -86,24 +119,10 @@ export async function GET() {
                 const state = await SweepService.fetchSubWalletState(net, row.address)
 
                 // Fetch latest sweep log status
-                const { data: latestSweep } = await adminSupabase
-                  .from('treasury_sweeps')
-                  .select('status, tx_hash, error_message, updated_at')
-                  .eq('wallet_address', row.address)
-                  .eq('network', net)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle()
+                const latestSweep = latestSweepByKey.get(`${row.address}|${net}`) ?? null
 
                 // Fetch latest verified/credited deposit
-                const { data: lastDeposit } = await adminSupabase
-                  .from('detected_deposits')
-                  .select('amount, credited_at')
-                  .eq('user_deposit_address_id', row.id)
-                  .eq('network', net)
-                  .order('detected_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle()
+                const lastDeposit = lastDepositByKey.get(`${row.id}|${net}`) ?? null
 
                 return {
                   id: `${row.id}_${net}`,
@@ -161,23 +180,9 @@ export async function GET() {
             try {
               const state = await SweepService.fetchSubWalletState('trc20', row.address)
 
-              const { data: latestSweep } = await adminSupabase
-                .from('treasury_sweeps')
-                .select('status, tx_hash, error_message, updated_at')
-                .eq('wallet_address', row.address)
-                .eq('network', 'trc20')
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle()
+              const latestSweep = latestSweepByKey.get(`${row.address}|${'trc20'}`) ?? null
 
-              const { data: lastDeposit } = await adminSupabase
-                .from('detected_deposits')
-                .select('amount, credited_at')
-                .eq('user_deposit_address_id', row.id)
-                .eq('network', 'trc20')
-                .order('detected_at', { ascending: false })
-                .limit(1)
-                .maybeSingle()
+              const lastDeposit = lastDepositByKey.get(`${row.id}|${'trc20'}`) ?? null
 
               return {
                 id: `${row.id}_trc20`,
@@ -234,23 +239,9 @@ export async function GET() {
             try {
               const state = await SweepService.fetchSubWalletState('sol', row.address)
 
-              const { data: latestSweep } = await adminSupabase
-                .from('treasury_sweeps')
-                .select('status, tx_hash, error_message, updated_at')
-                .eq('wallet_address', row.address)
-                .eq('network', 'sol')
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle()
+              const latestSweep = latestSweepByKey.get(`${row.address}|${'sol'}`) ?? null
 
-              const { data: lastDeposit } = await adminSupabase
-                .from('detected_deposits')
-                .select('amount, credited_at')
-                .eq('user_deposit_address_id', row.id)
-                .eq('network', 'sol')
-                .order('detected_at', { ascending: false })
-                .limit(1)
-                .maybeSingle()
+              const lastDeposit = lastDepositByKey.get(`${row.id}|${'sol'}`) ?? null
 
               return {
                 id: `${row.id}_sol`,
@@ -306,7 +297,7 @@ export async function GET() {
 
     const items = await mapWithConcurrencyLimit(
       tasks,
-      Number.parseInt(process.env.SWEEP_WALLET_STATE_CONCURRENCY ?? '4', 10),
+      Number.parseInt(process.env.SWEEP_WALLET_STATE_CONCURRENCY ?? '12', 10),
       (task) => task(),
     )
     return NextResponse.json({ wallets: items })

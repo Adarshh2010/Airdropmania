@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { clearWalletOverviewCache, formatWalletUsdt, submitWalletDeposit, type WalletDepositNetwork } from "@/lib/db/wallet";
 import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { useRate } from "@/components/rate-provider";
 
 type DepositTarget = {
   network: "bep20" | "erc20" | "base" | "sol";
@@ -339,6 +340,7 @@ export function InstantWalletDeposit({
   network,
   onVerified,
 }: InstantWalletDepositProps) {
+  const { rate } = useRate();
   const dynamicEnvironmentId = process.env.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID;
   const dynamic = useDynamicContext();
   const prefersReducedMotion = useReducedMotion();
@@ -740,33 +742,22 @@ export function InstantWalletDeposit({
   }
 
   return (
-    <section className="rounded-[1.35rem] border border-sidebar-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(251,250,246,0.76))] p-3.5 shadow-[0_18px_48px_-40px_rgba(12,40,24,0.5)] backdrop-blur dark:border-emerald-400/15 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.055),rgba(255,255,255,0.025))] sm:rounded-[1.75rem] sm:p-5">
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <h2 className="text-lg font-bold text-sidebar-foreground sm:text-xl">
-            Instant Deposit
-          </h2>
-        </div>
-        <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-          {target?.label ?? network.toUpperCase()}
-        </span>
-      </div>
-
+    <section className="space-y-4">
       {currentStep === 1 && (
         <div className="flex flex-col items-center justify-center py-6 text-center">
           <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-sidebar-primary/10 text-sidebar-primary ring-4 ring-sidebar-primary/5 dark:bg-white/[0.05] dark:text-emerald-400">
             <Wallet className="h-7 w-7" />
           </div>
-          <h3 className="text-lg font-bold text-foreground">
-            {!connectedWallet.isConnected ? "Connect Wallet" : "Compatible Wallet Required"}
+          <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-sidebar-foreground">
+            {!connectedWallet.isConnected ? "Pay straight from your wallet" : "Compatible wallet required"}
           </h3>
-          <p className="mt-2 max-w-[280px] text-xs font-semibold text-muted-foreground leading-relaxed">
+          <p className="mt-2 max-w-[300px] text-[13.5px] leading-relaxed text-sidebar-foreground/55">
             {!connectedWallet.isConnected
-              ? "Connect your Web3 wallet to authorize instant deposits."
+              ? "MetaMask, Trust, Coinbase Wallet or Phantom. One confirmation and it is in your balance."
               : walletMismatchMessage || `Switch to a ${expectedChain === "EVM" ? "supported EVM" : "Solana"} wallet.`}
           </p>
 
-          <div className="mt-6 flex w-full max-w-[240px] flex-col gap-2">
+          <div className="mt-6 flex w-full max-w-[280px] flex-col gap-2">
             <Button
               type="button"
               onClick={() => {
@@ -777,7 +768,7 @@ export function InstantWalletDeposit({
                 dynamic?.setShowAuthFlow(true);
               }}
               disabled={!dynamicEnvironmentId || isProcessing}
-              className="h-11 w-full rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/95 text-white font-bold active:scale-[0.98] transition-transform"
+              className="h-12 w-full rounded-2xl bg-sidebar-primary text-[15px] font-semibold text-white transition-transform hover:bg-sidebar-primary/95 active:scale-[0.98]"
             >
               {!connectedWallet.isConnected ? "Connect Wallet" : "Switch Wallet"}
             </Button>
@@ -796,78 +787,72 @@ export function InstantWalletDeposit({
       )}
 
       {currentStep === 2 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl bg-secondary/50 dark:bg-white/[0.03] px-3 py-2 border border-border/40 dark:border-white/5">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Wallet Connected</span>
-              <span className="financial-nums text-[11px] font-bold text-foreground bg-background dark:bg-white/[0.05] px-1.5 py-0.5 rounded border border-border/50 dark:border-white/5 truncate">
-                {truncateAddress(connectedWallet.walletAddress)}
-              </span>
-            </div>
+        <div className="space-y-5">
+          <div className="flex items-center justify-between gap-3 text-[13px]">
+            <span className="flex min-w-0 items-center gap-2 text-sidebar-foreground/60">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+              <span className="financial-nums truncate">{truncateAddress(connectedWallet.walletAddress)}</span>
+            </span>
             <button
               type="button"
               onClick={() => disconnectActiveWallet(false)}
-              className="text-xs font-bold text-rose-500 hover:text-rose-600 transition-colors"
+              className="shrink-0 font-medium text-sidebar-foreground/50 transition-colors hover:text-sidebar-foreground"
             >
-              Disconnect
+              Change wallet
             </button>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground" htmlFor="instant-deposit-amount">
-                Deposit Amount
-              </label>
-            </div>
-            <div className="relative mt-2">
-              <Input
+          <div className="rounded-2xl bg-[var(--dashboard-shell-soft)] px-4 pb-4 pt-5 text-center">
+            <label htmlFor="instant-deposit-amount" className="text-[13px] text-sidebar-foreground/55">
+              Amount to add
+            </label>
+            <div className="mt-1 flex items-baseline justify-center gap-2">
+              <input
                 id="instant-deposit-amount"
                 inputMode="decimal"
+                autoComplete="off"
                 value={amount}
                 onChange={(event) => {
-                  setAmount(event.target.value.replace(/[^0-9.]/g, ""));
+                  setAmount(event.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"));
                   if (status === "idle") setError(null);
                 }}
-                placeholder={`0.00`}
-                className="financial-nums h-13 rounded-2xl border-sidebar-border bg-white/90 dark:bg-black/20 px-4 text-xl font-semibold shadow-inner focus-visible:ring-sidebar-primary/20"
+                placeholder="0"
+                size={Math.max(1, Math.min(10, (amount || "0").length))}
+                className="financial-nums min-w-[1ch] bg-transparent text-center text-[44px] font-semibold leading-none tracking-[-0.04em] text-sidebar-foreground outline-none placeholder:text-sidebar-foreground/25 sm:text-[52px]"
               />
-              <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-muted-foreground/60">
-                {targetAssetSymbol}
-              </div>
+              <span className="text-[18px] font-medium text-sidebar-foreground/45">{targetAssetSymbol}</span>
             </div>
+            <p className="financial-nums mt-2 h-5 text-[14px] text-sidebar-foreground/60">
+              {amountValid && rate > 0 ? <>≈ ₹{Math.round(Number(amount) * rate).toLocaleString("en-IN")} ready to withdraw</> : "\u00a0"}
+            </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-            {quickAmounts.map((item) => (
-              <button
-                type="button"
-                key={item}
-                onClick={() => setAmount(String(item))}
-                className={cn(
-                  "financial-nums rounded-xl border px-1 py-2 text-[11px] font-bold transition-all duration-200 active:scale-[0.96] sm:text-xs",
-                  amount === String(item)
-                    ? "border-sidebar-primary bg-sidebar-primary text-white shadow-md shadow-sidebar-primary/10"
-                    : "border-border bg-white dark:bg-white/[0.04] text-muted-foreground hover:border-sidebar-primary/30 hover:text-foreground",
-                )}
-              >
-                +{formatQuickAmount(item)}
-              </button>
-            ))}
+          <div className="grid grid-cols-4 gap-2">
+            {quickAmounts.map((item) => {
+              const selected = amount === String(item);
+              return (
+                <button
+                  type="button"
+                  key={item}
+                  onClick={() => {
+                    setAmount(String(item));
+                    if (status === "idle") setError(null);
+                  }}
+                  className={cn(
+                    "financial-nums h-11 rounded-xl text-[14px] font-semibold transition-all duration-150 active:scale-[0.96]",
+                    selected
+                      ? "bg-sidebar-primary text-white"
+                      : "bg-[var(--dashboard-chip-bg)] text-sidebar-foreground/75 hover:bg-[var(--dashboard-navigating)] hover:text-sidebar-foreground",
+                  )}
+                >
+                  {formatQuickAmount(item)}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="rounded-xl bg-secondary/30 dark:bg-black/10 border border-border/40 p-3 text-xs text-muted-foreground font-semibold space-y-2">
-            <div className="flex justify-between">
-              <span>Destination workspace</span>
-              <span className="font-bold text-foreground">AMOTCX balance</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Active Network</span>
-              <span className="font-bold text-foreground">{target?.label ?? network.toUpperCase()}</span>
-            </div>
-          </div>
-
-          {visibleError && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
+          {!needsNetworkSwitch && visibleError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-[13px] text-rose-800 ring-1 ring-rose-100 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/20">
               {visibleError}
             </p>
           )}
@@ -887,19 +872,22 @@ export function InstantWalletDeposit({
               checkingChain ||
               (!needsNetworkSwitch && !amountValid)
             }
-            className="w-full h-11 rounded-2xl bg-sidebar-primary hover:bg-sidebar-primary/90 text-white font-bold active:scale-[0.985] shadow-lg shadow-sidebar-primary/10 transition-transform"
+            className="h-12 w-full rounded-2xl bg-sidebar-primary text-[15px] font-semibold text-white transition-transform hover:bg-sidebar-primary/90 active:scale-[0.985]"
           >
             {isSwitchingChain ? (
               <span className="inline-flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Switching Network
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Switching network
               </span>
             ) : needsNetworkSwitch ? (
-              `Switch Network to ${expectedNetworkName}`
+              `Switch wallet to ${expectedNetworkName}`
+            ) : amountValid ? (
+              `Add ${Number(amount).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${targetAssetSymbol}`
             ) : (
-              `Deposit ${amountValid ? amount : ""} ${targetAssetSymbol}`
+              "Enter an amount"
             )}
           </Button>
+          <p className="text-center text-[12.5px] text-sidebar-foreground/50">Confirm once in your wallet. Credited automatically after network confirmation.</p>
         </div>
       )}
 

@@ -298,7 +298,7 @@ export function WalletAdjustPanel({ pickedEmail }: { pickedEmail?: string | null
                     <Button
                       onClick={() => setConfirming(true)}
                       disabled={!canSubmit}
-                      className="h-11 w-full rounded-xl bg-sidebar-primary text-white hover:bg-sidebar-primary/90"
+                      className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-emerald-700/40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       {mode === 'add' ? 'Add funds' : 'Deduct funds'}
                     </Button>

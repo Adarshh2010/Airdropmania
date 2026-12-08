@@ -7,7 +7,11 @@ import { ThemeProvider, type AppTheme } from "@/components/theme-provider";
 import { ReferralCapture } from "@/components/referral-capture";
 import { ClientDeploymentReloader } from "@/components/client-deployment-reloader";
 import Script from "next/script";
+import { Geist } from "next/font/google";
 import "./globals.css";
+
+// One typeface across the app, self-hosted at build time.
+const appFont = Geist({ subsets: ["latin"], variable: "--font-app", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://amotcx.com"),
@@ -126,7 +130,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${initialTheme === "dark" ? "dark" : ""} bg-background`}
+      className={`${initialTheme === "dark" ? "dark" : ""} ${appFont.variable} bg-background`}
       style={{ colorScheme: initialTheme }}
       data-scroll-behavior="smooth"
     >

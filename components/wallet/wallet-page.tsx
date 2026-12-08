@@ -1,5 +1,6 @@
 "use client";
 
+import { announceDepositCredited } from "@/components/dashboard/deposit-celebration";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -25,6 +26,7 @@ import { hasSupabasePublicEnv } from "@/lib/supabase/env";
 import { fetchWalletDepositConfig } from "@/lib/db/settings";
 import {
   fetchWalletOverview,
+  peekWalletOverview,
   fetchUserDepositAddresses,
   formatWalletDollarBalance,
   formatWalletUsdt,
@@ -234,7 +236,8 @@ function activityTone(type: string, metadata?: Record<string, unknown>) {
 export function WalletPage() {
   const { rate, loading: rateLoading } = useRate();
   const prefersReducedMotion = useReducedMotion();
-  const [overview, setOverview] = useState<WalletOverview>(emptyOverview);
+  const [overview, setOverview] = useState<WalletOverview>(() => peekWalletOverview() ?? emptyOverview);
+  const [hasSnapshot] = useState(() => Boolean(peekWalletOverview()));
   const [depositConfig, setDepositConfig] = useState<WalletDepositConfig | null>(null);
   const [userAddresses, setUserAddresses] = useState<UserDepositAddresses | null>(null);
   const [network, setNetwork] = useState<WalletDepositNetwork | null>(null);
@@ -252,6 +255,7 @@ export function WalletPage() {
   const [addressRetries, setAddressRetries] = useState(0);
   const copyTimeoutRef = useRef<number | null>(null);
   const balanceRef = useRef(0);
+  const balanceLoadedRef = useRef(false);
   const initialScanStartedRef = useRef(false);
   const refreshInFlightRef = useRef(false);
   const networkScrollRef = useRef<HTMLDivElement | null>(null);
@@ -277,10 +281,11 @@ export function WalletPage() {
 
   const announceCredit = useCallback((previous: number, next: number) => {
     const delta = next - previous;
-    if (delta <= 0.0000001) return;
+    if (delta <= 0.0000001 || !balanceLoadedRef.current) return;
     setScanNotice(null);
     setError(null);
     setMessage(`Deposit received — ${formatWalletUsdt(delta)} USDT added to your balance.`);
+    announceDepositCredited({ amount: delta, balance: next });
   }, []);
 
   /* ── Data loading ─────────────────────────────────────────────── */
@@ -299,6 +304,8 @@ export function WalletPage() {
       const dbFetchMs = Math.round(performance.now() - dbStartedAt);
       setDepositConfig(config);
       setOverview(wallet);
+      balanceRef.current = wallet.balance;
+      balanceLoadedRef.current = true;
       if (addresses) setUserAddresses(addresses);
       window.requestAnimationFrame(() => {
         console.info("[wallet-page] database render complete", {
@@ -332,6 +339,7 @@ export function WalletPage() {
     const scanStartedAt = performance.now();
     try {
       const previousBalance = balanceRef.current;
+      const loadedAtStart = balanceLoadedRef.current;
       const result = await refreshWalletBalances({
         networks: options?.networks,
         minIntervalMs: options?.minIntervalMs,
@@ -356,7 +364,7 @@ export function WalletPage() {
         setOverview(wallet);
       }
 
-      if (result.depositsFound > 0 || result.balance > previousBalance) {
+      if (loadedAtStart && (result.depositsFound > 0 || result.balance > previousBalance)) {
         announceCredit(previousBalance, result.balance);
       }
 
@@ -540,79 +548,54 @@ export function WalletPage() {
       <div className="dashboard-page">
         <div className="dashboard-page-inner dashboard-page-inner-wide space-y-3.5 sm:space-y-5">
 
-          {/* ══════════════════════════════════════════════════════
-              BALANCE CARD (Apple style, rounded-3xl, shadow, borderless look)
-              ══════════════════════════════════════════════════════ */}
+          {/* ── Balance ─────────────────────────────────────────── */}
           <m.section
             {...motionProps}
-            className="relative overflow-hidden rounded-[28px] bg-white dark:bg-[#0c1219]/60 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none p-5 sm:p-6 border border-neutral-100 dark:border-white/[0.02] backdrop-blur-xl"
+            className="dashboard-card grid gap-5 rounded-2xl p-5 sm:p-6 lg:grid-cols-[1fr_auto] lg:items-end lg:p-7"
           >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-sidebar-primary ring-1 ring-emerald-500/10 dark:bg-emerald-400/10 dark:text-emerald-200">
-                  <Wallet className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
-                      Available Balance
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void triggerRefresh()}
-                      disabled={scanning}
-                      className="text-sidebar-foreground/40 hover:text-sidebar-foreground/75 disabled:opacity-50 transition-colors p-1 rounded hover:bg-neutral-100 dark:hover:bg-white/5"
-                      title="Refresh balances from blockchain"
-                    >
-                      <RefreshCw className={cn("h-3 w-3", scanning && "animate-spin")} />
-                    </button>
-                  </div>
-                  {loading ? (
-                    <Skeleton className="mt-1 h-7 w-36 rounded-xl" />
-                  ) : (
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <p className="financial-nums text-2xl font-bold leading-none text-sidebar-foreground sm:text-3xl">
-                        {formatWalletDollarBalance(overview.balance)} USDT
-                      </p>
-                      <p className="financial-nums text-xs font-semibold text-sidebar-foreground/40">
-                        {rateLoading ? "…" : formatInr(inrEquivalent)}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:w-[260px]">
-                <m.button
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-[13px] text-sidebar-foreground/55">Available balance</p>
+                <button
                   type="button"
-                  onClick={() => setActiveView("deposit")}
-                  className="premium-tap flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-sm"
+                  onClick={() => void triggerRefresh()}
+                  disabled={scanning}
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-sidebar-foreground/45 transition-colors hover:bg-[var(--dashboard-navigating)] hover:text-sidebar-foreground disabled:opacity-60"
+                  title="Check the blockchain for new deposits"
+                  aria-label="Refresh balance"
                 >
-                  <ArrowDownCircle className="h-4 w-4" />
-                  Deposit
-                </m.button>
-                <m.div
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  className="flex"
-                >
-                  <Link
-                    href="/create-order"
-                    prefetch={true}
-                    className="flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-full border border-neutral-200/60 bg-neutral-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 text-sm font-semibold text-sidebar-foreground/65 shadow-sm"
-                  >
-                    Withdraw
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </m.div>
+                  <RefreshCw className={cn("h-3.5 w-3.5", scanning && "animate-spin")} />
+                </button>
               </div>
+              {loading && !hasSnapshot ? (
+                <Skeleton className="mt-2 h-10 w-44 rounded-lg" />
+              ) : (
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <p className="financial-nums truncate text-[36px] font-semibold leading-none tracking-[-0.045em] text-sidebar-foreground lg:text-[44px]">
+                    {formatWalletDollarBalance(overview.balance).replace("$", "")}
+                  </p>
+                  <span className="text-[15px] font-medium text-sidebar-foreground/45">USDT</span>
+                </div>
+              )}
+              <p className="financial-nums mt-2 text-[14px] text-sidebar-foreground/55">
+                {(loading && !hasSnapshot) || rateLoading ? "\u00a0" : <>≈ {formatInr(inrEquivalent)}</>}
+              </p>
             </div>
+
+            <Link
+              href="/create-order"
+              prefetch={true}
+              className="premium-tap flex h-12 items-center justify-center gap-2 rounded-xl bg-sidebar-primary px-6 text-[14px] font-semibold text-white active:scale-[0.97]"
+            >
+              Sell to INR
+              <ArrowRight className="h-[18px] w-[18px]" />
+            </Link>
           </m.section>
 
           {/* ══════════════════════════════════════════════════════
               TAB BAR — Deposit / History (Apple segmented control)
               ══════════════════════════════════════════════════════ */}
-          <div className="relative flex p-1 rounded-2xl bg-neutral-100/80 dark:bg-[#141c25]/60 border border-neutral-200/10 dark:border-white/[0.01]">
+          <div className="relative flex p-1 rounded-2xl bg-neutral-100/80 dark:bg-[var(--dashboard-chip-bg)] border border-neutral-200/10 dark:border-white/[0.01]">
             {(
               [
                 { id: "deposit" as const, label: "Deposit", icon: ArrowDownCircle },
@@ -641,7 +624,7 @@ export function WalletPage() {
                   {active && (
                     <m.span
                       layoutId="activeTabPill"
-                      className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[#1c2633] shadow-sm"
+                      className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[var(--dashboard-navigating)] shadow-sm"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     />
                   )}
@@ -667,18 +650,16 @@ export function WalletPage() {
                 className="space-y-3.5 sm:space-y-5"
               >
                 {/* ── Network Selector (Apple borderless pills) ── */}
-                <section className="relative rounded-[28px] border border-neutral-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1720] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-5">
+                <section className="relative rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-4 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-5">
                   <div className="mb-3 px-1 flex items-center justify-between">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
-                      Select Network
+                    <p className="text-[14px] font-semibold tracking-[-0.01em] text-sidebar-foreground">
+                      Choose network
                     </p>
-                    <span className="flex items-center gap-1.5 rounded-full bg-sidebar-primary/10 px-2 py-0.5 text-[10px] font-semibold text-sidebar-primary dark:bg-emerald-400/10 dark:text-emerald-400 sm:hidden">
-                      Swipe for all 5 chains <ArrowRight className="h-3 w-3" />
-                    </span>
+                    <span className="text-[12.5px] text-sidebar-foreground/45 sm:hidden">5 networks</span>
                   </div>
                   <div className="relative">
                     {/* Gradient fade to indicate scrollable content on mobile */}
-                    <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent dark:from-[#0f1720] pointer-events-none z-20 sm:hidden rounded-r-2xl" />
+                    <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent dark:from-[var(--dashboard-panel-bg)] pointer-events-none z-20 sm:hidden rounded-r-2xl" />
                     <div
                       ref={networkScrollRef}
                       className="flex gap-2 overflow-x-auto pb-1.5 pr-6 no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-5 sm:overflow-visible sm:pr-0 sm:!scroll-snap-type-none"
@@ -711,12 +692,12 @@ export function WalletPage() {
                               />
                             )}
                             {item.id === "base" && (
-                              <span className="absolute -top-2.5 right-3 rounded-full bg-[#0052ff] px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(0,82,255,0.8)] dark:bg-sky-400 dark:text-[#06111b]">
+                              <span className="absolute -top-2.5 right-3 rounded-full bg-sidebar-primary px-2 py-0.5 text-[11px] font-medium text-white">
                                 Recommended
                               </span>
                             )}
                             {disabled && (
-                              <span className="absolute -top-2 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
+                              <span className="absolute -top-2 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
                                 Maintenance
                               </span>
                             )}
@@ -742,7 +723,7 @@ export function WalletPage() {
                       })}
                     </div>
                     {/* Faded right overlay for scroll indicator */}
-                    <div className="absolute right-0 top-0 bottom-1.5 w-12 pointer-events-none bg-gradient-to-l from-white dark:from-[#0c1219] to-transparent sm:hidden z-20" />
+                    <div className="absolute right-0 top-0 bottom-1.5 w-12 pointer-events-none bg-gradient-to-l from-white dark:from-[var(--dashboard-panel-bg)] to-transparent sm:hidden z-20" />
                   </div>
                 </section>
 
@@ -755,15 +736,12 @@ export function WalletPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="rounded-[28px] border border-neutral-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1720] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-6"
+                      className="rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] dark:shadow-[0_18px_60px_-48px_rgba(0,0,0,0.85)] sm:p-6"
                     >
                       {/* Header */}
                       <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-primary">
-                            Your {activeNetwork.label} Wallet
-                          </p>
-                          <h2 className="mt-1 text-lg font-bold text-sidebar-foreground sm:text-xl">
+                          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-sidebar-foreground sm:text-lg">
                             Deposit {activeNetwork.asset}
                           </h2>
                         </div>
@@ -775,7 +753,7 @@ export function WalletPage() {
 
                       {/* Deposit Option Selector (HIGHLIGHTED / DEFAULTS TO INSTANT) */}
                       {activeNetwork.supportsInstant && (
-                        <div className="relative mb-5 flex rounded-2xl border border-neutral-200/60 bg-neutral-50 p-1 dark:border-white/10 dark:bg-[#111b25]">
+                        <div className="relative mb-5 flex rounded-2xl border border-neutral-200/60 bg-neutral-50 p-1 dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)]">
                           {(
                             [
                               { id: "instant" as const, label: "Instant Deposit", desc: "Connect wallet & transfer directly" },
@@ -805,17 +783,17 @@ export function WalletPage() {
                                 {active && (
                                   <m.span
                                     layoutId="activeDepositModePill"
-                                    className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[#1c2633] shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+                                    className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-[var(--dashboard-navigating)] shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
                                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                                   />
                                 )}
                                 {mode.id === "instant" && (
-                                  <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.75)] dark:bg-emerald-300 dark:text-[#06111b]">
+                                  <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[12px] font-medium text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.75)] dark:bg-emerald-300 dark:text-[#06111b]">
                                     Recommended
                                   </span>
                                 )}
                                 {disabled && (
-                                  <span className="absolute -top-2.5 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
+                                  <span className="absolute -top-2.5 right-3 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/20">
                                     Maintenance
                                   </span>
                                 )}
@@ -867,7 +845,7 @@ export function WalletPage() {
                             className="flex flex-col items-center gap-5 lg:flex-row lg:items-start"
                           >
                             {/* QR Code */}
-                            <div className="relative shrink-0 rounded-[26px] bg-white p-3 shadow-[0_1px_0_rgba(15,23,42,0.04),0_18px_44px_-24px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.06] dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] dark:ring-white/10">
+                            <div className="relative shrink-0 rounded-2xl bg-white p-3 shadow-[0_1px_0_rgba(15,23,42,0.04),0_18px_44px_-24px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/[0.06] dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] dark:ring-white/10">
                               {activeAddress ? (
                                 <QrAddress
                                   address={activeAddress}
@@ -885,7 +863,7 @@ export function WalletPage() {
                               {/* Address display */}
                               <div>
                                 <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                                  <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">
+                                  <p className="text-[12px] font-medium text-sidebar-foreground/40">
                                     Your deposit address
                                   </p>
                                   <p className="text-[10px] font-semibold text-sidebar-foreground/40">
@@ -1028,7 +1006,7 @@ export function WalletPage() {
 
                 {/* Prompt to select network */}
                 {!network && !loading && (
-                  <div className="mt-3 flex flex-col items-center justify-center rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-8 text-center border border-neutral-100 dark:border-white/[0.02] shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none">
+                  <div className="mt-3 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--dashboard-panel-border)] p-8 text-center">
                     <ArrowDownCircle className="h-8 w-8 text-sidebar-foreground/20" />
                     <p className="mt-3 text-sm font-medium text-sidebar-foreground/45">
                       Select a network above to get your deposit address
@@ -1047,11 +1025,11 @@ export function WalletPage() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="rounded-[28px] bg-white dark:bg-[#0c1219]/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
+                className="rounded-2xl bg-white dark:bg-[var(--dashboard-shell-soft)] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none border border-neutral-100 dark:border-white/[0.02] sm:p-6 backdrop-blur-xl"
               >
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-primary">
+                    <p className="text-[12px] font-medium text-sidebar-primary">
                       Activity
                     </p>
                     <h2 className="mt-1 text-lg font-bold text-sidebar-foreground sm:text-xl">

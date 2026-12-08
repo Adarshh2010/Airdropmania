@@ -220,7 +220,7 @@ export function WalletAddressWidget() {
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             className="absolute top-full left-0 z-50 mt-2 w-64 rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg-strong)] p-1.5 shadow-[0_16px_34px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
           >
-            <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35">
+            <div className="px-2.5 py-1.5 text-[12px] font-medium text-sidebar-foreground/35">
               Select Wallet Network
             </div>
             
@@ -244,7 +244,7 @@ export function WalletAddressWidget() {
                       {chain.logos.map((logo, idx) => (
                         <div
                           key={logo}
-                          className="relative z-10 w-[18px] h-[18px] rounded-full overflow-hidden border border-white dark:border-[#0f1720] bg-white shadow-sm flex items-center justify-center shrink-0"
+                          className="relative z-10 w-[18px] h-[18px] rounded-full overflow-hidden border border-white dark:border-[var(--dashboard-panel-bg)] bg-white shadow-sm flex items-center justify-center shrink-0"
                           style={{ zIndex: 10 - idx }}
                         >
                           <Image

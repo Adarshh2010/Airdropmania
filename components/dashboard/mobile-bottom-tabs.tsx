@@ -3,12 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Wallet, PlusCircle, History, Menu } from "lucide-react";
+import { motion } from "framer-motion";
+import { House, Wallet, ArrowUpRight, ReceiptText, Menu } from "lucide-react";
 
 interface MobileBottomTabsProps {
   onMenuClick: () => void;
   isMenuOpen: boolean;
 }
+
+type Tab = {
+  name: string;
+  icon: typeof House;
+  href?: string;
+  onClick?: () => void;
+  isActive?: boolean;
+};
 
 export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsProps) {
   const pathname = usePathname();
@@ -16,104 +25,81 @@ export function MobileBottomTabs({ onMenuClick, isMenuOpen }: MobileBottomTabsPr
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
-    const handleResize = () => {
-      const vv = window.visualViewport;
-      if (!vv) return;
-      const isKeyboardOpen = window.innerHeight - vv.height > 150;
-      setIsVisible(!isKeyboardOpen);
-    };
     const vv = window.visualViewport;
+    const handleResize = () => setIsVisible(window.innerHeight - vv.height <= 150);
     vv.addEventListener("resize", handleResize);
     return () => vv.removeEventListener("resize", handleResize);
   }, []);
 
   if (!isVisible) return null;
 
-  const tabs = [
-    { name: "Home", href: "/dashboard", icon: LayoutDashboard },
+  const tabs: Tab[] = [
+    { name: "Home", href: "/dashboard", icon: House },
     { name: "Wallet", href: "/wallet", icon: Wallet },
-    { name: "Sell", href: "/create-order", icon: PlusCircle, isFab: true },
-    { name: "History", href: "/transactions", icon: History },
-    { name: "Menu", onClick: onMenuClick, icon: Menu, isActive: isMenuOpen },
+    { name: "Sell", href: "/create-order", icon: ArrowUpRight },
+    { name: "Activity", href: "/transactions", icon: ReceiptText },
+    { name: "More", onClick: onMenuClick, icon: Menu, isActive: isMenuOpen },
   ];
 
   return (
     <nav
-      className="lg:hidden fixed bottom-4 left-4 right-4 z-50 rounded-[2rem] border border-[var(--glass-border)] backdrop-blur-2xl shadow-2xl transition-transform duration-200"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-50 border-t border-[var(--dashboard-border-soft)]"
       style={{
-        background: "var(--dashboard-shell-soft)",
+        background: "color-mix(in srgb, var(--dashboard-shell) 92%, transparent)",
+        backdropFilter: "blur(18px)",
+        WebkitBackdropFilter: "blur(18px)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
-      role="navigation"
-      aria-label="Mobile Navigation"
+      aria-label="Mobile navigation"
     >
-      <div className="flex items-center justify-between px-4 py-2.5">
+      <div className="mx-auto flex h-16 max-w-md items-stretch">
         {tabs.map((tab) => {
-          const isCurrentActive = tab.isActive !== undefined 
-            ? tab.isActive 
-            : (pathname === tab.href || (tab.href && tab.href !== "/dashboard" && pathname?.startsWith(tab.href)));
+          const active =
+            tab.isActive !== undefined
+              ? tab.isActive
+              : pathname === tab.href ||
+                (!!tab.href && tab.href !== "/dashboard" && !!pathname?.startsWith(tab.href));
           const Icon = tab.icon;
-
-          if (tab.isFab) {
-            return (
-              <Link
-                key={tab.name}
-                href={tab.href}
-                prefetch={true}
-                className="relative flex flex-col items-center justify-center -mt-6 active:scale-90 transition-all duration-150 touch-manipulation"
-                aria-label={tab.name}
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sidebar-primary text-white shadow-[0_8px_24px_-8px_var(--sidebar-primary)] ring-4 ring-[var(--dashboard-bg)]">
-                  <Icon className="h-6 w-6" strokeWidth={2.5} />
-                </div>
-              </Link>
-            );
-          }
-
-          const content = (
-            <span className="flex flex-col items-center gap-1.5 active:scale-95 transition-all duration-150 touch-manipulation">
+          const inner = (
+            <span className="relative flex h-full w-full flex-col items-center justify-center gap-1 transition-transform duration-150 active:scale-[0.92]">
+              {active && (
+                <motion.span
+                  layoutId="mobile-tab-active"
+                  className="absolute top-0 h-[2px] w-8 rounded-full bg-sidebar-primary"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                />
+              )}
+              <Icon
+                className={`h-[22px] w-[22px] transition-colors ${active ? "text-sidebar-primary" : "text-[var(--sidebar-foreground)]/45"}`}
+                strokeWidth={active ? 2.2 : 1.9}
+              />
               <span
-                className={`relative flex h-9 w-9 items-center justify-center rounded-2xl transition-all duration-200 ${
-                  isCurrentActive
-                    ? "bg-sidebar-primary/10 text-sidebar-primary"
-                    : "text-[var(--sidebar-foreground)]/40 hover:text-[var(--sidebar-foreground)]/70"
-                }`}
-              >
-                <Icon className="h-[22px] w-[22px]" strokeWidth={isCurrentActive ? 2.5 : 2} />
-              </span>
-              <span
-                className={`text-[9px] font-bold tracking-wide transition-colors duration-200 ${
-                  isCurrentActive ? "text-sidebar-primary" : "text-[var(--sidebar-foreground)]/40"
-                }`}
+                className={`text-[11px] font-medium transition-colors ${active ? "text-[var(--sidebar-foreground)]" : "text-[var(--sidebar-foreground)]/50"}`}
               >
                 {tab.name}
               </span>
             </span>
           );
 
-          if (tab.onClick) {
-            return (
-              <button
-                key={tab.name}
-                type="button"
-                onClick={tab.onClick}
-                className="flex flex-1 flex-col items-center justify-center outline-none touch-manipulation"
-                aria-label={tab.name}
-              >
-                {content}
-              </button>
-            );
-          }
-
-          return (
+          return tab.onClick ? (
+            <button
+              key={tab.name}
+              type="button"
+              onClick={tab.onClick}
+              className="flex-1 touch-manipulation outline-none"
+              aria-label={tab.name}
+            >
+              {inner}
+            </button>
+          ) : (
             <Link
               key={tab.name}
               href={tab.href!}
-              prefetch={true}
-              className="flex flex-1 flex-col items-center justify-center outline-none touch-manipulation"
-              aria-label={tab.name}
+              prefetch
+              className="flex-1 touch-manipulation outline-none"
+              aria-current={active ? "page" : undefined}
             >
-              {content}
+              {inner}
             </Link>
           );
         })}

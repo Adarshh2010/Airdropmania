@@ -55,14 +55,14 @@ function SaveSuccessOverlay({ onDone }: { onDone: () => void }) {
   return (
     <motion.div
       key="save-success-overlay"
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-[1.5rem] bg-sidebar"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-2xl bg-sidebar"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18, ease: premiumEase }}
     >
       <motion.div
-        className="relative flex h-16 w-16 items-center justify-center rounded-[22px] bg-sidebar-primary text-white shadow-[0_18px_40px_-18px_rgba(12,94,55,0.55)]"
+        className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-sidebar-primary text-white shadow-[0_18px_40px_-18px_rgba(12,94,55,0.55)]"
         initial={{ scale: 0.6, opacity: 0, y: 8 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 360, damping: 26 }}
@@ -393,9 +393,9 @@ export default function PaymentMethodsPage() {
       <motion.div
         key={method.id}
         layout
-        className="dashboard-card premium-row rounded-[1.35rem] p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center"
+        className="dashboard-card premium-row flex items-center gap-3 rounded-2xl p-4 sm:gap-4 sm:p-5"
       >
-        <div className="w-12 h-12 rounded-2xl bg-sidebar-accent flex items-center justify-center flex-shrink-0 ring-1 ring-sidebar-border">
+        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--dashboard-chip-bg)]">
           {method.type === "upi" && method.upiQrUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -404,12 +404,12 @@ export default function PaymentMethodsPage() {
               className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
-            <Icon className="w-6 h-6 text-sidebar-foreground/60" />
+            <Icon className="h-5 w-5 text-sidebar-foreground/60" />
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-medium text-sidebar-foreground truncate">{title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="min-w-0 break-all font-medium text-sidebar-foreground">{title}</h3>
             {method.primary && (
               <span className="flex items-center gap-1 rounded-full bg-sidebar-accent px-2 py-0.5 text-xs text-sidebar-primary ring-1 ring-sidebar-border">
                 <Star className="w-3 h-3" />
@@ -417,17 +417,17 @@ export default function PaymentMethodsPage() {
               </span>
             )}
           </div>
-          <p className="text-sm text-sidebar-foreground/60 mt-1 break-words">
+          <p className="mt-0.5 truncate text-[13px] text-sidebar-foreground/55">
             {details}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-0.5">
           {!method.primary && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => void handleSetPrimary(method.id)}
-              className="min-h-11 rounded-xl text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+              className="min-h-11 rounded-xl px-2.5 text-[13px] text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground"
             >
               Set Primary
             </Button>
@@ -492,7 +492,7 @@ export default function PaymentMethodsPage() {
       <div className="dashboard-page-inner">
         <motion.div {...reveal} className="dashboard-page-header">
           <div className="min-w-0">
-            <h1 className="dashboard-page-title">Payment Methods</h1>
+            <h1 className="dashboard-page-title">Payout methods</h1>
             <p className="dashboard-page-subtitle">
               Saved INR payout destinations.
             </p>
@@ -519,7 +519,7 @@ export default function PaymentMethodsPage() {
 
             {/* Modal card */}
             <motion.div
-              className="relative z-10 w-full max-w-md rounded-[1.5rem] border border-sidebar-border bg-sidebar shadow-2xl"
+              className="relative z-10 w-full max-w-md rounded-2xl border border-sidebar-border bg-sidebar shadow-2xl"
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}

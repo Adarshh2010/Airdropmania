@@ -44,35 +44,35 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  --sidebar: oklch(0.988 0.003 100);
-  --sidebar-foreground: oklch(0.20 0.018 245);
-  --sidebar-primary: oklch(0.42 0.075 160);
-  --sidebar-primary-foreground: oklch(0.99 0.003 100);
-  --sidebar-accent: oklch(0.955 0.006 245);
-  --sidebar-accent-foreground: oklch(0.24 0.02 245);
-  --sidebar-border: oklch(0.885 0.008 245);
-  --sidebar-ring: oklch(0.47 0.08 160);
+  --sidebar: #fbfaf7;
+  --sidebar-foreground: #0d1612;
+  --sidebar-primary: #0f5c3f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efeee8;
+  --sidebar-accent-foreground: #0d1612;
+  --sidebar-border: rgba(13, 22, 18, 0.09);
+  --sidebar-ring: #0f5c3f;
 
   /* Custom premium tokens */
   --glass: oklch(1 0 0 / 0.7);
   --glass-border: oklch(1 0 0 / 0.2);
-  --glow: oklch(0.44 0.055 160 / 0.16);
+  --glow: rgba(15, 92, 63, 0.12);
   --success: oklch(0.55 0.12 150);
   --warning: oklch(0.75 0.15 80);
-  --dashboard-bg: oklch(0.976 0.004 245);
-  --dashboard-shell: oklch(0.992 0.003 100 / 0.94);
-  --dashboard-shell-soft: oklch(0.965 0.005 245 / 0.76);
-  --dashboard-border-soft: oklch(0.885 0.008 245 / 0.72);
-  --dashboard-navigating: oklch(0.955 0.006 245 / 0.86);
-  --dashboard-shadow: 4px 0 30px -16px rgba(18, 25, 32, 0.14), 1px 0 0 0 oklch(0.90 0.008 245 / 0.52);
-  --dashboard-topbar-shadow: 0 1px 18px -10px rgba(18, 25, 32, 0.16);
-  --dashboard-panel-bg: oklch(0.995 0.002 100 / 0.9);
-  --dashboard-panel-bg-strong: oklch(1 0 0 / 0.96);
-  --dashboard-panel-border: oklch(0.875 0.009 245 / 0.78);
-  --dashboard-panel-shadow: 0 18px 52px -42px rgba(18, 25, 32, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.86);
-  --dashboard-card-surface: linear-gradient(145deg, oklch(1 0 0 / 0.97), oklch(0.965 0.004 245 / 0.86));
-  --dashboard-chip-bg: oklch(0.94 0.005 245 / 0.82);
-  --dashboard-chip-border: oklch(0.86 0.008 245 / 0.72);
+  --dashboard-bg: #f6f5f1;
+  --dashboard-shell: #fbfaf7;
+  --dashboard-shell-soft: #f1f0eb;
+  --dashboard-border-soft: rgba(13, 22, 18, 0.08);
+  --dashboard-navigating: #efeee8;
+  --dashboard-shadow: 1px 0 0 0 rgba(13, 22, 18, 0.07);
+  --dashboard-topbar-shadow: 0 1px 0 0 rgba(13, 22, 18, 0.07);
+  --dashboard-panel-bg: #ffffff;
+  --dashboard-panel-bg-strong: #ffffff;
+  --dashboard-panel-border: rgba(13, 22, 18, 0.08);
+  --dashboard-panel-shadow: 0 1px 2px rgba(13, 22, 18, 0.04), 0 12px 32px -24px rgba(13, 22, 18, 0.18);
+  --dashboard-card-surface: #ffffff;
+  --dashboard-chip-bg: #f1f0eb;
+  --dashboard-chip-border: rgba(13, 22, 18, 0.08);
   --elevated-white: oklch(1 0 0);
   --elevated-white-95: oklch(1 0 0 / 0.95);
   --elevated-white-90: oklch(1 0 0 / 0.9);
@@ -91,52 +91,52 @@
   --card-foreground: #eef3f8;
   --popover: #111820;
   --popover-foreground: #eef3f8;
-  --primary: #3f8fb8;
+  --primary: #2a9d6e;
   --primary-foreground: #f7fbff;
   --secondary: #0f151d;
   --secondary-foreground: #eef3f8;
   --muted: #0f151d;
   --muted-foreground: #94a3b8;
-  --accent: #5ab0da;
+  --accent: #3ecf96;
   --accent-foreground: #071016;
   --destructive: #ef4444;
   --destructive-foreground: #eef3f8;
   --border: #24303c;
   --input: #0f151d;
-  --ring: #4f9fc7;
+  --ring: #3ecf96;
   --chart-1: oklch(0.70 0.10 158);
   --chart-2: oklch(0.68 0.07 230);
   --chart-3: oklch(0.73 0.12 82);
   --chart-4: oklch(0.65 0.10 285);
   --chart-5: oklch(0.66 0.14 25);
-  --sidebar: #0c1219;
-  --sidebar-foreground: #f2f6fa;
-  --sidebar-primary: #3f8fb8;
-  --sidebar-primary-foreground: #f7fbff;
-  --sidebar-accent: #141c25;
-  --sidebar-accent-foreground: #eef3f8;
-  --sidebar-border: #24303c;
-  --sidebar-ring: #4f9fc7;
+  --sidebar: #0d1210;
+  --sidebar-foreground: #e8ece9;
+  --sidebar-primary: #2a9d6e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #161d1a;
+  --sidebar-accent-foreground: #e8ece9;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-ring: #3ecf96;
 
-  --glass: rgb(18 23 28 / 0.82);
-  --glass-border: rgb(248 250 252 / 0.08);
-  --glow: rgb(63 143 184 / 0.22);
-  --success: #76b894;
+  --glass: rgb(18 23 20 / 0.82);
+  --glass-border: rgb(248 250 248 / 0.08);
+  --glow: rgba(42, 157, 110, 0.18);
+  --success: #5fc496;
   --warning: #f59e0b;
-  --dashboard-bg: #060a0f;
-  --dashboard-shell: rgb(12 18 25 / 0.97);
-  --dashboard-shell-soft: rgb(16 24 32 / 0.82);
-  --dashboard-border-soft: rgb(36 48 60 / 0.82);
-  --dashboard-navigating: rgb(20 31 42 / 0.94);
-  --dashboard-shadow: 4px 0 34px -18px rgba(0, 0, 0, 0.64), 1px 0 0 0 rgb(58 67 78 / 0.46);
-  --dashboard-topbar-shadow: 0 1px 18px -8px rgba(0, 0, 0, 0.58);
-  --dashboard-panel-bg: rgb(13 20 28 / 0.94);
-  --dashboard-panel-bg-strong: rgb(17 26 36 / 0.98);
-  --dashboard-panel-border: rgb(39 52 66 / 0.88);
-  --dashboard-panel-shadow: 0 22px 66px -34px rgba(0, 0, 0, 0.84), inset 0 1px 0 rgba(255, 255, 255, 0.075);
-  --dashboard-card-surface: linear-gradient(145deg, rgb(17 26 36 / 0.98), rgb(12 18 25 / 0.94));
-  --dashboard-chip-bg: rgb(19 29 39 / 0.9);
-  --dashboard-chip-border: rgb(42 56 70 / 0.88);
+  --dashboard-bg: #0a0e0c;
+  --dashboard-shell: #0d1210;
+  --dashboard-shell-soft: #131916;
+  --dashboard-border-soft: rgba(255, 255, 255, 0.07);
+  --dashboard-navigating: #161d1a;
+  --dashboard-shadow: 1px 0 0 0 rgba(255, 255, 255, 0.06);
+  --dashboard-topbar-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --dashboard-panel-bg: #121815;
+  --dashboard-panel-bg-strong: #151c18;
+  --dashboard-panel-border: rgba(255, 255, 255, 0.07);
+  --dashboard-panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 18px 40px -28px rgba(0, 0, 0, 0.8);
+  --dashboard-card-surface: #121815;
+  --dashboard-chip-bg: #171e1b;
+  --dashboard-chip-border: rgba(255, 255, 255, 0.08);
   --elevated-white: #111820;
   --elevated-white-95: rgb(17 24 32 / 0.95);
   --elevated-white-90: rgb(17 24 32 / 0.9);
@@ -149,9 +149,9 @@
 }
 
 @theme inline {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-app), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-app), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-app), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -453,19 +453,19 @@ html.dark {
 }
 
 .dark .text-accent {
-  color: #70c4eb;
+  color: #5fd3a5;
 }
 
 .dark .fill-accent {
-  fill: #70c4eb;
+  fill: #5fd3a5;
 }
 
 .dark .bg-accent {
-  background-color: #5ab0da;
+  background-color: #3ecf96;
 }
 
 .dark .text-accent\/45 {
-  color: rgb(112 196 235 / 0.66);
+  color: rgb(95 211 165 / 0.66);
 }
 
 .dark .bg-accent\/5 {
@@ -490,16 +490,16 @@ html.dark {
 }
 
 .dark .border-accent\/20 {
-  border-color: rgb(112 196 235 / 0.42);
+  border-color: rgb(95 211 165 / 0.42);
 }
 
 .dark .border-accent\/50,
 .dark .hover\:border-accent\/50:hover {
-  border-color: rgb(112 196 235 / 0.62);
+  border-color: rgb(95 211 165 / 0.62);
 }
 
 .dark .ring-accent\/15 {
-  --tw-ring-color: rgb(112 196 235 / 0.36);
+  --tw-ring-color: rgb(95 211 165 / 0.36);
 }
 
 .dark .text-sidebar-foreground\/20,
@@ -606,24 +606,15 @@ html.dark {
 }
 
 .dashboard-card {
-  background:
-    linear-gradient(180deg, oklch(1 0 0 / 0.97), oklch(0.966 0.004 245 / 0.9));
-  border: 1px solid oklch(0.885 0.008 245);
+  background: var(--dashboard-panel-bg);
+  border: 1px solid var(--dashboard-panel-border);
   border-radius: 1.25rem;
-  box-shadow:
-    0 1px 0 oklch(1 0 0 / 0.88) inset,
-    0 18px 46px -36px oklch(0.18 0.024 245 / 0.28);
+  box-shadow: var(--dashboard-panel-shadow);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .dashboard-card:active {
-  transform: scale(0.992);
-}
-
-.dark .dashboard-card {
-  background: linear-gradient(180deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
-  border-color: rgb(35 42 49 / 0.9);
-  box-shadow: 0 16px 36px -28px oklch(0 0 0 / 0.84);
+  transform: scale(0.995);
 }
 
 .dashboard-hero-panel {
@@ -632,17 +623,9 @@ html.dark {
   flex-direction: column;
   justify-content: center;
   padding: clamp(1rem, 2.4vw, 1.25rem);
-  background:
-    linear-gradient(145deg, oklch(1 0 0 / 0.92), oklch(0.966 0.005 245 / 0.78));
+  background: var(--dashboard-panel-bg);
   border: 1px solid var(--dashboard-panel-border);
   box-shadow: var(--dashboard-panel-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.dark .dashboard-hero-panel {
-  background:
-    linear-gradient(145deg, rgb(23 29 35 / 0.96), rgb(18 23 28 / 0.92));
 }
 
 .scrollbar-none {
@@ -664,21 +647,86 @@ html.dark {
   transform: scale(0.98);
 }
 
+/* ── Panel micro-interactions ─────────────────────────────────────────────
+   Every press gives instant physical feedback; hover lifts are subtle;
+   keyboard focus is always visible. Motion is dropped for reduced-motion. */
+.dashboard-page,
+.dashboard-shell {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.dashboard-page button:not(:disabled),
+.dashboard-page a[href],
+.dashboard-page [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-page button:not(:disabled):active,
+.dashboard-page [role="button"]:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+.dashboard-page a[href].dashboard-card:active,
+.dashboard-page a[href].premium-tap:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .dashboard-page a[href].dashboard-card:hover,
+  .dashboard-page button.dashboard-card:hover {
+    border-color: color-mix(in oklab, var(--sidebar-foreground) 16%, transparent);
+  }
+
+  .dashboard-page button.bg-sidebar-primary:not(:disabled):hover,
+  .dashboard-page a.bg-sidebar-primary:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.dashboard-page :is(button, a, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--sidebar-ring, var(--ring));
+  outline-offset: 2px;
+}
+
+.dashboard-page input,
+.dashboard-page textarea {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.dashboard-page input:focus,
+.dashboard-page textarea:focus {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--sidebar-primary) 14%, transparent);
+}
+
+.dashboard-page button:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page button:active,
+  .dashboard-page a[href]:active,
+  .dashboard-page [role="button"]:active {
+    transform: none !important;
+  }
+}
+
 .dark button.bg-primary,
 .dark a.bg-primary,
 .dark [data-slot="button"].bg-primary,
 .dark button.bg-sidebar-primary,
 .dark a.bg-sidebar-primary,
 .dark [data-slot="button"].bg-sidebar-primary {
-  background:
-    linear-gradient(180deg, #58aad1 0%, #3485af 100%);
-  border-color: rgb(113 184 219 / 0.38);
-  color: #f8fbff !important;
-  font-weight: 750;
-  box-shadow:
-    0 20px 42px -24px rgb(52 133 175 / 0.92),
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 0 -1px 0 rgb(0 0 0 / 0.18);
+  background: #2a9d6e;
+  border-color: transparent;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .dark button.bg-primary:hover,
@@ -687,23 +735,19 @@ html.dark {
 .dark button.bg-sidebar-primary:hover,
 .dark a.bg-sidebar-primary:hover,
 .dark [data-slot="button"].bg-sidebar-primary:hover {
-  background:
-    linear-gradient(180deg, #64b6dc 0%, #3d92be 100%);
-  box-shadow:
-    0 24px 48px -24px rgb(61 146 190 / 0.96),
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 0 -1px 0 rgb(0 0 0 / 0.16);
+  background: #33b07d;
+  box-shadow: none;
 }
 
 .dark button.bg-primary:disabled,
 .dark [data-slot="button"].bg-primary:disabled,
 .dark button.bg-sidebar-primary:disabled,
 .dark [data-slot="button"].bg-sidebar-primary:disabled {
-  background: rgb(42 55 68 / 0.86);
-  border-color: rgb(57 70 84 / 0.7);
-  color: rgb(214 225 233 / 0.7) !important;
+  background: #1d2622;
+  border-color: rgba(255, 255, 255, 0.06);
+  color: rgba(232, 236, 233, 0.6) !important;
   box-shadow: none;
-  opacity: 0.78;
+  opacity: 0.85;
 }
 
 .sidebar-rate-orbit {
@@ -783,14 +827,23 @@ html.dark {
 }
 
 .dashboard-page-title {
-  font-size: clamp(1.35rem, 5.4vw, 1.875rem);
-  line-height: 1.05;
-  font-weight: 760;
-  letter-spacing: -0.032em;
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+  line-height: 1.1;
+  font-weight: 640;
+  letter-spacing: -0.03em;
   color: var(--sidebar-foreground);
 }
 
+/* Panel pages stay quiet: no shouty micro labels, no secondary header lines. */
+.dashboard-page .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .dashboard-page-subtitle {
+  display: none;
   margin-top: 0.35rem;
   max-width: 36rem;
   font-size: 0.875rem;
@@ -825,10 +878,15 @@ html.dark {
 
   .checkout-sticky-cta {
     position: fixed !important;
-    bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
-    padding-inline: 0.875rem;
-    padding-top: 0.625rem;
-    padding-bottom: 0.625rem !important;
+    left: 0;
+    right: 0;
+    width: auto !important;
+    margin-top: 0 !important;
+    bottom: calc(4rem + env(safe-area-inset-bottom)) !important;
+    padding-inline: 1rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem !important;
+    background: linear-gradient(to top, var(--dashboard-bg) 70%, color-mix(in srgb, var(--dashboard-bg) 0%, transparent));
   }
 
   .checkout-sticky-button {
@@ -880,9 +938,8 @@ html.dark {
 
   .checkout-sticky-cta {
     position: fixed !important;
-    bottom: calc(5.8rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(4rem + env(safe-area-inset-bottom)) !important;
     padding: 0.5rem 0.75rem 0.5rem !important;
-    box-shadow: 0 -8px 24px rgb(16 24 40 / 0.08);
   }
 
   .checkout-sticky-button {
@@ -943,11 +1000,10 @@ html.dark {
 }
 
 .premium-kicker {
-  font-size: 0.72rem;
-  line-height: 1;
-  font-weight: 760;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   color: color-mix(in oklab, var(--sidebar-foreground) 50%, transparent);
 }
 
@@ -1097,12 +1153,11 @@ html.dark {
 }
 
 .dashboard-label {
-  font-size: 0.7rem;
-  line-height: 1;
-  font-weight: 750;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--sidebar-foreground) 48%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: color-mix(in oklab, var(--sidebar-foreground) 58%, transparent);
 }
 
 .dashboard-field {

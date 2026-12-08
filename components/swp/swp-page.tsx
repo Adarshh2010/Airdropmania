@@ -300,7 +300,7 @@ function Card({
   return (
     <div
       className={cn(
-        "rounded-[20px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-card-surface)] shadow-[0_1px_4px_rgba(0,0,0,0.06)]",
+        "rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-card-surface)] shadow-[0_1px_4px_rgba(0,0,0,0.06)]",
         !noPad && "p-5 sm:p-6",
         className,
       )}
@@ -643,11 +643,7 @@ export function SwpPage() {
       >
         <div className="dashboard-page-header">
           <div className="min-w-0">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-chip-bg)] px-3 py-1 text-xs font-semibold text-sidebar-foreground/50">
-              <Repeat2 className="h-3 w-3 text-sidebar-primary" />
-              Automated Payouts
-            </div>
-            <h1 className="dashboard-page-title">Smart Withdrawal Plan</h1>
+            <h1 className="dashboard-page-title">Auto-withdraw</h1>
             <p className="dashboard-page-subtitle">
               Monthly INR withdrawals from wallet balance.
             </p>
@@ -687,7 +683,7 @@ export function SwpPage() {
           className="swp-section"
         >
           {loading ? (
-            <Skeleton className="h-56 rounded-[20px]" />
+            <Skeleton className="h-56 rounded-2xl" />
           ) : activePlan ? (
             <HeroCard
               plan={activePlan}
@@ -726,7 +722,7 @@ export function SwpPage() {
           <Card noPad>
             <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+                <p className="text-[12.5px] font-semibold text-sidebar-foreground/40">
                   History
                 </p>
                 <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
@@ -843,7 +839,7 @@ function HeroCard({
               <Repeat2 className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+              <p className="text-[12.5px] font-semibold text-sidebar-foreground/40">
                 Monthly Withdrawal
               </p>
               <p className="swp-hero-amount mt-2 truncate">
@@ -879,7 +875,7 @@ function HeroCard({
                 {destination.icon}
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/35">
+                <p className="text-[12.5px] font-semibold text-sidebar-foreground/35">
                   Current destination
                 </p>
                 <p className="mt-1 truncate text-sm font-semibold text-sidebar-foreground">
@@ -973,7 +969,7 @@ function MetaBlock({
     )}>
       <div className="flex items-center gap-1.5 text-sidebar-foreground/40">
         {icon}
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em]">{label}</span>
+        <span className="text-[12px] font-semibold">{label}</span>
       </div>
       <p className="mt-1.5 truncate text-sm font-semibold tracking-[-0.01em] text-sidebar-foreground">
         {value}
@@ -1032,7 +1028,7 @@ function UpcomingCard({ plan, daysLeft }: { plan: SwpPlan; daysLeft: number }) {
     <Card>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+          <p className="text-[12.5px] font-semibold text-sidebar-foreground/40">
             Payout timeline
           </p>
           <p className="mt-1 text-sm font-semibold text-sidebar-foreground">
@@ -1155,7 +1151,7 @@ function SwpFaqSection() {
     <Card noPad>
       <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+          <p className="text-[12.5px] font-semibold text-sidebar-foreground/40">
             FAQ
           </p>
           <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-sidebar-foreground">
@@ -1307,7 +1303,7 @@ function PlanFormModal({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 20 }}
         transition={{ duration: DUR, ease: EASE }}
-        className="w-full max-w-md overflow-hidden rounded-t-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] shadow-[0_-4px_40px_rgba(0,0,0,0.18)] sm:rounded-[24px] sm:shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
+        className="w-full max-w-md overflow-hidden rounded-t-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] shadow-[0_-4px_40px_rgba(0,0,0,0.18)] sm:rounded-2xl sm:shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
         style={{ maxHeight: "92dvh", overflowY: "auto" }}
         onMouseDown={e => e.stopPropagation()}
       >
@@ -1319,7 +1315,7 @@ function PlanFormModal({
         {/* ── modal header ── */}
         <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
+            <p className="text-[12.5px] font-semibold text-sidebar-foreground/40">
               {editing ? "Edit Plan" : "New SWP"}
             </p>
             <h2 className="mt-0.5 text-lg font-bold tracking-[-0.025em] text-sidebar-foreground">
@@ -1795,7 +1791,7 @@ function DeleteConfirmModal({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 16, scale: 0.98 }}
         transition={{ duration: DUR, ease: EASE }}
-        className="w-full max-w-sm rounded-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
+        className="w-full max-w-sm rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/8 text-red-500">
@@ -1840,7 +1836,7 @@ function SuccessModal({ plan, onClose }: { plan: SwpPlan; onClose: () => void })
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
         transition={{ duration: DUR, ease: EASE }}
-        className="w-full max-w-sm overflow-hidden rounded-[24px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
+        className="w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 shadow-[0_8px_40px_rgba(0,0,0,0.22)]"
         onMouseDown={e => e.stopPropagation()}
       >
         {/* icon */}

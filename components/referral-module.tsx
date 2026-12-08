@@ -246,7 +246,7 @@ export function ReferralModule() {
           </div>
         )}
 
-        <div className="grid gap-4 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:p-6">
+        <div className="grid gap-4 p-4 lg:grid-cols-[0.9fr_1.1fr] lg:p-6 [&>*]:min-w-0">
           <div className="rounded-2xl bg-[var(--dashboard-bg)] p-4 ring-1 ring-[var(--dashboard-chip-border)] dark:bg-white/[0.035] dark:ring-white/10">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
@@ -277,7 +277,7 @@ export function ReferralModule() {
                   <p className="financial-nums text-xl font-bold text-sidebar-foreground">
                     {loading ? "…" : `${data?.activeReferrals ?? 0}/${MAX_REWARD_SLOTS}`}
                   </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+                  <p className="text-[12px] font-semibold text-sidebar-foreground/45">
                     Slots
                   </p>
                 </div>

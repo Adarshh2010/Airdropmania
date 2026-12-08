@@ -9,6 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import {
   ArrowLeft,
@@ -150,7 +151,7 @@ function ProgressRail({ step }: { step: number }) {
   const progress = ((step - 1) / (STEPS.length - 1)) * 100;
 
   return (
-    <m.div className="mb-6 rounded-[1.35rem] border border-sidebar-border/70 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.04] sm:mb-8 sm:p-5">
+    <m.div className="mb-6 rounded-2xl border border-sidebar-border/70 bg-white/75 p-4 shadow-[0_12px_40px_rgba(16,24,40,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.04] sm:mb-8 sm:p-5">
       <m.div
         className="relative mb-4 h-1 overflow-hidden rounded-full bg-sidebar-accent"
       >
@@ -186,7 +187,7 @@ function ProgressRail({ step }: { step: number }) {
                 {idx}
               </m.div>
               <span
-                className={`text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs ${
+                className={`text-[12px] font-semibold sm:text-[12.5px] ${
                   active ? "text-sidebar-primary" : "text-sidebar-foreground/50"
                 }`}
               >
@@ -693,11 +694,14 @@ export function CheckoutFlow() {
     if (!canSubmit || !user.id || !selectedChain || isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError(null);
+    const submitStartedAt = Date.now();
 
     const payoutMode = payout.id;
 
     try {
-      try {
+      // The profile row already exists once the panel has loaded it; only
+      // create it first for a brand-new account (saves a round trip).
+      if (!user.profile) try {
         await upsertProfileFromAuth(
           user.id,
           user.email,
@@ -732,6 +736,8 @@ export function CheckoutFlow() {
         }),
       });
 
+      const elapsed = Date.now() - submitStartedAt;
+      if (elapsed < 800) await new Promise((resolve) => window.setTimeout(resolve, 800 - elapsed));
       setCreatedOrder(order);
       setIsSubmitting(false);
       goTo(4);
@@ -759,10 +765,7 @@ export function CheckoutFlow() {
           className="dashboard-page-header"
         >
           <div className="min-w-0">
-            <p className="mb-2.5 inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.11em] text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-100">
-              Wallet payout
-            </p>
-            <h1 className="dashboard-page-title">Withdraw to INR</h1>
+            <h1 className="dashboard-page-title">Sell USDT</h1>
             <p className="dashboard-page-subtitle">
               Rate{" "}
               {rateLoading ? (
@@ -797,10 +800,10 @@ export function CheckoutFlow() {
                     transition={{ duration: 0.18, ease: premiumEase }}
                     className="space-y-4"
                   >
-              <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
+              <div className="dashboard-card checkout-step-card rounded-2xl p-5 sm:p-6">
                 <div className="mb-5 flex items-center justify-between">
                   <m.div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+                    <p className="text-[12.5px] font-semibold text-sidebar-primary">
                       Step 1
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-sidebar-foreground">
@@ -812,8 +815,8 @@ export function CheckoutFlow() {
                   </span>
                 </div>
 
-                <div className="checkout-receive-card rounded-[1.25rem] bg-emerald-500/5 p-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/50">
+                <div className="checkout-receive-card rounded-2xl bg-emerald-500/5 p-5">
+                  <p className="text-[12.5px] font-semibold text-sidebar-foreground/50">
                     You receive
                   </p>
                   {rateLoading ? (
@@ -860,7 +863,7 @@ export function CheckoutFlow() {
                         value={usdtAmount}
                         onChange={(e) => handleUsdtChange(e.target.value)}
                         disabled={rateLoading}
-                        className="checkout-input financial-nums h-14 rounded-[1.25rem] border-0 bg-sidebar-accent pr-20 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-2xl border-0 bg-sidebar-accent pr-20 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         USDT
@@ -902,7 +905,7 @@ export function CheckoutFlow() {
                         value={rateLoading ? "" : inrAmount}
                         onChange={(e) => handleInrChange(e.target.value)}
                         disabled={rateLoading}
-                        className="checkout-input financial-nums h-14 rounded-[1.25rem] border-0 bg-sidebar-accent pl-9 pr-16 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
+                        className="checkout-input financial-nums h-14 rounded-2xl border-0 bg-sidebar-accent pl-9 pr-16 text-lg font-semibold shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-sidebar-foreground/50">
                         INR
@@ -959,7 +962,7 @@ export function CheckoutFlow() {
                       Back to checkout
                     </button>
 
-                    <div className="dashboard-card checkout-step-card rounded-[1.5rem] p-5 sm:p-6">
+                    <div className="dashboard-card checkout-step-card rounded-2xl p-5 sm:p-6">
                       <h2 className="text-xl font-bold text-sidebar-foreground">
                         Add {addingPaymentType === "cdm" ? "Cash Deposit (CDM)" : addingPaymentType === "upi" ? "UPI" : "Bank Transfer"} Account
                       </h2>
@@ -1055,8 +1058,8 @@ export function CheckoutFlow() {
                       <ArrowLeft className="h-4 w-4" />
                       Back to amount
                     </button>
-              <div className="dashboard-card checkout-step-card checkout-payout-card rounded-[1.5rem] p-5 sm:p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+              <div className="dashboard-card checkout-step-card checkout-payout-card rounded-2xl p-5 sm:p-6">
+                <p className="text-[12.5px] font-semibold text-sidebar-primary">
                   Payout method
                 </p>
                 <m.div 
@@ -1094,7 +1097,7 @@ export function CheckoutFlow() {
                             setSelectedPayout(method.id);
                           }
                         }}
-                        className={`flex w-full flex-col gap-3 rounded-[1.25rem] p-4 text-left transition-colors sm:flex-row sm:items-center sm:gap-4 cursor-pointer ${
+                        className={`flex w-full flex-col gap-3 rounded-2xl p-4 text-left transition-colors sm:flex-row sm:items-center sm:gap-4 cursor-pointer ${
                           trulyDisabled
                             ? "cursor-not-allowed bg-slate-50/50 opacity-60 dark:bg-red-950/10"
                             : isMissingDetails
@@ -1113,7 +1116,7 @@ export function CheckoutFlow() {
                               <span className="inline-flex flex-wrap items-center gap-2">
                                 {method.name}
                                 {method.type === "cdm" && (
-                                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
+                                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[12px] font-medium text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-200">
                                     Recommended
                                   </span>
                                 )}
@@ -1242,11 +1245,11 @@ export function CheckoutFlow() {
                 Back
               </button>
 
-              <div className="dashboard-card overflow-hidden rounded-[1.5rem]">
+              <div className="dashboard-card overflow-hidden rounded-2xl">
                 <div className="border-b border-sidebar-border/60 bg-white/80 px-5 py-4 dark:bg-white/5 flex flex-col gap-2.5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+                      <p className="text-[12.5px] font-semibold text-sidebar-primary">
                         Step 3 · Review
                       </p>
                       <h2 className="mt-1 text-lg font-semibold text-sidebar-foreground">
@@ -1264,9 +1267,9 @@ export function CheckoutFlow() {
                 </div>
 
                 <div className="p-5 sm:p-6">
-                  <div className="overflow-hidden rounded-[1.5rem] bg-slate-50 shadow-inner dark:bg-white/[0.02]">
+                  <div className="overflow-hidden rounded-2xl bg-slate-50 shadow-inner dark:bg-white/[0.02]">
                     <div className="bg-emerald-500/5 p-6 text-center">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/60 dark:text-emerald-200/60">
+                      <p className="text-[12.5px] font-semibold text-emerald-800/60 dark:text-emerald-200/60">
                         You receive
                       </p>
                       <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900 dark:text-emerald-50">
@@ -1309,10 +1312,112 @@ export function CheckoutFlow() {
           )}
         </AnimatePresence>
 
-
+        <AnimatePresence>
+          {isSubmitting && (
+            <WithdrawProcessing
+              inr={formatInr(String(amountInr))}
+              usdt={`${usdtAmount} USDT`}
+              destination={payout.name}
+            />
+          )}
+        </AnimatePresence>
         </div>
       </div>
     </LazyMotion>
+  );
+}
+
+function WithdrawProcessing({
+  inr,
+  usdt,
+  destination,
+}: {
+  inr: string;
+  usdt: string;
+  destination: string;
+}) {
+  const steps = ["Locking your rate", "Debiting wallet", "Creating INR payout"];
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setActive((i) => Math.min(i + 1, steps.length - 1)), 280);
+    return () => window.clearInterval(id);
+  }, [steps.length]);
+
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <m.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/35 p-3 sm:items-center"
+      role="status"
+      aria-live="polite"
+    >
+      <m.div
+        initial={{ y: 40, opacity: 0, scale: 0.98 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={{ y: 20, opacity: 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+        className="w-full max-w-sm rounded-3xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--dashboard-chip-bg)] text-[13px] font-semibold text-sidebar-foreground">
+            USDT
+          </span>
+          <div className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-[var(--dashboard-chip-bg)]">
+            <m.span
+              className="absolute inset-y-0 w-1/3 rounded-full bg-sidebar-primary"
+              initial={{ x: "-100%" }}
+              animate={{ x: "300%" }}
+              transition={{ duration: 0.9, repeat: Infinity, ease: [0.65, 0, 0.35, 1] }}
+            />
+          </div>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sidebar-primary text-[18px] font-semibold text-white">
+            ₹
+          </span>
+        </div>
+
+        <p className="mt-6 text-[13px] text-sidebar-foreground/55">Sending to {destination}</p>
+        <p className="financial-nums mt-1 text-[30px] font-semibold leading-none tracking-[-0.04em] text-sidebar-foreground">{inr}</p>
+        <p className="financial-nums mt-1.5 text-[13px] text-sidebar-foreground/50">for {usdt}</p>
+
+        <ol className="mt-6 space-y-3">
+          {steps.map((label, i) => {
+            const done = i < active;
+            const current = i === active;
+            return (
+              <li key={label} className="flex items-center gap-3 text-[14px]">
+                <span className="relative flex h-5 w-5 items-center justify-center">
+                  {done ? (
+                    <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden>
+                      <circle cx="10" cy="10" r="10" className="fill-sidebar-primary" />
+                      <m.path
+                        d="M6 10.5l2.6 2.6L14 7.5"
+                        fill="none"
+                        stroke="white"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: 0.25 }}
+                      />
+                    </svg>
+                  ) : current ? (
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-sidebar-primary/25 border-t-sidebar-primary" />
+                  ) : (
+                    <span className="h-5 w-5 rounded-full border-2 border-[var(--dashboard-border-soft)]" />
+                  )}
+                </span>
+                <span className={done || current ? "text-sidebar-foreground" : "text-sidebar-foreground/40"}>{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </m.div>
+    </m.div>,
+    document.body,
   );
 }
 
@@ -1340,16 +1445,31 @@ function SuccessReceipt({
       transition={{ duration: 0.24, ease: premiumEase }}
       className="mx-auto max-w-md pb-6"
     >
-      <div className="overflow-hidden rounded-[1.75rem] border border-sidebar-border/70 bg-white/90 shadow-[0_24px_80px_rgba(16,24,40,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--dashboard-panel-bg)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.62)]">
+      <div className="dashboard-card overflow-hidden rounded-2xl">
         <div className="bg-[var(--dashboard-bg)] px-6 pb-8 pt-10 text-center">
           <m.div
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.2, ease: premiumEase, delay: 0.08 }}
-            className="mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white shadow-[0_18px_42px_-30px_rgba(12,94,55,0.55)] ring-4 ring-emerald-100/70"
+            className="relative mx-auto mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-[var(--dashboard-panel-bg)]"
           >
+            <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+              <circle cx="36" cy="36" r="33" fill="none" strokeWidth="3" className="stroke-emerald-100 dark:stroke-emerald-400/15" />
+              <m.circle
+                cx="36"
+                cy="36"
+                r="33"
+                fill="none"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="stroke-emerald-600 dark:stroke-emerald-400"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1], delay: 0.05 }}
+              />
+            </svg>
             <svg
-              className="h-10 w-10 text-emerald-700"
+              className="relative h-10 w-10 text-emerald-700 dark:text-emerald-400"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1358,7 +1478,7 @@ function SuccessReceipt({
               <m.path
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 0.35, ease: "easeOut", delay: 0.22 }}
+                transition={{ duration: 0.35, ease: "easeOut", delay: 0.55 }}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 d="M5 13l4 4L19 7"
@@ -1401,7 +1521,7 @@ function SuccessReceipt({
             <ReceiptTile label="You receive" value={inr} highlight />
           </div>
 
-          <div className="space-y-2 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
+          <div className="space-y-2 rounded-2xl bg-slate-50/80 p-5 dark:bg-white/[0.02]">
             <ReceiptRow label="Order ID" value={orderDisplayId} />
             <ReceiptRow label="Date & time" value={submittedAt} />
             <ReceiptRow label="Source" value="AMOTCX Wallet" />
@@ -1438,8 +1558,8 @@ function ReceiptTile({
   highlight?: boolean;
 }) {
   return (
-    <div className="rounded-[1.25rem] bg-slate-50 p-4 shadow-sm dark:bg-white/[0.02]">
-      <p className="text-xs font-medium uppercase tracking-[0.12em] text-sidebar-foreground/45">
+    <div className="rounded-2xl bg-slate-50 p-4 shadow-sm dark:bg-white/[0.02]">
+      <p className="text-[12.5px] font-medium text-sidebar-foreground/45">
         {label}
       </p>
       <p

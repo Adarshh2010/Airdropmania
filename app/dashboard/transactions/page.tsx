@@ -34,43 +34,43 @@ const statusConfig = {
   awaiting_verification: {
     icon: Clock,
     label: "Awaiting Verification",
-    color: "text-amber-700",
+    color: "text-amber-700 dark:text-amber-400",
     bg: "bg-amber-500/10",
   },
   usdt_received: {
     icon: Wallet,
     label: "USDT Received",
-    color: "text-blue-700",
-    bg: "bg-blue-500/10",
+    color: "text-sky-700 dark:text-sky-400",
+    bg: "bg-sky-500/10",
   },
   inr_sent: {
     icon: IndianRupee,
     label: "INR Sent",
-    color: "text-emerald-700",
+    color: "text-emerald-700 dark:text-emerald-400",
     bg: "bg-emerald-500/10",
   },
   completed: {
     icon: Landmark,
     label: "Completed",
-    color: "text-emerald-700",
+    color: "text-emerald-700 dark:text-emerald-400",
     bg: "bg-emerald-500/10",
   },
   refund_support: {
     icon: XCircle,
     label: "Refund Support",
-    color: "text-rose-700",
+    color: "text-rose-700 dark:text-rose-400",
     bg: "bg-rose-500/10",
   },
   rejected: {
     icon: XCircle,
     label: "Rejected",
-    color: "text-rose-700",
+    color: "text-rose-700 dark:text-rose-400",
     bg: "bg-rose-500/10",
   },
   expired: {
     icon: XCircle,
     label: "Expired",
-    color: "text-slate-700",
+    color: "text-slate-700 dark:text-slate-400",
     bg: "bg-slate-500/10",
   },
 };
@@ -152,10 +152,10 @@ export default function TransactionsPage() {
           </div>
         </motion.div>
 
-        <div className="mb-5 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Total Transactions" value={String(transactions.length)} />
+        <div className="dashboard-card mb-5 grid min-w-0 grid-cols-2 overflow-hidden rounded-2xl lg:grid-cols-4 [&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 [&>*]:border-[var(--dashboard-border-soft)] [&>*:nth-child(even)]:border-l lg:[&>*:not(:first-child)]:border-l">
+          <Stat label="Total" value={String(transactions.length)} />
           <Stat
-            label="Under Review"
+            label="Under review"
             value={String(
               transactions.filter((t) =>
                 ["awaiting_verification", "usdt_received", "inr_sent"].includes(
@@ -168,7 +168,7 @@ export default function TransactionsPage() {
             label="Completed"
             value={String(transactions.filter((t) => t.status === "completed").length)}
           />
-          <Stat label="Total INR Settled" value={totalVolume} />
+          <Stat label="INR settled" value={totalVolume} />
         </div>
 
         <div className="mb-5 flex min-w-0 flex-col gap-3 lg:flex-row">
@@ -178,20 +178,20 @@ export default function TransactionsPage() {
               placeholder="Search order, amount, or payout method"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-12 rounded-[1.25rem] border-0 bg-slate-50 pl-12 text-sidebar-foreground shadow-inner focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:bg-white/[0.04]"
+              className="h-12 rounded-xl border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] pl-12 text-[15px] text-sidebar-foreground shadow-none"
             />
           </div>
-          <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar -mx-4 flex max-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:max-w-full lg:px-0">
             {filters.map((filter) => (
               <Button
                 key={filter.id}
                 variant={statusFilter === filter.id ? "default" : "outline"}
                 size="sm"
                 onClick={() => setStatusFilter(filter.id)}
-                className={`premium-tap h-11 shrink-0 rounded-xl ${
+                className={`premium-tap h-10 shrink-0 rounded-full px-4 text-[13.5px] font-medium ${
                   statusFilter === filter.id
-                    ? "bg-sidebar-primary text-white shadow-[0_14px_30px_-24px_rgba(12,94,55,0.68)]"
-                    : "border-0 bg-slate-50 text-sidebar-foreground/70 hover:bg-slate-100 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
+                    ? "bg-sidebar-foreground text-[var(--dashboard-panel-bg)] hover:bg-sidebar-foreground"
+                    : "border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)] text-sidebar-foreground/70 hover:bg-[var(--dashboard-navigating)]"
                 }`}
               >
                 {filter.label}
@@ -200,9 +200,9 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {loading && Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="dashboard-card rounded-[1.35rem] p-4">
+            <div key={index} className="dashboard-card rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <Skeleton className="premium-shimmer h-11 w-11 rounded-2xl" />
                 <div className="flex-1 space-y-2">
@@ -225,46 +225,30 @@ export default function TransactionsPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
-                className="dashboard-card max-w-full overflow-hidden rounded-[1.35rem]"
+                className="dashboard-card max-w-full overflow-hidden rounded-2xl"
               >
                 <button
                   onClick={() => setExpandedTxn(isExpanded ? null : txn.id)}
-                  className="premium-row w-full max-w-full p-4 text-left hover:bg-sidebar-accent/55 dark:hover:bg-white/[0.04] sm:p-5"
+                  className="premium-row w-full max-w-full px-4 py-3.5 text-left transition-colors hover:bg-[var(--dashboard-navigating)]/60 sm:px-5 sm:py-4"
                 >
-                  <div className="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap">
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${status.bg}`}
-                    >
-                      <StatusIcon className={`h-5 w-5 ${status.color}`} />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${status.bg}`}>
+                      <StatusIcon className={`h-[18px] w-[18px] ${status.color}`} />
                     </div>
-                    <div className="min-w-0 flex-[1_1_12rem]">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="financial-nums min-w-0 truncate font-semibold text-sidebar-foreground">
-                          {txn.amount}
-                        </p>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/60 dark:bg-white/[0.04]">
-                          {txn.chain}
-                        </span>
-                      </div>
-                      <p className="mt-1 truncate text-sm text-sidebar-foreground/55">
-                        {txn.id} • {txn.date}
+                    <div className="min-w-0 flex-1">
+                      <p className="financial-nums truncate text-[15px] font-semibold text-sidebar-foreground">
+                        {txn.amount}
                       </p>
-                      <p className="mt-1 truncate text-xs font-medium text-sidebar-primary">
-                        {txn.paymentMethod}
+                      <p className="mt-0.5 truncate text-[12.5px] text-sidebar-foreground/50">
+                        {txn.chain} · {txn.paymentMethod} · {txn.date}
                       </p>
                     </div>
-                    <div className="ml-14 flex min-w-0 max-w-[calc(100%-3.5rem)] flex-1 flex-wrap items-center justify-between gap-2 text-left sm:ml-0 sm:block sm:max-w-none sm:flex-none sm:shrink-0 sm:text-right">
-                      <p className="financial-nums min-w-0 truncate font-semibold text-sidebar-foreground">
-                        {txn.inr}
-                      </p>
-                      <span
-                        className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.bg} ${status.color}`}
-                      >
-                        {status.label}
-                      </span>
+                    <div className="shrink-0 text-right">
+                      <p className="financial-nums text-[15px] font-semibold text-sidebar-foreground">{txn.inr}</p>
+                      <p className={`mt-0.5 text-[12.5px] font-medium ${status.color}`}>{status.label}</p>
                     </div>
                     <ChevronDown
-                      className={`mt-2 h-5 w-5 shrink-0 text-sidebar-foreground/35 transition ${
+                      className={`hidden h-4 w-4 shrink-0 text-sidebar-foreground/35 transition-transform duration-200 sm:block ${
                         isExpanded ? "rotate-180" : ""
                       }`}
                     />
@@ -288,7 +272,7 @@ export default function TransactionsPage() {
                       <Detail label="Date & Time" value={txn.date} />
                     </div>
 
-                    <div className="mt-5 rounded-[1.25rem] bg-slate-50/80 p-5 dark:bg-white/[0.02]">
+                    <div className="mt-4 rounded-xl bg-[var(--dashboard-shell-soft)] p-4 sm:p-5">
                       <p className="mb-4 text-sm font-semibold text-sidebar-foreground">
                         Settlement timeline
                       </p>
@@ -363,9 +347,9 @@ export default function TransactionsPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="dashboard-compact-card min-w-0 overflow-hidden p-4">
-      <p className="dashboard-label">{label}</p>
-      <p className="financial-nums mt-1 truncate text-[clamp(1rem,4.5vw,1.25rem)] font-semibold text-sidebar-foreground">{value}</p>
+    <div className="min-w-0 px-4 py-3.5 lg:px-5 lg:py-4">
+      <p className="truncate text-[12.5px] text-sidebar-foreground/50">{label}</p>
+      <p className="financial-nums mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-sidebar-foreground lg:text-[20px]">{value}</p>
     </div>
   );
 }

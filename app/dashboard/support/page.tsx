@@ -116,7 +116,7 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block"
             >
-              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
+              <div className="dashboard-card premium-row group rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center dark:bg-blue-500/10">
                     <MessageCircle className="w-6 h-6 text-blue-600" />
@@ -138,7 +138,7 @@ export default function SupportPage() {
               href={`mailto:${SUPPORT_EMAIL}`}
               className="block mt-4"
             >
-              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
+              <div className="dashboard-card premium-row group rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center dark:bg-white/10">
                     <Mail className="w-6 h-6 text-sidebar-foreground/70" />
@@ -162,7 +162,7 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block mt-4"
             >
-              <div className="dashboard-card premium-row group rounded-[1.35rem] p-4 sm:p-5">
+              <div className="dashboard-card premium-row group rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center dark:bg-emerald-500/10">
                     <Phone className="w-6 h-6 text-emerald-700" />
@@ -180,7 +180,7 @@ export default function SupportPage() {
               </div>
             </Link>
 
-            <div className="dashboard-card mt-4 rounded-[1.35rem] p-4 sm:p-5">
+            <div className="dashboard-card mt-4 rounded-2xl p-4 sm:p-5">
               <div className="flex items-center gap-3 text-sidebar-foreground/60">
                 <Clock className="w-5 h-5" />
                 <div>
@@ -199,7 +199,7 @@ export default function SupportPage() {
           {/* Contact Form */}
           <motion.div
             {...reveal}
-            className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
+            className="dashboard-card rounded-2xl p-5 sm:p-6"
           >
             <h2 className="dashboard-section-title mb-5 sm:mb-6">
               Send support request
@@ -311,7 +311,7 @@ export default function SupportPage() {
           {/* FAQ */}
           <motion.div
             {...reveal}
-            className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
+            className="dashboard-card rounded-2xl p-5 sm:p-6"
           >
             <h2 className="dashboard-section-title mb-5 sm:mb-6">
               <HelpCircle className="w-5 h-5" />

@@ -108,7 +108,7 @@ export default function ProfilePage() {
       {/* Profile Info */}
       <motion.div
         {...reveal}
-        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
+        className="dashboard-card rounded-2xl p-5 sm:p-6 mb-6"
       >
         {saved && (
           <div className="mb-5">
@@ -267,7 +267,7 @@ export default function ProfilePage() {
       {/* Notifications */}
       <motion.div
         {...reveal}
-        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6 mb-6"
+        className="dashboard-card rounded-2xl p-5 sm:p-6 mb-6"
       >
         <h2 className="dashboard-section-title mb-5 sm:mb-6">
           <Bell className="w-5 h-5" />
@@ -331,7 +331,7 @@ export default function ProfilePage() {
       {/* Security */}
       <motion.div
         {...reveal}
-        className="dashboard-card rounded-[1.5rem] p-5 sm:p-6"
+        className="dashboard-card rounded-2xl p-5 sm:p-6"
       >
         <h2 className="dashboard-section-title mb-5 sm:mb-6">
           <Lock className="w-5 h-5" />

@@ -181,6 +181,29 @@ export async function POST(request: Request) {
     // Never trust the browser's rate or INR amount: the rate must match the
     // live platform rate (small tolerance for the 50s rate lock) and the INR
     // payout is recomputed from it on the server.
+    // Start the independent reads together instead of one after another:
+    // the live rate, the KYC profile and today's volume do not depend on
+    // each other, so the withdraw request waits for one round trip, not three.
+    const profilePromise = Promise.resolve(
+      supabase
+        .from('profiles')
+        .select('kyc_status, email, full_name')
+        .eq('id', user.id)
+        .maybeSingle(),
+    )
+    const volumePromise = Promise.resolve(
+      supabase
+        .from('orders')
+        .select('inr_amount')
+        .eq('user_id', user.id)
+        .gte('created_at', startOfTodayUtc())
+        .neq('status', 'rejected'),
+    )
+    // Reads that are never awaited (validation fails first) must not raise
+    // unhandled rejections.
+    profilePromise.catch(() => undefined)
+    volumePromise.catch(() => undefined)
+
     const liveRate = await readLiveRate()
     if (!Number.isFinite(liveRate) || liveRate <= 0) throw new Error('Rate unavailable')
     if (rate > liveRate * (1 + RATE_TOLERANCE)) {
@@ -204,18 +227,8 @@ export async function POST(request: Request) {
     }
     const paymentSnapshot = validatePaymentSnapshot(body.paymentSnapshot, paymentMode)
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('kyc_status, email, full_name')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    const { data: todaysOrders, error: volumeError } = await supabase
-      .from('orders')
-      .select('inr_amount')
-      .eq('user_id', user.id)
-      .gte('created_at', startOfTodayUtc())
-      .neq('status', 'rejected')
+    const [{ data: profile }, { data: todaysOrders, error: volumeError }] =
+      await Promise.all([profilePromise, volumePromise])
 
     if (volumeError) throw volumeError
 

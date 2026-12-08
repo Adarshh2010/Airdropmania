@@ -131,7 +131,7 @@ export function WelcomeModal({ name, onClose, onStartSelling }: WelcomeModalProp
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
-        className="relative w-[calc(100%-2.5rem)] max-w-[340px] sm:max-w-[420px] max-h-[85vh] overflow-y-auto rounded-[24px] sm:rounded-[32px] border border-neutral-100 bg-white/95 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c1219]/95 dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] p-1 sm:p-2"
+        className="relative w-[calc(100%-2.5rem)] max-w-[340px] sm:max-w-[420px] max-h-[85vh] overflow-y-auto rounded-2xl sm:rounded-[32px] border border-[var(--dashboard-panel-border)] bg-[var(--dashboard-panel-bg)]/95 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] backdrop-blur-2xl dark:border-white/10 dark:bg-[var(--dashboard-shell-soft)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] p-1 sm:p-2"
       >
         {/* Dismiss Button */}
         <button

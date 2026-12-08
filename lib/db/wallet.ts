@@ -75,6 +75,17 @@ export function normalizeWalletTxHash(value: string, network?: WalletDepositNetw
   return txHash
 }
 
+let walletOverviewInflight: Promise<WalletOverview> | null = null
+let lastWalletOverview: WalletOverview | null = null
+
+/**
+ * Last wallet overview this tab loaded, even if stale. Pages render it
+ * instantly on navigation, then refresh in the background.
+ */
+export function peekWalletOverview(): WalletOverview | null {
+  return lastWalletOverview
+}
+
 export async function fetchWalletOverview(options?: { force?: boolean }): Promise<WalletOverview> {
   if (
     !options?.force &&
@@ -84,6 +95,16 @@ export async function fetchWalletOverview(options?: { force?: boolean }): Promis
     return walletOverviewCache.data
   }
 
+  // Pages, the layout and the checkout often ask at the same moment; share
+  // one request instead of stacking duplicates.
+  if (walletOverviewInflight) return walletOverviewInflight
+  walletOverviewInflight = loadWalletOverview().finally(() => {
+    walletOverviewInflight = null
+  })
+  return walletOverviewInflight
+}
+
+async function loadWalletOverview(): Promise<WalletOverview> {
   const response = await fetch('/api/wallet/overview', {
     method: 'GET',
     credentials: 'include',
@@ -108,6 +129,7 @@ export async function fetchWalletOverview(options?: { force?: boolean }): Promis
     data: overview,
     expiresAt: Date.now() + WALLET_OVERVIEW_CACHE_MS,
   }
+  lastWalletOverview = overview
 
   return overview
 }
@@ -236,6 +258,12 @@ export async function createWalletOrder(input: {
 
 export function clearWalletOverviewCache() {
   walletOverviewCache = null
+}
+
+/** Drop everything cached for this user (call on sign-out). */
+export function forgetWalletOverview() {
+  walletOverviewCache = null
+  lastWalletOverview = null
 }
 
 export type RefreshResult = {

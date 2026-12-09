@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { INDIA_POINTS, LAND_MASK_B64 } from "@/components/home/globe-data";
 
-/* Rough continent shapes as lat/lon ellipses: enough for a recognisable dotted earth. */
-const LAND: Array<[number, number, number, number]> = [
-  [48, -102, 20, 32], [62, -110, 10, 40], [20, -100, 10, 12], [-12, -58, 20, 14], [-38, -66, 12, 8],
-  [52, 12, 11, 20], [62, 25, 8, 18], [8, 20, 26, 20], [-22, 26, 12, 12], [26, 44, 10, 14],
-  [50, 85, 16, 45], [62, 105, 10, 45], [35, 105, 12, 20], [21, 79, 10, 8], [12, 102, 8, 8],
-  [0, 112, 6, 14], [-25, 134, 10, 17], [36, 138, 6, 5], [72, -40, 7, 14],
-];
+let landBits: Uint8Array | null = null;
 
+/** Natural Earth land mask, 1 degree cells (see globe-data.ts). */
 function isLand(lat: number, lon: number) {
-  return LAND.some(([la, lo, rLa, rLo]) => {
-    const dLat = (lat - la) / rLa;
-    let dLon = lon - lo;
-    if (dLon > 180) dLon -= 360;
-    if (dLon < -180) dLon += 360;
-    dLon /= rLo;
-    return dLat * dLat + dLon * dLon <= 1;
-  });
+  if (!landBits) landBits = Uint8Array.from(atob(LAND_MASK_B64), (c) => c.charCodeAt(0));
+  const r = Math.min(179, Math.max(0, Math.floor(89.999 - lat)));
+  const c = Math.min(359, Math.max(0, Math.floor(lon + 180)));
+  const i = r * 360 + c;
+  return (landBits[i >> 3] >> (7 - (i & 7))) & 1;
 }
+
+const INDIA_DOTS: Array<[number, number]> = INDIA_POINTS.split(";").map((pair) => {
+  const [lat, lon] = pair.split(",").map(Number);
+  return [lat, lon];
+});
 
 const INDIA: [number, number] = [19.1, 72.9];
 const SOURCES: Array<[number, number]> = [
@@ -55,16 +53,22 @@ export function Globe({ className = "" }: { className?: string }) {
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Fibonacci sphere: evenly spaced dots, land kept brighter than sea.
-    const N = 9000;
+    // Fibonacci sphere: evenly spaced dots; land solid, sea a faint lattice.
+    const N = 14000;
     const dots: Array<{ v: Vec; land: boolean }> = [];
     for (let i = 0; i < N; i++) {
       const y = 1 - (i / (N - 1)) * 2;
       const lat = (Math.asin(y) * 180) / Math.PI;
       const lon = ((i * 137.508) % 360) - 180;
-      const land = isLand(lat, lon);
-      if (land || i % 5 === 0) dots.push({ v: toVec(lat, lon), land });
+      // India is drawn separately, denser and in brand colour.
+      if (lat > 6 && lat < 38 && lon > 67 && lon < 98 && isLand(lat, lon)) {
+        const inIndia = INDIA_DOTS.some(([a, b]) => Math.abs(a - lat) < 0.6 && Math.abs(b - lon) < 0.6);
+        if (inIndia) continue;
+      }
+      const land = Boolean(isLand(lat, lon));
+      if (land || i % 7 === 0) dots.push({ v: toVec(lat, lon), land });
     }
+    const indiaDots = INDIA_DOTS.map(([lat, lon]) => toVec(lat, lon));
     const target = toVec(...INDIA);
     const arcs = SOURCES.map((src, i) => ({ from: toVec(...src), offset: i / SOURCES.length }));
 
@@ -82,11 +86,22 @@ export function Globe({ className = "" }: { className?: string }) {
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const css = getComputedStyle(canvas);
-    const brand = css.getPropertyValue("--hp-brand").trim() || "#0f5c3f";
-    const ink = css.getPropertyValue("--hp-ink").trim() || "#0d1612";
+    let brand = "#0f5c3f";
+    let ink = "#0d1612";
+    const readColors = () => {
+      const css = getComputedStyle(canvas);
+      brand = css.getPropertyValue("--hp-brand").trim() || brand;
+      ink = css.getPropertyValue("--hp-ink").trim() || ink;
+    };
+    readColors();
+    // Theme toggles flip the html class: pick up the new colours.
+    const themeObserver = new MutationObserver(() => {
+      readColors();
+      if (reduce) raf = requestAnimationFrame(draw);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    const tilt = (18 * Math.PI) / 180;
+    const tilt = (16 * Math.PI) / 180;
     const project = (v: Vec, lon0: number) => {
       // Rotate around the polar axis, then tilt toward the viewer.
       const c = Math.cos(lon0);
@@ -109,7 +124,7 @@ export function Globe({ className = "" }: { className?: string }) {
       const cx = width / 2;
       const cy = height / 2;
       // Sway around India so the arrivals stay in view.
-      const lon0 = ((INDIA[1] - 10 + Math.sin(t * 0.12) * 38) * Math.PI) / 180;
+      const lon0 = ((INDIA[1] + 4 + Math.sin(t * 0.12) * 28) * Math.PI) / 180;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -123,14 +138,35 @@ export function Globe({ className = "" }: { className?: string }) {
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
+      // Dot size follows the globe size so it reads on phones and big screens.
+      const unit = Math.max(1.4, r / 120);
+      ctx.fillStyle = ink;
       for (const d of dots) {
+        if (!d.land) continue;
         const p = project(d.v, lon0);
-        if (p.depth <= 0) continue;
-        const alpha = d.land ? 0.35 + p.depth * 0.6 : 0.06 + p.depth * 0.1;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = d.land ? ink : brand;
-        const size = d.land ? 1.6 + p.depth * 0.7 : 1;
+        if (p.depth <= 0.02) continue;
+        ctx.globalAlpha = 0.3 + p.depth * 0.5;
+        const size = unit * (0.75 + p.depth * 0.35);
         ctx.fillRect(cx + p.sx * r - size / 2, cy + p.sy * r - size / 2, size, size);
+      }
+      ctx.fillStyle = brand;
+      for (const d of dots) {
+        if (d.land) continue;
+        const p = project(d.v, lon0);
+        if (p.depth <= 0.02) continue;
+        ctx.globalAlpha = 0.07 + p.depth * 0.08;
+        ctx.fillRect(cx + p.sx * r - unit * 0.4, cy + p.sy * r - unit * 0.4, unit * 0.8, unit * 0.8);
+      }
+      // India: dense, in brand colour.
+      ctx.fillStyle = brand;
+      for (const v of indiaDots) {
+        const p = project(v, lon0);
+        if (p.depth <= 0.02) continue;
+        ctx.globalAlpha = 0.55 + p.depth * 0.45;
+        const size = unit * 0.95;
+        ctx.beginPath();
+        ctx.arc(cx + p.sx * r, cy + p.sy * r, size * 0.62, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.globalAlpha = 1;
 
@@ -219,6 +255,7 @@ export function Globe({ className = "" }: { className?: string }) {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      themeObserver.disconnect();
     };
   }, []);
 

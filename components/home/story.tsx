@@ -439,10 +439,17 @@ export function HomeNumbers() {
           <h2 className="hp-title hp-reveal text-[2.2rem] text-[var(--hp-ink)] sm:text-[3.2rem]">
             Where crypto meets your bank.
           </h2>
-          <p className="hp-lede hp-reveal mt-5 max-w-[32rem] text-[17px] sm:text-[19px]">
-            For freelancers paid in USDT, merchants taking stablecoins, traders closing a good week, and airdrop hunters
-            cashing in a claim.
-          </p>
+          {/* Dividers sit on each name's left edge; the list is shifted left and
+              clipped so a name that starts a line never shows a stray divider. */}
+          <div className="hp-reveal mt-6 overflow-hidden">
+            <ul className="-ml-[calc(0.875rem+1px)] flex flex-wrap gap-y-2.5 sm:-ml-[calc(1rem+1px)] text-[1.15rem] font-semibold leading-none tracking-[-0.02em] text-[var(--hp-brand)] sm:text-[1.35rem]">
+              {["Freelancers", "Merchants", "Traders", "Businesses", "Airdrop hunters"].map((name) => (
+                <li key={name} className="border-l border-[var(--hp-line-strong)] px-3.5 sm:px-4">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--hp-line)] pt-8 sm:grid-cols-4">
             {proof.map((p) => (

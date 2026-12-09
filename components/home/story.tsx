@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, Check, Landmark, Lock } from "lucide-react";
+import { ArrowDown, Building2, Check, Landmark, Laptop, LineChart, Lock } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 import { QrAddress } from "@/components/wallet/qr-address";
 import { DeviceFrame } from "@/components/home/device-frame";
@@ -425,29 +425,50 @@ function MobileChapter({ chapter }: { chapter: (typeof chapters)[number] }) {
 
 const proof = [
   { to: 800, suffix: "+", label: "Clients" },
-  { to: 400, prefix: "$", suffix: "k+", label: "Settled" },
+  { to: 400, prefix: "$", suffix: "k+", label: "Converted to INR" },
   { to: 99.8, suffix: "%", decimals: 1, label: "Payment accuracy" },
   { to: 0, label: "Payment issues" },
+];
+
+const audience: Array<{ name: string; line: string; Icon: typeof Landmark }> = [
+  { name: "Freelancers", line: "Paid in USDT? Get rupees.", Icon: Laptop },
+  { name: "Businesses", line: "Stablecoin receipts, settled to your account.", Icon: Building2 },
+  { name: "Traders", line: "Profits to INR at a rate you see first.", Icon: LineChart },
 ];
 
 export function HomeNumbers() {
   const { ref, inView } = useInView<HTMLDivElement>(0.3);
   return (
-    <section aria-label="AMOTCX in numbers" className="py-14 sm:py-20">
-      <div className="hp-container grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+    <section aria-label="Who AMOTCX is for" className="py-14 sm:py-20">
+      <div className="hp-container grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <div className="order-2 lg:order-1">
           <h2 className="hp-title hp-reveal text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
-            Money from anywhere.
+            Your USDT, settled in INR.
             <br />
-            <span className="text-[var(--hp-brand)]">Rupees in India.</span>
+            <span className="text-[var(--hp-brand)]">For people who earn in crypto.</span>
           </h2>
-          <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8">
+
+          <ul className="mt-8 space-y-5">
+            {audience.map(({ name, line, Icon }) => (
+              <li key={name} className="hp-reveal flex gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--hp-brand-soft)] text-[var(--hp-brand)]">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--hp-ink)]">{name}</p>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-[var(--hp-ink-2)]">{line}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--hp-line)] pt-8 sm:grid-cols-4">
             {proof.map((p) => (
               <div key={p.label}>
-                <p className="hp-num text-[2.4rem] font-semibold leading-none tracking-[-0.04em] text-[var(--hp-ink)] sm:text-[3rem]">
+                <p className="hp-num text-[1.9rem] font-semibold leading-none tracking-[-0.04em] text-[var(--hp-ink)] sm:text-[2.2rem]">
                   <CountUp to={p.to} prefix={p.prefix} suffix={p.suffix} decimals={p.decimals} start={inView} />
                 </p>
-                <p className="mt-2 text-[14px] text-[var(--hp-muted)]">{p.label}</p>
+                <p className="mt-2 text-[13px] text-[var(--hp-muted)]">{p.label}</p>
               </div>
             ))}
           </div>

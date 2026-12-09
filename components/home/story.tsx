@@ -5,6 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, Check, Landmark, Lock } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
+import { QrAddress } from "@/components/wallet/qr-address";
+import { DeviceFrame } from "@/components/home/device-frame";
+import { Globe } from "@/components/home/globe";
 
 const EXAMPLE_USDT = 1000;
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -99,24 +102,15 @@ export function HomeNetworks() {
 
 function Phone({ children }: { children: ReactNode }) {
   return (
-    <div className="relative mx-auto w-full max-w-[280px] sm:max-w-[300px]" aria-hidden>
-      <div className="rounded-[44px] bg-[#0b0f0d] p-[8px] shadow-[0_40px_90px_-40px_rgba(10,30,20,0.55),0_0_0_1px_rgba(255,255,255,0.06)_inset]">
-        <div className="relative h-[460px] overflow-hidden rounded-[36px] bg-[var(--hp-paper)] sm:h-[500px]">
-          <div className="flex items-center justify-between px-6 pb-1 pt-3 text-[11px] font-semibold text-[var(--hp-ink)]">
-            <span className="hp-num">9:41</span>
-            <span className="absolute left-1/2 top-2.5 h-[20px] w-[80px] -translate-x-1/2 rounded-full bg-[#0b0f0d]" />
-            <span className="h-2 w-3.5 rounded-[3px] border border-current opacity-80" />
-          </div>
-          <div className="px-4 pb-4 pt-3">{children}</div>
-        </div>
-      </div>
-    </div>
+    <DeviceFrame className="max-w-[290px] sm:max-w-[310px]" screenClassName="h-[540px] sm:h-[580px]">
+      <div className="px-4 pb-6 pt-4">{children}</div>
+    </DeviceFrame>
   );
 }
 
 function ScreenDeposit({ play }: { play: boolean }) {
-  // Decorative QR: deterministic pattern, no real address.
-  const cells = Array.from({ length: 121 }, (_, i) => ((Math.imul(i + 7, 2654435761) >>> 0) % 100 < 52 ? 1 : 0));
+  // Sample address for illustration only.
+  const sample = "0x7a3F9c2E5b8D41aC6e0F3b9D2c7A1e4B5f6C91e2";
   return (
     <div>
       <p className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)]">Deposit USDT</p>
@@ -130,19 +124,10 @@ function ScreenDeposit({ play }: { play: boolean }) {
           </span>
         ))}
       </div>
-      <div className="relative mx-auto mt-4 w-fit rounded-2xl bg-white p-3 ring-1 ring-black/5">
-        <div className="grid grid-cols-11 gap-[2px]">
-          {cells.map((c, i) => (
-            <span key={i} className={`h-[9px] w-[9px] rounded-[2px] ${c ? "bg-[#0b0f0d]" : "bg-transparent"}`} />
-          ))}
-        </div>
-        {[["left-3 top-3"], ["right-3 top-3"], ["left-3 bottom-3"]].map(([pos]) => (
-          <span key={pos} className={`absolute ${pos} h-7 w-7 rounded-md border-[3px] border-[#0b0f0d] bg-white`}>
-            <span className="absolute inset-[5px] rounded-[2px] bg-[#0b0f0d]" />
-          </span>
-        ))}
+      <div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-2.5 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
+        <QrAddress address={sample} size={176} logo="/chains/bnb.png" />
       </div>
-      <p className="hp-num mt-3 text-center text-[11px] text-[var(--hp-muted)]">0x7a3f…c91e</p>
+      <p className="hp-num mt-3 text-center text-[11px] text-[var(--hp-muted)]">0x7a3F…C91e2 · BNB Chain</p>
       <motion.div
         initial={false}
         animate={play ? { y: 0, opacity: 1 } : { y: 24, opacity: 0 }}
@@ -164,7 +149,7 @@ function ScreenDeposit({ play }: { play: boolean }) {
 
 function ScreenVerified({ play }: { play: boolean }) {
   return (
-    <div className="flex h-[400px] flex-col items-center justify-center text-center sm:h-[440px]">
+    <div className="flex h-[470px] flex-col items-center justify-center text-center sm:h-[510px]">
       <svg viewBox="0 0 120 120" className="h-32 w-32">
         <circle cx="60" cy="60" r="52" fill="none" strokeWidth="6" className="stroke-[var(--hp-line-strong)]" />
         <motion.circle
@@ -249,7 +234,7 @@ function ScreenPaid({ play }: { play: boolean }) {
   const { rate, loading } = useRate();
   const amount = loading ? "₹98,700" : inr(EXAMPLE_USDT * rate);
   return (
-    <div className="relative h-[400px] sm:h-[440px]">
+    <div className="relative h-[470px] sm:h-[510px]">
       <div className="absolute inset-x-0 top-10 text-center">
         <p className="hp-num text-[44px] font-light tracking-[-0.04em] text-[var(--hp-ink)]">9:42</p>
         <p className="text-[11px] text-[var(--hp-muted)]">Tuesday</p>
@@ -375,7 +360,7 @@ export function HomeStory() {
             ))}
           </div>
           <div className="relative">
-            <div className="sticky top-[calc(50vh-260px)]">
+            <div className="sticky top-[calc(50vh-310px)]">
               <div className="mb-5 flex justify-center gap-1.5">
                 {chapters.map((c, i) => (
                   <span
@@ -448,17 +433,27 @@ const proof = [
 export function HomeNumbers() {
   const { ref, inView } = useInView<HTMLDivElement>(0.3);
   return (
-    <section aria-label="AMOTCX in numbers" className="py-10 sm:py-16">
-      <div className="hp-container">
-        <div ref={ref} className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
-          {proof.map((p) => (
-            <div key={p.label} className="text-center">
-              <p className="hp-num text-[2.6rem] font-semibold leading-none tracking-[-0.04em] text-[var(--hp-ink)] sm:text-[3.6rem]">
-                <CountUp to={p.to} prefix={p.prefix} suffix={p.suffix} decimals={p.decimals} start={inView} />
-              </p>
-              <p className="mt-2 text-[14px] text-[var(--hp-muted)]">{p.label}</p>
-            </div>
-          ))}
+    <section aria-label="AMOTCX in numbers" className="py-14 sm:py-20">
+      <div className="hp-container grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+        <div className="order-2 lg:order-1">
+          <h2 className="hp-title hp-reveal text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
+            Money from anywhere.
+            <br />
+            <span className="text-[var(--hp-brand)]">Rupees in India.</span>
+          </h2>
+          <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8">
+            {proof.map((p) => (
+              <div key={p.label}>
+                <p className="hp-num text-[2.4rem] font-semibold leading-none tracking-[-0.04em] text-[var(--hp-ink)] sm:text-[3rem]">
+                  <CountUp to={p.to} prefix={p.prefix} suffix={p.suffix} decimals={p.decimals} start={inView} />
+                </p>
+                <p className="mt-2 text-[14px] text-[var(--hp-muted)]">{p.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="order-1 mx-auto w-full max-w-[520px] lg:order-2">
+          <Globe />
         </div>
       </div>
     </section>

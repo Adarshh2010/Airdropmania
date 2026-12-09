@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { DeviceFrame } from "@/components/home/device-frame";
 import { ArrowDown, ChevronRight, Landmark } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 
@@ -88,19 +89,8 @@ export function HeroPhone() {
   }, []);
 
   return (
-    <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[320px]" aria-hidden>
-      {/* Device */}
-      <div className="hp-float relative rounded-[46px] bg-[#0b0f0d] p-[9px] shadow-[0_50px_100px_-40px_rgba(10,30,20,0.55),0_0_0_1px_rgba(255,255,255,0.06)_inset] dark:shadow-[0_50px_120px_-40px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08)_inset]">
-        <div className="relative overflow-hidden rounded-[38px] bg-[var(--hp-paper)]">
-          {/* Status bar */}
-          <div className="flex items-center justify-between px-6 pb-1 pt-3 text-[11px] font-semibold text-[var(--hp-ink)]">
-            <span className="hp-num">9:41</span>
-            <span className="absolute left-1/2 top-2.5 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#0b0f0d]" />
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-3.5 rounded-[3px] border border-current opacity-80" />
-            </span>
-          </div>
-
+    <div className="hp-float">
+      <DeviceFrame className="max-w-[300px] sm:max-w-[320px]">
           <div className="px-4 pb-5 pt-3">
             <div className="flex items-center justify-between">
               <p className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--hp-ink)]">Sell USDT</p>
@@ -184,9 +174,7 @@ export function HeroPhone() {
               Confirm payout
             </div>
           </div>
-        </div>
-      </div>
-
+      </DeviceFrame>
     </div>
   );
 }

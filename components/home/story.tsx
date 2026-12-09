@@ -437,10 +437,12 @@ export function HomeNumbers() {
       <div className="hp-container grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <div className="order-2 lg:order-1">
           <h2 className="hp-title hp-reveal text-[2.2rem] text-[var(--hp-ink)] sm:text-[3.2rem]">
-            Settled to banks across India.
-            <br />
-            <span className="text-[var(--hp-brand)]">Every payout tracked and on record.</span>
+            Where crypto meets your bank.
           </h2>
+          <p className="hp-lede hp-reveal mt-5 max-w-[32rem] text-[17px] sm:text-[19px]">
+            For freelancers paid in USDT, merchants taking stablecoins, traders closing a good week, and airdrop hunters
+            cashing in a claim.
+          </p>
 
           <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--hp-line)] pt-8 sm:grid-cols-4">
             {proof.map((p) => (

@@ -19,9 +19,17 @@ const INDIA_DOTS: Array<[number, number]> = INDIA_POINTS.split(";").map((pair) =
   return [lat, lon];
 });
 
-const INDIA: [number, number] = [19.1, 72.9];
-const SOURCES: Array<[number, number]> = [
-  [40.7, -74], [51.5, -0.1], [25.2, 55.3], [1.35, 103.8], [35.7, 139.7], [-23.5, -46.6], [37.8, -122.4],
+const INDIA: [number, number] = [21.5, 79];
+/* Payout routes inside India only: the story is rupees reaching people here. */
+const CITIES: Record<string, [number, number]> = {
+  delhi: [28.6, 77.2], mumbai: [19.1, 72.9], bengaluru: [12.97, 77.6], kolkata: [22.6, 88.4],
+  chennai: [13.1, 80.3], hyderabad: [17.4, 78.5], ahmedabad: [23.0, 72.6], pune: [18.5, 73.9],
+  jaipur: [26.9, 75.8], guwahati: [26.1, 91.7], lucknow: [26.8, 80.9], kochi: [9.9, 76.3],
+};
+const ROUTES: Array<[string, string]> = [
+  ["mumbai", "delhi"], ["delhi", "kolkata"], ["bengaluru", "hyderabad"], ["chennai", "kolkata"],
+  ["ahmedabad", "pune"], ["jaipur", "lucknow"], ["kolkata", "guwahati"], ["kochi", "bengaluru"],
+  ["hyderabad", "delhi"], ["pune", "chennai"],
 ];
 
 type Vec = [number, number, number];
@@ -69,8 +77,8 @@ export function Globe({ className = "" }: { className?: string }) {
       if (land || i % 7 === 0) dots.push({ v: toVec(lat, lon), land });
     }
     const indiaDots = INDIA_DOTS.map(([lat, lon]) => toVec(lat, lon));
-    const target = toVec(...INDIA);
-    const arcs = SOURCES.map((src, i) => ({ from: toVec(...src), offset: i / SOURCES.length }));
+    const arcs = ROUTES.map(([from, to], i) => ({ from: toVec(...CITIES[from]), to: toVec(...CITIES[to]), offset: i / ROUTES.length }));
+    const cityDots = Object.values(CITIES).map((c) => toVec(...c));
 
     let width = 0;
     let height = 0;
@@ -101,7 +109,7 @@ export function Globe({ className = "" }: { className?: string }) {
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    const tilt = (16 * Math.PI) / 180;
+    const tilt = (21 * Math.PI) / 180;
     const project = (v: Vec, lon0: number) => {
       // Rotate around the polar axis, then tilt toward the viewer.
       const c = Math.cos(lon0);
@@ -120,11 +128,11 @@ export function Globe({ className = "" }: { className?: string }) {
 
     const draw = (now: number) => {
       const t = reduce ? 0 : (now - start) / 1000;
-      const r = Math.min(width, height) * 0.46;
+      const r = Math.min(width, height) * 0.78;
       const cx = width / 2;
-      const cy = height / 2;
+      const cy = height * 0.56;
       // Sway around India so the arrivals stay in view.
-      const lon0 = ((INDIA[1] + 4 + Math.sin(t * 0.12) * 28) * Math.PI) / 180;
+      const lon0 = ((INDIA[1] + Math.sin(t * 0.12) * 18) * Math.PI) / 180;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -139,7 +147,7 @@ export function Globe({ className = "" }: { className?: string }) {
       ctx.fill();
 
       // Dot size follows the globe size so it reads on phones and big screens.
-      const unit = Math.max(1.4, r / 120);
+      const unit = Math.max(1.4, r / 150);
       ctx.fillStyle = ink;
       for (const d of dots) {
         if (!d.land) continue;
@@ -172,7 +180,7 @@ export function Globe({ className = "" }: { className?: string }) {
 
       // Arcs into India with a travelling pulse.
       for (const arc of arcs) {
-        const phase = (t * 0.22 + arc.offset) % 1;
+        const phase = (t * 0.3 + arc.offset) % 1;
         const head = Math.min(1, phase * 1.6);
         const steps = 48;
         ctx.beginPath();
@@ -182,8 +190,8 @@ export function Globe({ className = "" }: { className?: string }) {
         let headVisible = false;
         for (let i = 0; i <= steps; i++) {
           const u = (i / steps) * head;
-          const v = slerp(arc.from, target, u);
-          const lift = 1 + Math.sin(Math.PI * u) * 0.16;
+          const v = slerp(arc.from, arc.to, u);
+          const lift = 1 + Math.sin(Math.PI * u) * 0.05;
           const p = project([v[0] * lift, v[1] * lift, v[2] * lift], lon0);
           const x = cx + p.sx * r;
           const y = cy + p.sy * r;
@@ -214,24 +222,25 @@ export function Globe({ className = "" }: { className?: string }) {
         ctx.globalAlpha = 1;
       }
 
-      // India: steady beacon.
-      const ip = project(target, lon0);
-      if (ip.depth > 0) {
-        const x = cx + ip.sx * r;
-        const y = cy + ip.sy * r;
-        const pulse = reduce ? 0 : (t % 1.8) / 1.8;
+      // City beacons.
+      cityDots.forEach((v, i) => {
+        const p = project(v, lon0);
+        if (p.depth <= 0) return;
+        const x = cx + p.sx * r;
+        const y = cy + p.sy * r;
+        const pulse = reduce ? 0 : ((t + i * 0.37) % 2.4) / 2.4;
         ctx.strokeStyle = brand;
-        ctx.globalAlpha = 1 - pulse;
-        ctx.lineWidth = 2;
+        ctx.globalAlpha = (1 - pulse) * 0.8;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(x, y, 5 + pulse * 16, 0, Math.PI * 2);
+        ctx.arc(x, y, 3 + pulse * 10, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.fillStyle = brand;
         ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
         ctx.fill();
-      }
+      });
 
       if (running && !reduce) raf = requestAnimationFrame(draw);
     };
@@ -259,5 +268,12 @@ export function Globe({ className = "" }: { className?: string }) {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className={`block aspect-square w-full ${className}`} aria-hidden />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className={`block aspect-square w-full ${className}`}
+      style={{ WebkitMaskImage: "radial-gradient(circle at 50% 52%, #000 52%, transparent 71%)", maskImage: "radial-gradient(circle at 50% 52%, #000 52%, transparent 71%)" }}
+      aria-hidden
+    />
+  );
 }

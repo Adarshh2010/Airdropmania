@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, Building2, Check, Landmark, Laptop, LineChart, Lock } from "lucide-react";
+import { ArrowDown, Check, Landmark, Lock } from "lucide-react";
 import { useRate } from "@/components/rate-provider";
 import { QrAddress } from "@/components/wallet/qr-address";
 import { DeviceFrame } from "@/components/home/device-frame";
@@ -282,25 +282,25 @@ const chapters = [
   {
     n: "01",
     title: "Send USDT or USDC",
-    line: "Your own address on BNB Chain, Ethereum, Tron, Solana or Base. Or connect a wallet and pay in one tap.",
+    line: "To your own address on 5 networks, or from your wallet in one tap.",
     Screen: ScreenDeposit,
   },
   {
     n: "02",
     title: "Verified in seconds",
-    line: "We confirm the transfer on-chain and your balance updates on its own.",
+    line: "Checked on-chain. Your balance updates on its own.",
     Screen: ScreenVerified,
   },
   {
     n: "03",
     title: "Lock your rate",
-    line: "See the exact rupees before you confirm. No hidden fee, no slippage.",
+    line: "See the exact rupees before you confirm.",
     Screen: ScreenRate,
   },
   {
     n: "04",
     title: "INR in your bank",
-    line: "Paid to your bank, UPI or cash deposit, tracked to the last step.",
+    line: "To your bank, UPI or cash deposit.",
     Screen: ScreenPaid,
   },
 ];
@@ -430,12 +430,6 @@ const proof = [
   { to: 0, label: "Payment issues" },
 ];
 
-const audience: Array<{ name: string; line: string; Icon: typeof Landmark }> = [
-  { name: "Freelancers", line: "Paid in USDT? Get rupees.", Icon: Laptop },
-  { name: "Businesses", line: "Stablecoin receipts, settled to your account.", Icon: Building2 },
-  { name: "Traders", line: "Profits to INR at a rate you see first.", Icon: LineChart },
-];
-
 export function HomeNumbers() {
   const { ref, inView } = useInView<HTMLDivElement>(0.3);
   return (
@@ -445,22 +439,8 @@ export function HomeNumbers() {
           <h2 className="hp-title hp-reveal text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
             Your USDT, settled in INR.
             <br />
-            <span className="text-[var(--hp-brand)]">For people who earn in crypto.</span>
+            <span className="text-[var(--hp-brand)]">For freelancers, businesses and traders.</span>
           </h2>
-
-          <ul className="mt-8 space-y-5">
-            {audience.map(({ name, line, Icon }) => (
-              <li key={name} className="hp-reveal flex gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--hp-brand-soft)] text-[var(--hp-brand)]">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--hp-ink)]">{name}</p>
-                  <p className="mt-0.5 text-[15px] leading-relaxed text-[var(--hp-ink-2)]">{line}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
 
           <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--hp-line)] pt-8 sm:grid-cols-4">
             {proof.map((p) => (

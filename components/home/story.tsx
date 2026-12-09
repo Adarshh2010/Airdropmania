@@ -436,11 +436,10 @@ export function HomeNumbers() {
     <section aria-label="Who AMOTCX is for" className="py-14 sm:py-20">
       <div className="hp-container grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <div className="order-2 lg:order-1">
-          <h2 className="hp-title hp-reveal text-[2.1rem] text-[var(--hp-ink)] sm:text-[3rem]">
-            Your USDT, settled in INR.
-            <br />
-            <span className="text-[var(--hp-brand)]">For freelancers, businesses and traders.</span>
-          </h2>
+          <h2 className="hp-title hp-reveal text-[2.4rem] text-[var(--hp-ink)] sm:text-[3.4rem]">USDT to INR.</h2>
+          <p className="hp-reveal mt-2 text-[1.25rem] font-semibold tracking-[-0.02em] text-[var(--hp-brand)] sm:text-[1.6rem]">
+            Freelancers. Businesses. Traders.
+          </p>
 
           <div ref={ref} className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[var(--hp-line)] pt-8 sm:grid-cols-4">
             {proof.map((p) => (
